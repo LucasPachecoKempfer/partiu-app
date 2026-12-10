@@ -40,6 +40,10 @@
 html {
   background: var(--cor-fundo);
   color: var(--cor-texto);
+  /* Reserva o lugar da barra de rolagem mesmo em página curta. Sem isso, ao ir do Início
+     (cabe na tela) para Suas férias (rola), a barra aparece, a área útil encolhe e a navbar
+     centralizada pula para a esquerda. */
+  scrollbar-gutter: stable;
 }
 
 body {
