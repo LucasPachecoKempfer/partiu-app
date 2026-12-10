@@ -55,9 +55,9 @@ Partiu é um planejador de férias na web. Cada dia da viagem é dividido em tr�
 
 ## Visual (guia visual, prancha 01)
 
-Tokens em `src/estilos/tokens.css` e `src/app/globals.css`. Regra 60-30-10: off-white `#F3F3F0` no fundo, mar `#1F6F6B` nos botões e no turno de agora, coral `#F06B4F` no destaque. Títulos em Bricolage Grotesque, texto em Plus Jakarta Sans. Tamanhos 15 a 42 px, multiplicados pelo botão Aa (100/115/130%). Classes de tamanho: `text-menor`, `text-corpo`, `text-titulo-cartao`, `text-titulo-secao`, `text-titulo-pagina`. Página de referência: `/guia-visual`.
+Tokens em `src/estilos/tokens.css` e `src/app/globals.css`. Regra 60-30-10: areia `#F2EBE1` no fundo (cartões e navbar `#FCFAF7`, borda `#E2DACE`, chip `#EFE7DB`), mar `#1F6F6B` nos botões e no turno de agora, coral `#F06B4F` no destaque. Títulos em Bricolage Grotesque, texto em Plus Jakarta Sans. Tamanhos 15 a 42 px, multiplicados pelo botão Aa (100/115/130%). Classes de tamanho: `text-menor`, `text-corpo`, `text-titulo-cartao`, `text-titulo-secao`, `text-titulo-pagina`. Página de referência: `/guia-visual`.
 
-Ainda em teste no protótipo: ícone preto ou verde, fundo off-white ou areia, balão verde ou cinza, botão + ao lado ou embaixo.
+Fundo: areia, decidido pelo Lucas em 10/12/2026 (o off-white `#F3F3F0` dos docs ficou para trás). Ainda em teste no protótipo: ícone preto ou verde, balão verde ou cinza, botão + ao lado ou embaixo.
 
 ## Comandos (PowerShell)
 

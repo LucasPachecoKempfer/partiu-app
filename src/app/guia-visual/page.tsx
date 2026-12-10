@@ -54,7 +54,7 @@ export default function GuiaVisual() {
             <div className="grid h-[150px] grid-cols-[3fr_1.6fr_1fr] overflow-hidden rounded-painel border border-borda">
               <div className="flex flex-col justify-end bg-fundo p-4">
                 <strong className="font-titulo text-titulo-secao">60%</strong>
-                <span className="text-menor">Off-white #F3F3F0, fundo das páginas</span>
+                <span className="text-menor">Areia #F2EBE1, fundo das páginas</span>
               </div>
               <div className="flex flex-col justify-end bg-mar p-4 text-branco">
                 <strong className="font-titulo text-titulo-secao">30%</strong>
