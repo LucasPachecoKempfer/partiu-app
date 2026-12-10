@@ -24,7 +24,7 @@ O plano parte do protótipo v4: 12 pranchas desktop de 1440×1024 (Entrar, Iníc
 
 **Decidido por Lucas em 10/12/2026:** stack aprovada (Next.js, Supabase, Vercel), produção na Vercel sem Docker (Docker só no local e no CI); login com Supabase Auth; contador do limite de pedidos em Redis; pastas e arquivos em português; sem bloqueio de conta por e-mail após falhas.
 
-**Suposição:** começa só na web, no desktop, como o protótipo. Se o uso principal for no celular durante a viagem, o responsivo sobe de prioridade.
+**Decidido por Lucas em 10/12/2026:** começa só na web, no desktop, como o protótipo. A versão de celular fica para depois, provavelmente em React Native.
 
 ## Modelo de dados principal
 
@@ -133,7 +133,7 @@ flowchart LR
 
 - [x] O MVP inclui o assistente? Não (decidido em 09/12/2026).
 - [ ] Quem vai desenvolver, e com quantas horas por semana?
-- [ ] Desktop ou celular primeiro?
+- [x] Desktop ou celular primeiro? Desktop; celular depois, provavelmente em React Native (decidido em 10/12/2026).
 - [ ] De onde vêm os programas que o assistente sugere (busca na web, API de lugares, curadoria)?
 - [ ] Quanto custa o assistente e quem paga?
 - [ ] Compartilhar a viagem?

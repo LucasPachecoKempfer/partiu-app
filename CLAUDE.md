@@ -45,6 +45,7 @@ Exemplos: `feat(navbar): centraliza as abas como no protótipo`, `fix(proxy): li
 - Pastas, arquivos e identificadores em português (exceto o que o Next.js exige, como `app/` e `proxy.ts`).
 - MVP sem assistente de IA: cronograma montado à mão primeiro. IA só na etapa 3.
 - Uma pessoa pode ter várias viagens, com uma ativa por vez (índice único parcial `(dono_id) where ativa`).
+- Desktop primeiro (decidido em 10/12/2026): as telas seguem o protótipo de 1440 px, sem responsivo por enquanto. A versão de celular vem depois, provavelmente em React Native.
 
 ## Etapas
 
@@ -108,4 +109,4 @@ Os originais são Claude Docs no projeto do Lucas no claude.ai (o Claude do VS C
 
 ## Em aberto (perguntar ao Lucas antes de decidir)
 
-Quem desenvolve e com quantas horas; desktop ou celular primeiro; de onde vêm os programas sugeridos pela IA; custo da IA; compartilhar viagem com quem vai junto; suposições do modelo v1 (uma viagem sem conta, rapidinho = 1/3 do turno, corte do "Ficou para trás" às 4h, encaixe não inventa horário).
+Quem desenvolve e com quantas horas; de onde vêm os programas sugeridos pela IA; custo da IA; compartilhar viagem com quem vai junto; suposições do modelo v1 (uma viagem sem conta, rapidinho = 1/3 do turno, corte do "Ficou para trás" às 4h, encaixe não inventa horário).
