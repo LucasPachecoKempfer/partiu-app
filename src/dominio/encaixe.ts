@@ -50,7 +50,20 @@ export const PONTOS = {
   depoisDeDiaTodo: -1,
 } as const;
 
-type Candidato = { data: string; turno: Turno | null; noRitmo: boolean; pontos: number };
+/** Um lugar onde a atividade caberia, com a nota que ele recebeu. */
+type Candidato = {
+  data: string;
+  turno: Turno | null;
+  dentroDoRitmo: boolean;
+  pontos: number;
+};
+
+/** O que todo cálculo do encaixe consulta, montado uma vez só. */
+type Plano = ContextoEncaixe & {
+  dias: string[];
+  ocupacao: Map<string, OcupacaoDia>;
+  mediaDeAtividadesPorDia: number;
+};
 
 /**
  * "O Partiu encaixa": escolhe o primeiro turno livre que respeita o ritmo,
@@ -58,56 +71,89 @@ type Candidato = { data: string; turno: Turno | null; noRitmo: boolean; pontos: 
  * Passo a passo em docs/modelo-de-dados.md, "Regra: O Partiu encaixa".
  */
 export function encaixar(pedido: PedidoEncaixe, contexto: ContextoEncaixe): Encaixe {
-  const { viagem, atividades, bloqueados, agora } = contexto;
-  const ocupacao = montarOcupacao(atividades, bloqueados);
-  const dias = diasEntre(viagem.data_inicio, viagem.data_fim);
-  const media = mediaDeAtividades(dias, ocupacao);
+  const plano = montarPlano(contexto);
+  const candidatos =
+    pedido.duracao === "dia_todo"
+      ? diasInteirosLivres(plano)
+      : turnosComVaga(pedido, VAGAS_DA_DURACAO[pedido.duracao], plano);
 
-  const candidatos: Candidato[] = [];
-  for (const data of dias) {
-    const dia = ocupacao.get(data);
-    const pontosDoDia =
-      ((dia?.atividades ?? 0) < media ? PONTOS.diaAbaixoDaMedia : 0) +
-      (ocupacao.get(somarDias(data, -1))?.diaTodo ? PONTOS.depoisDeDiaTodo : 0);
-
-    if (pedido.duracao === "dia_todo") {
-      // 1 e 2. O dia inteiro ainda pela frente, sem nenhuma atividade e sem bloqueio.
-      if (turnoJaComecou(data, "manha", agora, viagem.fuso)) continue;
-      if (dia && (dia.atividades > 0 || TURNOS.some((t) => dia.bloqueado[t]))) continue;
-      candidatos.push({ data, turno: null, noRitmo: true, pontos: pontosDoDia });
-      continue;
-    }
-
-    const precisa = VAGAS_DA_DURACAO[pedido.duracao];
-    // 3. Com horário, só o turno daquele horário.
-    const turnos = pedido.horario ? [turnoDoHorario(pedido.horario)] : TURNOS;
-    for (const turno of turnos) {
-      // 1. Turnos que já começaram ficam de fora.
-      if (turnoJaComecou(data, turno, agora, viagem.fuso)) continue;
-      // 2. Sem vaga para a duração pedida.
-      if (vagasLivres(dia, turno) < precisa) continue;
-      candidatos.push({
-        data,
-        turno,
-        noRitmo: respeitaRitmo(dia, turno, viagem.ritmo),
-        pontos: pontosDoDia + pontosDoTurno(pedido, dia, turno),
-      });
-    }
-  }
-
-  // 4. Dias que já bateram o ritmo só entram se não houver outro jeito.
-  const noRitmo = candidatos.filter((c) => c.noRitmo);
-  const grupo = noRitmo.length > 0 ? noRitmo : candidatos;
-
-  // 5. Maior pontuação; no empate, a data mais cedo (e o turno mais cedo).
-  // 6. Nenhum candidato: Se der tempo.
-  let melhor: Candidato | undefined;
-  for (const c of grupo) {
-    if (!melhor || c.pontos > melhor.pontos) melhor = c;
-  }
+  const melhor = escolherMelhor(candidatos);
   return melhor ? { data: melhor.data, turno: melhor.turno } : null;
 }
 
+function montarPlano(contexto: ContextoEncaixe): Plano {
+  const dias = diasEntre(contexto.viagem.data_inicio, contexto.viagem.data_fim);
+  const ocupacao = montarOcupacao(contexto.atividades, contexto.bloqueados);
+  const totalDeAtividades = dias.reduce((soma, data) => soma + (ocupacao.get(data)?.atividades ?? 0), 0);
+  return {
+    ...contexto,
+    dias,
+    ocupacao,
+    mediaDeAtividadesPorDia: dias.length > 0 ? totalDeAtividades / dias.length : 0,
+  };
+}
+
+/** Passos 1 e 2 para o dia todo: o dia inteiro pela frente, sem atividade e sem bloqueio. */
+function diasInteirosLivres(plano: Plano): Candidato[] {
+  return plano.dias
+    .filter((data) => !turnoJaComecou(data, "manha", plano.agora, plano.viagem.fuso))
+    .filter((data) => diaEstaLivre(plano.ocupacao.get(data)))
+    .map((data) => ({ data, turno: null, dentroDoRitmo: true, pontos: pontosDoDia(plano, data) }));
+}
+
+/** Passos 1 a 3: turnos que ainda não começaram, com vaga, e no turno do horário se houver um. */
+function turnosComVaga(pedido: PedidoEncaixe, vagasNecessarias: number, plano: Plano): Candidato[] {
+  const turnosPossiveis = pedido.horario ? [turnoDoHorario(pedido.horario)] : TURNOS;
+
+  const candidatos: Candidato[] = [];
+  for (const data of plano.dias) {
+    const dia = plano.ocupacao.get(data);
+    for (const turno of turnosPossiveis) {
+      if (turnoJaComecou(data, turno, plano.agora, plano.viagem.fuso)) continue;
+      if (vagasLivres(dia, turno) < vagasNecessarias) continue;
+
+      candidatos.push({
+        data,
+        turno,
+        dentroDoRitmo: respeitaRitmo(dia, turno, plano.viagem.ritmo),
+        pontos: pontosDoDia(plano, data) + pontosDoTurno(pedido, dia, turno),
+      });
+    }
+  }
+  return candidatos;
+}
+
+/**
+ * Passos 4 a 6: prefere quem fica dentro do ritmo; entre eles, a maior pontuação.
+ * Os candidatos chegam em ordem de data e turno, então no empate fica o mais cedo.
+ * Sem candidato, devolve undefined (vai para "Se der tempo").
+ */
+function escolherMelhor(candidatos: Candidato[]): Candidato | undefined {
+  const dentroDoRitmo = candidatos.filter((c) => c.dentroDoRitmo);
+  const grupo = dentroDoRitmo.length > 0 ? dentroDoRitmo : candidatos;
+
+  let melhor: Candidato | undefined;
+  for (const candidato of grupo) {
+    if (!melhor || candidato.pontos > melhor.pontos) melhor = candidato;
+  }
+  return melhor;
+}
+
+function diaEstaLivre(dia: OcupacaoDia | undefined): boolean {
+  if (!dia) return true;
+  return dia.atividades === 0 && !TURNOS.some((turno) => dia.bloqueado[turno]);
+}
+
+/** Espalha as atividades pelas férias e dá um respiro depois de um dia todo. */
+function pontosDoDia(plano: Plano, data: string): number {
+  let pontos = 0;
+  const atividadesNoDia = plano.ocupacao.get(data)?.atividades ?? 0;
+  if (atividadesNoDia < plano.mediaDeAtividadesPorDia) pontos += PONTOS.diaAbaixoDaMedia;
+  if (plano.ocupacao.get(somarDias(data, -1))?.diaTodo) pontos += PONTOS.depoisDeDiaTodo;
+  return pontos;
+}
+
+/** Prefere o turno da categoria e o turno que ainda está vazio. */
 function pontosDoTurno(pedido: PedidoEncaixe, dia: OcupacaoDia | undefined, turno: Turno): number {
   let pontos = 0;
   if (pedido.categoria && TURNO_DA_CATEGORIA[pedido.categoria] === turno) {
@@ -115,10 +161,4 @@ function pontosDoTurno(pedido: PedidoEncaixe, dia: OcupacaoDia | undefined, turn
   }
   if (!dia?.temAtividade[turno]) pontos += PONTOS.turnoVazio;
   return pontos;
-}
-
-function mediaDeAtividades(dias: readonly string[], ocupacao: Map<string, OcupacaoDia>): number {
-  if (dias.length === 0) return 0;
-  const total = dias.reduce((soma, d) => soma + (ocupacao.get(d)?.atividades ?? 0), 0);
-  return total / dias.length;
 }

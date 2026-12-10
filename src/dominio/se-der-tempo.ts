@@ -7,6 +7,7 @@ import {
   vagasLivres,
   VAGAS_POR_TURNO,
   type AtividadeNoPlano,
+  type OcupacaoDia,
   type TurnoBloqueado,
   type ViagemNoPlano,
 } from "./plano";
@@ -22,7 +23,6 @@ export type AvisoTurnoLivre<T> = { data: string; turno: Turno; atividades: T[] }
 /**
  * Turnos livres de hoje e amanhã com itens de "Se der tempo" que preferem aquele turno.
  * No MVP, sem assistente, o cronograma mostra o aviso ao lado do turno livre.
- * Livre = ainda não começou, sem atividade, sem bloqueio e sem estourar o ritmo do dia.
  */
 export function avisosDeTurnoLivre<T extends AtividadeNoPlano>(contexto: {
   viagem: ViagemNoPlano;
@@ -32,25 +32,40 @@ export function avisosDeTurnoLivre<T extends AtividadeNoPlano>(contexto: {
 }): AvisoTurnoLivre<T>[] {
   const { viagem, atividades, bloqueados, agora } = contexto;
   // Dia todo não cabe num turno; ele espera a pessoa escolher o dia.
-  const pendentes = listaSeDerTempo(atividades).filter(
-    (a) => a.turno_preferido && a.duracao !== "dia_todo",
+  const comTurnoPreferido = listaSeDerTempo(atividades).filter(
+    (atividade) => atividade.turno_preferido && atividade.duracao !== "dia_todo",
   );
-  if (pendentes.length === 0) return [];
+  if (comTurnoPreferido.length === 0) return [];
 
   const ocupacao = montarOcupacao(atividades, bloqueados);
   const hoje = dataNoFuso(agora, viagem.fuso);
-  const avisos: AvisoTurnoLivre<T>[] = [];
+  const hojeEAmanha = [hoje, somarDias(hoje, 1)].filter(
+    (data) => data >= viagem.data_inicio && data <= viagem.data_fim,
+  );
 
-  for (const data of [hoje, somarDias(hoje, 1)]) {
-    if (data < viagem.data_inicio || data > viagem.data_fim) continue;
-    const dia = ocupacao.get(data);
+  const avisos: AvisoTurnoLivre<T>[] = [];
+  for (const data of hojeEAmanha) {
     for (const turno of TURNOS) {
-      if (turnoJaComecou(data, turno, agora, viagem.fuso)) continue;
-      if (vagasLivres(dia, turno) < VAGAS_POR_TURNO) continue;
-      if (!respeitaRitmo(dia, turno, viagem.ritmo)) continue;
-      const combinam = pendentes.filter((a) => a.turno_preferido === turno);
-      if (combinam.length > 0) avisos.push({ data, turno, atividades: combinam });
+      if (!turnoEstaLivre(ocupacao.get(data), data, turno, viagem, agora)) continue;
+
+      const querEsteTurno = comTurnoPreferido.filter((a) => a.turno_preferido === turno);
+      if (querEsteTurno.length > 0) avisos.push({ data, turno, atividades: querEsteTurno });
     }
   }
   return avisos;
+}
+
+/** Livre = ainda não começou, sem atividade, sem bloqueio e sem estourar o ritmo do dia. */
+function turnoEstaLivre(
+  dia: OcupacaoDia | undefined,
+  data: string,
+  turno: Turno,
+  viagem: ViagemNoPlano,
+  agora: Date,
+): boolean {
+  return (
+    !turnoJaComecou(data, turno, agora, viagem.fuso) &&
+    vagasLivres(dia, turno) === VAGAS_POR_TURNO &&
+    respeitaRitmo(dia, turno, viagem.ritmo)
+  );
 }

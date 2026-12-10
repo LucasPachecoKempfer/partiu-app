@@ -66,34 +66,43 @@ export function montarOcupacao(
   atividades: readonly AtividadeNoPlano[],
   bloqueados: readonly TurnoBloqueado[],
 ): Map<string, OcupacaoDia> {
-  const dias = new Map<string, OcupacaoDia>();
-  const dia = (data: string) => {
-    let d = dias.get(data);
-    if (!d) {
-      d = diaVazio();
-      dias.set(data, d);
+  const ocupacao = new Map<string, OcupacaoDia>();
+  function ocupacaoDo(data: string): OcupacaoDia {
+    let dia = ocupacao.get(data);
+    if (!dia) {
+      dia = diaVazio();
+      ocupacao.set(data, dia);
     }
-    return d;
-  };
+    return dia;
+  }
 
-  for (const a of atividades) {
-    if (!a.data || !contaNoPlano(a)) continue;
-    const d = dia(a.data);
-    d.atividades += 1;
-    if (a.duracao === "dia_todo") {
-      d.diaTodo = true;
-      for (const t of TURNOS) {
-        d.vagasUsadas[t] = VAGAS_POR_TURNO;
-        d.temAtividade[t] = true;
-      }
-    } else if (a.turno) {
-      d.vagasUsadas[a.turno] += VAGAS_DA_DURACAO[a.duracao];
-      d.temAtividade[a.turno] = true;
+  for (const atividade of atividades) {
+    if (atividade.data && contaNoPlano(atividade)) {
+      registrarAtividade(ocupacaoDo(atividade.data), atividade);
     }
   }
-  for (const b of bloqueados) dia(b.data).bloqueado[b.turno] = true;
+  for (const bloqueio of bloqueados) {
+    ocupacaoDo(bloqueio.data).bloqueado[bloqueio.turno] = true;
+  }
+  return ocupacao;
+}
 
-  return dias;
+function registrarAtividade(dia: OcupacaoDia, atividade: AtividadeNoPlano) {
+  dia.atividades += 1;
+
+  if (atividade.duracao === "dia_todo") {
+    dia.diaTodo = true;
+    for (const turno of TURNOS) {
+      dia.vagasUsadas[turno] = VAGAS_POR_TURNO;
+      dia.temAtividade[turno] = true;
+    }
+    return;
+  }
+
+  if (atividade.turno) {
+    dia.vagasUsadas[atividade.turno] += VAGAS_DA_DURACAO[atividade.duracao];
+    dia.temAtividade[atividade.turno] = true;
+  }
 }
 
 /** Vagas que sobram num turno. Turno bloqueado ou dia todo conta como cheio. */
