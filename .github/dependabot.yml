@@ -1,9 +1,13 @@
 version: 2
 updates:
+  # Mensagens no padrão do projeto (CLAUDE.md, seção Git): chore(deps): ...
   - package-ecosystem: npm
     directory: /
     schedule:
       interval: weekly
+    commit-message:
+      prefix: "chore"
+      include: "scope"
     groups:
       next-react:
         patterns: ["next", "react", "react-dom", "eslint-config-next", "@types/react*"]
@@ -23,6 +27,8 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    commit-message:
+      prefix: "ci"
     groups:
       actions:
         patterns: ["*"]
@@ -30,6 +36,9 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    commit-message:
+      prefix: "chore"
+      include: "scope"
     ignore:
       # Trocar a versão do Node é decisão do projeto (Dockerfile, .nvmrc e CI juntos), não do robô.
       - dependency-name: "node"
