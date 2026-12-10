@@ -50,17 +50,16 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
+      # Instala também a CLI do Supabase, na mesma versão do package-lock que se usa no local.
+      # (A action supabase/setup-cli com "latest" falhava por limite de pedidos da API do GitHub.)
       - run: npm ci
-      - uses: supabase/setup-cli@v1
-        with:
-          version: latest
       - name: Supabase local (Postgres + Auth em Docker)
-        run: supabase start -x studio,imgproxy,logflare,vector,supavisor,edge-runtime,realtime,storage-api,postgres-meta,mailpit
+        run: npx supabase start -x studio,imgproxy,logflare,vector,supavisor,edge-runtime,realtime,storage-api,postgres-meta,mailpit
       - name: Redis local
         run: docker compose up -d redis redis-http
       - name: Rodar testes contra políticas RLS reais
         run: |
-          eval "$(supabase status -o env --override-name api.url=SUPABASE_URL --override-name auth.publishable_key=SUPABASE_PUBLISHABLE_KEY --override-name auth.secret_key=SUPABASE_SECRET_KEY)"
+          eval "$(npx supabase status -o env --override-name api.url=SUPABASE_URL --override-name auth.publishable_key=SUPABASE_PUBLISHABLE_KEY --override-name auth.secret_key=SUPABASE_SECRET_KEY)"
           export SUPABASE_URL SUPABASE_PUBLISHABLE_KEY SUPABASE_SECRET_KEY
           npm run test:seguranca
         env:
