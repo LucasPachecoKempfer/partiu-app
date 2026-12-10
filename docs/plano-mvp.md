@@ -26,6 +26,10 @@ O plano parte do protótipo v4: 12 pranchas desktop de 1440×1024 (Entrar, Iníc
 
 **Decidido por Lucas em 10/12/2026:** começa só na web, no desktop, como o protótipo. A versão de celular fica para depois, provavelmente em React Native.
 
+**Decidido por Lucas em 10/12/2026:** uma viagem tem no máximo 366 dias, contando a ida e a volta, e as datas ficam entre 2000 e 2100. O app (`src/dominio/periodo.ts`) e o banco (migração `20261211000000_teto_da_viagem.sql`) conferem o mesmo limite, para o plano sem conta subir para a conta na etapa 2 sem ser recusado.
+
+**Decidido por Lucas em 10/12/2026:** nada de nomes de uma letra no código, nem em callbacks curtos (`(bloqueio) => bloqueio.id`, não `(b) => b.id`). O ESLint cobra com a regra `id-length`.
+
 ## Modelo de dados principal
 
 O MVP precisa de Viagem, Atividade e Turno bloqueado. Detalhes em `docs/modelo-de-dados.md`.
@@ -83,7 +87,7 @@ flowchart LR
 
 ### 1. MVP: cronograma à mão, sem conta
 
-- Criar férias com datas e ritmo (versão simples da prancha 10, sem destino nem rascunho).
+- Criar férias com destino digitado, datas, quem vai, ritmo, gostos e turnos ocupados (versão simples da prancha 10, sem o catálogo de destinos nem o rascunho). Feito em `/ferias`.
 - Cronograma semanal com no máximo 7 dias, dias passados apagados, e o mês aberto (pranchas 05 e 06).
 - Nova atividade na gaveta, com "Quanto tempo leva?" antes de Turno e o caso "O dia todo" (07 e 08).
 - "O Partiu encaixa" por regra simples, sem IA.
@@ -91,6 +95,17 @@ flowchart LR
 - Estados: semana vazia, aviso de modo sem conta, desfazer depois de adicionar (11).
 - Tudo salvo no navegador (IndexedDB, `src/repositorio/local`).
 - Pronto quando: alguém planeja 16 dias de férias, fecha o navegador e volta com tudo lá.
+
+#### Pendências da etapa 1 (da revisão da tela de férias, 10/12/2026)
+
+Ficaram para depois de propósito. Nenhuma é falha de segurança.
+
+- **Erro ao abrir o plano:** hoje toda falha mostra a mesma mensagem (janela anônima). Separar por motivo (armazenamento bloqueado, banco de outra versão, erro desconhecido) e oferecer um botão Recarregar.
+- **IndexedDB que nunca responde:** se outra aba segura o banco, a tela fica em "carregando" sem fim. Pôr um tempo limite e avisar "Feche as outras abas do Partiu".
+- **`error.tsx` nas rotas:** um erro inesperado de renderização hoje derruba a página inteira sem mensagem.
+- **`crypto.randomUUID` fora do HTTPS:** só existe em contexto seguro. Em `localhost` e na Vercel funciona; num IP da rede local (testar pelo celular) quebra. Pôr uma alternativa se isso virar necessidade.
+- **Ano fora da faixa no esquema:** o Zod aponta o erro sempre para `data_fim`, mesmo quando o ano errado é o da ida. A tela não é afetada (mostra um erro só para as duas datas), mas a etapa 2 deve apontar o campo certo.
+- **Renomear um gosto:** os gostos ficam salvos como texto. Trocar "Comer bem" por outro nome deixa o antigo nas viagens já salvas, sem opção marcada na tela. Antes de renomear, migrar os dados ou aceitar os dois nomes.
 
 ### 2. Contas
 
@@ -128,6 +143,7 @@ flowchart LR
 | "O Partiu encaixa" pode ser regra simples no MVP | Etapa 1 |
 | Catálogo de destinos é lista fixa da equipe | Etapa 4 |
 | Login só por e-mail e senha | Etapa 2 |
+| O formulário não pergunta o fuso: toda viagem nasce no horário de Brasília (`FUSO_PADRAO`) | Etapas 1 e 4 |
 
 ## Decisões em aberto
 

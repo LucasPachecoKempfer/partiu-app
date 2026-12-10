@@ -1,4 +1,4 @@
-import type { Turno } from "./tipos";
+import { TURNOS, type Turno } from "./tipos";
 
 /** Faixas do guia visual: Manhã 8h às 12h, Tarde 13h às 18h, Noite 19h em diante. */
 export const FAIXA_TURNO: Record<Turno, { inicio: string; fim: string | null; texto: string }> = {
@@ -10,9 +10,21 @@ export const FAIXA_TURNO: Record<Turno, { inicio: string; fim: string | null; te
 const HORARIO = /^([01]\d|2[0-3]):([0-5]\d)$/;
 
 function emMinutos(horario: string): number {
-  const m = HORARIO.exec(horario);
-  if (!m) throw new Error(`Horário inválido: ${horario}`);
-  return Number(m[1]) * 60 + Number(m[2]);
+  const partes = HORARIO.exec(horario);
+  if (!partes) throw new Error(`Horário inválido: ${horario}`);
+  const [, horas, minutos] = partes;
+  return Number(horas) * 60 + Number(minutos);
+}
+
+/** Para ordenar por dia e, no mesmo dia, Manhã, Tarde e Noite. */
+export function porDataETurno(
+  primeiro: { data: string; turno: Turno },
+  segundo: { data: string; turno: Turno },
+): number {
+  return (
+    primeiro.data.localeCompare(segundo.data) ||
+    TURNOS.indexOf(primeiro.turno) - TURNOS.indexOf(segundo.turno)
+  );
 }
 
 /**
@@ -35,8 +47,8 @@ export function horarioNoFuso(instante: Date, fuso: string): string {
     minute: "2-digit",
     hourCycle: "h23",
   }).formatToParts(instante);
-  const hora = partes.find((p) => p.type === "hour")?.value ?? "00";
-  const minuto = partes.find((p) => p.type === "minute")?.value ?? "00";
+  const hora = partes.find((pedaco) => pedaco.type === "hour")?.value ?? "00";
+  const minuto = partes.find((pedaco) => pedaco.type === "minute")?.value ?? "00";
   return `${hora}:${minuto}`;
 }
 

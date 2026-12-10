@@ -15,7 +15,9 @@ import { TURNOS, type Turno } from "./tipos";
 
 /** "Se der tempo" é a lista de atividades sem data. Nada sai dela sozinho. */
 export function listaSeDerTempo<T extends AtividadeNoPlano>(atividades: readonly T[]): T[] {
-  return atividades.filter((a) => !a.data && a.estado === "planejada" && contaNoPlano(a));
+  return atividades.filter(
+    (atividade) => !atividade.data && atividade.estado === "planejada" && contaNoPlano(atividade),
+  );
 }
 
 export type AvisoTurnoLivre<T> = { data: string; turno: Turno; atividades: T[] };
@@ -48,7 +50,9 @@ export function avisosDeTurnoLivre<T extends AtividadeNoPlano>(contexto: {
     for (const turno of TURNOS) {
       if (!turnoEstaLivre(ocupacao.get(data), data, turno, viagem, agora)) continue;
 
-      const querEsteTurno = comTurnoPreferido.filter((a) => a.turno_preferido === turno);
+      const querEsteTurno = comTurnoPreferido.filter(
+        (atividade) => atividade.turno_preferido === turno,
+      );
       if (querEsteTurno.length > 0) avisos.push({ data, turno, atividades: querEsteTurno });
     }
   }

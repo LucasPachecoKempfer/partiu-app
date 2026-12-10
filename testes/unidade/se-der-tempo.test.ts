@@ -52,7 +52,7 @@ describe("aviso de turno livre", () => {
       bloqueados: [],
       agora: DIA_22_AS_10H,
     });
-    expect(avisos.map((a) => a.data)).toEqual(["2026-12-23"]);
+    expect(avisos.map((aviso) => aviso.data)).toEqual(["2026-12-23"]);
   });
 
   it("não avisa em turno ocupado, bloqueado ou que estouraria o ritmo", () => {

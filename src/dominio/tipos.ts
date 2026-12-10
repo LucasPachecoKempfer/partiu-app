@@ -31,6 +31,38 @@ export const ROTULO_TURNO: Record<Turno, string> = {
   noite: "Noite",
 };
 
+/** Como o turno entra numa frase: "25 de dez, de manhã". */
+export const TURNO_NA_FRASE: Record<Turno, string> = {
+  manha: "de manhã",
+  tarde: "à tarde",
+  noite: "à noite",
+};
+
+export const ROTULO_QUEM_VAI: Record<QuemVai, string> = {
+  so_eu: "Só eu",
+  casal: "Casal",
+  familia: "Família",
+  amigos: "Amigos",
+};
+
+export const ROTULO_RITMO: Record<Ritmo, { nome: string; descricao: string }> = {
+  1: { nome: "Tranquilo", descricao: "1 turno por dia" },
+  2: { nome: "Equilibrado", descricao: "2 turnos por dia" },
+  3: { nome: "Intenso", descricao: "3 turnos por dia" },
+};
+
+/**
+ * "Do que vocês gostam?" da prancha 10. Ficam como texto na viagem (campo gostos).
+ * Cuidado ao renomear: as viagens já salvas guardam o texto antigo, que some das opções.
+ */
+export const GOSTOS = ["Praia", "Trilha", "Museus", "Comer bem", "Vida noturna", "Compras", "Parques"] as const;
+
+/**
+ * O formulário ainda não pergunta o fuso: toda viagem nasce no horário de Brasília.
+ * [Suposição] Serve enquanto as viagens forem no Brasil. O fuso decide o "Agora" e quando o dia acaba.
+ */
+export const FUSO_PADRAO = "America/Sao_Paulo";
+
 export const ROTULO_CATEGORIA: Record<Categoria, string> = {
   ar_livre: "Ao ar livre",
   cultura: "Cultura",

@@ -52,7 +52,7 @@ describe("Ficou para trás", () => {
     ["cópia de Repetir todo dia", { serie_id: "f3b1c2d4-0000-4000-8000-000000000001" }],
     ["em Se der tempo (sem data)", { data: null, turno: null }],
     ["apagada", { apagado_em: "2026-12-22T20:00:00Z" }],
-  ] as const)("não vira: %s", (_, campos) => {
+  ] as const)("não vira: %s", (_motivo, campos) => {
     expect(deveFicarParaTras(atividade(campos), QUATRO_DA_MANHA_DO_23, FUSO)).toBe(false);
   });
 

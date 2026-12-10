@@ -60,6 +60,13 @@ h3 {
   outline-offset: 2px;
 }
 
+/* Pílulas e cartões de escolha escondem o radio/checkbox de verdade (sr-only):
+   o contorno de foco vai para a pílula inteira. */
+label:has(> input.sr-only:focus-visible) {
+  outline: 3px solid var(--cor-foco);
+  outline-offset: 2px;
+}
+
 /*
  * Troca de página pela navbar (View Transitions do navegador, via <ViewTransition> do React).
  * A pílula da aba ativa desliza até a aba nova; o resto da página faz um crossfade curto.

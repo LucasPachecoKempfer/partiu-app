@@ -46,7 +46,7 @@ export function SeletorTamanhoTexto({ variante = "compacto" }: { variante?: "com
   const atual = useSyncExternalStore(assinar, ler, () => "100" as Tamanho);
 
   if (variante === "compacto") {
-    const indice = TAMANHOS_TEXTO.findIndex((t) => t.valor === atual);
+    const indice = TAMANHOS_TEXTO.findIndex((tamanho) => tamanho.valor === atual);
     const proximo = TAMANHOS_TEXTO[(indice + 1) % TAMANHOS_TEXTO.length];
     return (
       <button
@@ -62,21 +62,21 @@ export function SeletorTamanhoTexto({ variante = "compacto" }: { variante?: "com
 
   return (
     <div role="radiogroup" aria-label="Tamanho do texto" className="grid grid-cols-3 gap-3">
-      {TAMANHOS_TEXTO.map((t, i) => {
-        const marcado = t.valor === atual;
+      {TAMANHOS_TEXTO.map((tamanho, posicao) => {
+        const marcado = tamanho.valor === atual;
         return (
           <button
-            key={t.valor}
+            key={tamanho.valor}
             type="button"
             role="radio"
             aria-checked={marcado}
-            onClick={() => escolher(t.valor)}
+            onClick={() => escolher(tamanho.valor)}
             className={`flex flex-col items-center gap-0.5 rounded-cartao border-[1.5px] py-4 ${
               marcado ? "border-mar bg-mar-claro text-mar" : "border-borda bg-cartao text-texto"
             }`}
           >
-            <span className={`font-titulo font-bold ${["text-[22px]", "text-[26px]", "text-[30px]"][i]}`}>Aa</span>
-            <span className="text-menor">{t.rotulo}</span>
+            <span className={`font-titulo font-bold ${["text-[22px]", "text-[26px]", "text-[30px]"][posicao]}`}>Aa</span>
+            <span className="text-menor">{tamanho.rotulo}</span>
           </button>
         );
       })}

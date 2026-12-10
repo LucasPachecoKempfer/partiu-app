@@ -129,7 +129,7 @@ function turnosComVaga(pedido: PedidoEncaixe, vagasNecessarias: number, plano: P
  * Sem candidato, devolve undefined (vai para "Se der tempo").
  */
 function escolherMelhor(candidatos: Candidato[]): Candidato | undefined {
-  const dentroDoRitmo = candidatos.filter((c) => c.dentroDoRitmo);
+  const dentroDoRitmo = candidatos.filter((candidato) => candidato.dentroDoRitmo);
   const grupo = dentroDoRitmo.length > 0 ? dentroDoRitmo : candidatos;
 
   let melhor: Candidato | undefined;

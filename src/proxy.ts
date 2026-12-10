@@ -47,7 +47,7 @@ export async function proxy(request: NextRequest) {
           resposta = NextResponse.next({ request: { headers: cabecalhosPedido } });
           lista.forEach(({ name, value, options }) => resposta.cookies.set(name, value, options));
           // Resposta que grava cookie de sessão não pode ficar em cache de CDN.
-          Object.entries(cabecalhosCache).forEach(([k, v]) => resposta.headers.set(k, v));
+          Object.entries(cabecalhosCache).forEach(([nome, valor]) => resposta.headers.set(nome, valor));
         },
       },
     });

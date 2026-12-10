@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { MENSAGEM_DO_PROBLEMA } from "@/dominio/periodo";
 import { atividadeEntrada } from "@/esquemas/atividade";
 import { viagemEntrada } from "@/esquemas/viagem";
 
@@ -17,12 +18,29 @@ describe("viagemEntrada", () => {
   });
 
   it("recusa dono_id vindo do navegador", () => {
-    const r = viagemEntrada.safeParse({ ...viagem, dono_id: "00000000-0000-4000-8000-000000000000" });
-    expect(r.success).toBe(false);
+    const resultado = viagemEntrada.safeParse({ ...viagem, dono_id: "00000000-0000-4000-8000-000000000000" });
+    expect(resultado.success).toBe(false);
   });
 
   it("recusa volta antes da ida", () => {
     expect(viagemEntrada.safeParse({ ...viagem, data_fim: "2026-12-01" }).success).toBe(false);
+  });
+
+  it("recusa viagem longa demais (ano digitado errado)", () => {
+    expect(viagemEntrada.safeParse({ ...viagem, data_fim: "2062-01-03" }).success).toBe(false);
+  });
+
+  it("ano fora da faixa aponta para a volta, com a mesma mensagem da tela", () => {
+    const resultado = viagemEntrada.safeParse({ ...viagem, data_inicio: "1999-12-30" });
+    expect(resultado.success).toBe(false);
+    expect(resultado.error?.issues).toEqual([
+      expect.objectContaining({ path: ["data_fim"], message: MENSAGEM_DO_PROBLEMA.fora_do_alcance }),
+    ]);
+  });
+
+  it("data vazia dá um erro só, no próprio campo", () => {
+    const resultado = viagemEntrada.safeParse({ ...viagem, data_inicio: "" });
+    expect(resultado.error?.issues.map((problema) => problema.path)).toEqual([["data_inicio"]]);
   });
 
   it("recusa fuso inventado", () => {
@@ -41,14 +59,14 @@ describe("atividadeEntrada", () => {
   };
 
   it("aceita e preenche os padrões", () => {
-    const r = atividadeEntrada.parse(atividade);
-    expect(r.estado).toBe("planejada");
-    expect(r.prioridade).toBe("normal");
+    const preenchida = atividadeEntrada.parse(atividade);
+    expect(preenchida.estado).toBe("planejada");
+    expect(preenchida.prioridade).toBe("normal");
   });
 
   it("mantém o texto como texto (o React escapa na tela)", () => {
-    const r = atividadeEntrada.parse({ ...atividade, titulo: "<script>alert(1)</script>" });
-    expect(r.titulo).toBe("<script>alert(1)</script>");
+    const lida = atividadeEntrada.parse({ ...atividade, titulo: "<script>alert(1)</script>" });
+    expect(lida.titulo).toBe("<script>alert(1)</script>");
   });
 
   it("recusa dia todo com turno", () => {

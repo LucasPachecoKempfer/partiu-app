@@ -15,14 +15,14 @@ export function diaCorrente(agora: Date, fuso: string): string {
  * Não viram: data fixa (o compromisso passou, não dá para remarcar), cópias de
  * "Repetir todo dia" (a de hoje já está lá) e o que está em "Se der tempo" (sem data).
  */
-export function deveFicarParaTras(a: AtividadeNoPlano, agora: Date, fuso: string): boolean {
+export function deveFicarParaTras(atividade: AtividadeNoPlano, agora: Date, fuso: string): boolean {
   return (
-    a.estado === "planejada" &&
-    !!a.data &&
-    !a.data_fixa &&
-    !a.serie_id &&
-    contaNoPlano(a) &&
-    a.data < diaCorrente(agora, fuso)
+    atividade.estado === "planejada" &&
+    !!atividade.data &&
+    !atividade.data_fixa &&
+    !atividade.serie_id &&
+    contaNoPlano(atividade) &&
+    atividade.data < diaCorrente(agora, fuso)
   );
 }
 
@@ -32,7 +32,7 @@ export function queFicaramParaTras<T extends AtividadeNoPlano>(
   agora: Date,
   fuso: string,
 ): T[] {
-  return atividades.filter((a) => deveFicarParaTras(a, agora, fuso));
+  return atividades.filter((atividade) => deveFicarParaTras(atividade, agora, fuso));
 }
 
 /**
@@ -52,10 +52,10 @@ export function cartaoFicouParaTras<T extends AtividadeNoPlano>(
     .sort(maisRecentePrimeiro);
 }
 
-function maisRecentePrimeiro(x: AtividadeNoPlano, y: AtividadeNoPlano): number {
-  const porData = (y.data ?? "").localeCompare(x.data ?? "");
+function maisRecentePrimeiro(primeira: AtividadeNoPlano, segunda: AtividadeNoPlano): number {
+  const porData = (segunda.data ?? "").localeCompare(primeira.data ?? "");
   if (porData !== 0) return porData;
-  return ordemDoTurno(y.turno) - ordemDoTurno(x.turno);
+  return ordemDoTurno(segunda.turno) - ordemDoTurno(primeira.turno);
 }
 
 /** Dia todo (sem turno) conta como antes da Manhã. */

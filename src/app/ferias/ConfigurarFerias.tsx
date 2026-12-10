@@ -1,0 +1,14 @@
+"use client";
+
+import { ErroAoAbrirPlano } from "@/componentes/ErroAoAbrirPlano";
+import { useViagemAtiva } from "@/ganchos/useViagemAtiva";
+import { FormularioFerias } from "./FormularioFerias";
+
+/** Abre a viagem ativa (se houver) e só então mostra o formulário já preenchido. */
+export function ConfigurarFerias() {
+  const estado = useViagemAtiva();
+
+  if (estado.situacao === "carregando") return null;
+  if (estado.situacao === "erro") return <ErroAoAbrirPlano />;
+  return <FormularioFerias viagem={estado.viagem} bloqueados={estado.bloqueados} />;
+}

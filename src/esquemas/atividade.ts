@@ -28,11 +28,11 @@ export const atividadeEntrada = z
     estado: z.enum(ESTADOS_ATIVIDADE).default("planejada"),
   })
   .strict()
-  .refine((a) => !(a.duracao === "dia_todo" && a.turno), {
+  .refine((atividade) => !(atividade.duracao === "dia_todo" && atividade.turno), {
     message: "Atividade de dia todo não tem turno",
     path: ["turno"],
   })
-  .refine((a) => a.data || !a.turno, {
+  .refine((atividade) => atividade.data || !atividade.turno, {
     message: "Sem data, a atividade fica em Se der tempo e não tem turno",
     path: ["turno"],
   });
