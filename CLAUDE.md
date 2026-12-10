@@ -14,6 +14,27 @@ Partiu é um planejador de férias na web. Cada dia da viagem é dividido em tr�
 - O Lucas usa Windows com PowerShell 5: não use `&&` nos comandos que sugerir. Um comando por linha, ou `;` com `if ($?) { ... }`.
 - Antes de dizer que algo está pronto, rode `npm run lint`, `npm run typecheck` e `npm test`.
 
+## Git: branches, pull requests e commits
+
+- A `main` é protegida: nada entra direto. Cada trabalho num branch novo a partir da `main` atualizada (nome curto em português, ex.: `cronograma-semanal`), que entra por pull request com os três checks do CI verdes.
+- Os pull requests entram com **Squash and merge**: cada um vira um commit só na `main`, com o título do pull request como mensagem.
+- Padrão Conventional Commits, com o texto em português: `tipo(área): o que mudou`, em minúsculas, sem ponto final, no imperativo ou no presente ("centraliza as abas", não "centralizei"). A área é opcional.
+- O título do pull request segue o mesmo padrão, porque vira o commit na `main`. Os commits dentro do branch também devem seguir, mas ali um deslize não tem problema.
+
+| Tipo | Quando |
+|---|---|
+| `feat` | algo novo ou visível para quem usa, inclusive mudança visual |
+| `fix` | conserto de bug |
+| `docs` | só documentação (docs/, README, CLAUDE.md) |
+| `ci` | GitHub Actions e Dependabot |
+| `chore` | dependências e manutenção (o Dependabot usa `chore(deps)`) |
+| `refactor` | muda o código sem mudar o comportamento |
+| `test` | só testes |
+
+Atenção: `style` neste padrão é formatação de código, não visual. Mudança de cor ou layout é `feat` (ou `fix`).
+
+Exemplos: `feat(navbar): centraliza as abas como no protótipo`, `fix(proxy): libera estilos inline do Next em dev`, `ci: usa a CLI do Supabase do npm`.
+
 ## Decisões já tomadas pelo Lucas (não reabrir sem ele pedir)
 
 - Stack: Next.js 16 (App Router) + TypeScript + Tailwind 4, Supabase (Postgres + Auth), Vercel em produção.
