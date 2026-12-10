@@ -11,8 +11,8 @@ import { ambiente } from "../ambiente";
  * Nada muda dados por GET.
  */
 export async function exigirMesmaOrigem(): Promise<void> {
-  const h = await headers();
-  const origem = h.get("origin");
+  const cabecalhos = await headers();
+  const origem = cabecalhos.get("origin");
   const esperado = new URL(ambiente().SITE_URL).origin;
   if (origem !== esperado) {
     throw new Error("Origem do pedido não permitida.");

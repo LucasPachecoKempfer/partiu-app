@@ -15,8 +15,8 @@ export function AvisoDesfazer({
   duracaoMs?: number;
 }) {
   useEffect(() => {
-    const t = setTimeout(aoSumir, duracaoMs);
-    return () => clearTimeout(t);
+    const temporizador = setTimeout(aoSumir, duracaoMs);
+    return () => clearTimeout(temporizador);
   }, [aoSumir, duracaoMs]);
 
   return (

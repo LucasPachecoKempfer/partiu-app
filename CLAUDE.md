@@ -13,6 +13,7 @@ Partiu é um planejador de férias na web. Cada dia da viagem é dividido em tr�
 - **Os commits são do Lucas.** Não faça `git commit` nem `git push` sem ele pedir na hora. Prepare as mudanças e deixe para ele revisar e commitar.
 - O Lucas usa Windows com PowerShell 5: não use `&&` nos comandos que sugerir. Um comando por linha, ou `;` com `if ($?) { ... }`.
 - Antes de dizer que algo está pronto, rode `npm run lint`, `npm run typecheck` e `npm test`.
+- Código limpo e legível vem primeiro: código é escrito para outras pessoas entenderem. Nomes por extenso (nada de `tx`, `res` ou `repo`; nome de uma letra nem em callback curto, e o ESLint cobra com `id-length`), funções curtas com nome que diz o que fazem, bloco longo quebrado em funções de apoio, comentário que explica o porquê. Antes de entregar, releia como quem nunca viu o projeto.
 
 ## Git: branches, pull requests e commits
 
@@ -46,6 +47,8 @@ Exemplos: `feat(navbar): centraliza as abas como no protótipo`, `fix(proxy): li
 - MVP sem assistente de IA: cronograma montado à mão primeiro. IA só na etapa 3.
 - Uma pessoa pode ter várias viagens, com uma ativa por vez (índice único parcial `(dono_id) where ativa`).
 - Desktop primeiro (decidido em 10/12/2026): as telas seguem o protótipo de 1440 px, sem responsivo por enquanto. A versão de celular vem depois, provavelmente em React Native.
+- Viagem de no máximo 366 dias contando a ida e a volta, com datas entre 2000 e 2100 (decidido em 10/12/2026). O app (`src/dominio/periodo.ts`) e o banco conferem o mesmo limite.
+- Nomes de uma letra proibidos, inclusive em callbacks curtos: `(bloqueio) => bloqueio.id`, não `(b) => b.id` (decidido em 10/12/2026; regra `id-length` do ESLint).
 
 ## Etapas
 

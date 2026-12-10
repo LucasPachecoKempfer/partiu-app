@@ -22,10 +22,17 @@ export interface Repositorio {
   viagemAtiva(): Promise<Viagem | null>;
   listarViagens(): Promise<Viagem[]>;
   /**
-   * Cria ou atualiza. A primeira viagem já nasce ativa.
-   * Se as datas mudarem, o que ficar fora delas vai para "Se der tempo".
+   * Cria ou atualiza, tudo ou nada. Uma viagem nova nasce ativa se nenhuma outra estiver ativa.
+   * Se as datas mudarem, atividades de fora vão para "Se der tempo" e turnos ocupados de fora somem.
+   *
+   * `substituirTurnosBloqueados`: sem ele, os turnos ocupados ficam como estão. Com ele, passam
+   * a ser exatamente essa lista (um por dia e turno); lista vazia libera todos. Um turno fora
+   * das datas ou de outra viagem faz a gravação inteira falhar.
    */
-  salvarViagem(viagem: ViagemEntrada): Promise<Viagem>;
+  salvarViagem(
+    viagem: ViagemEntrada,
+    substituirTurnosBloqueados?: TurnoBloqueadoEntrada[],
+  ): Promise<Viagem>;
   /** Ativa esta viagem e desativa as outras (uma ativa por vez). */
   ativarViagem(id: string): Promise<void>;
 

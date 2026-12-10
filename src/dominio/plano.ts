@@ -38,8 +38,8 @@ export const VAGAS_DA_DURACAO: Record<Exclude<Duracao, "dia_todo">, number> = {
 };
 
 /** Descartadas e apagadas não ocupam lugar no cronograma. */
-export function contaNoPlano(a: AtividadeNoPlano): boolean {
-  return !a.apagado_em && a.estado !== "descartada";
+export function contaNoPlano(atividade: AtividadeNoPlano): boolean {
+  return !atividade.apagado_em && atividade.estado !== "descartada";
 }
 
 /** Retrato de um dia: quanto de cada turno está usado. */
@@ -115,7 +115,7 @@ export function vagasLivres(dia: OcupacaoDia | undefined, turno: Turno): number 
 /** Turnos do dia com alguma atividade. É isso que o ritmo limita; bloqueio não conta. */
 export function turnosOcupados(dia: OcupacaoDia | undefined): number {
   if (!dia) return 0;
-  return TURNOS.filter((t) => dia.temAtividade[t]).length;
+  return TURNOS.filter((turno) => dia.temAtividade[turno]).length;
 }
 
 /**

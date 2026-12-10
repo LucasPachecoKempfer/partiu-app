@@ -32,9 +32,9 @@ export function acaoProtegida<E extends z.ZodType, T>(
       if (!entrada.success) return { ok: false, erro: "Dados inválidos." };
 
       return { ok: true, dados: await executar(entrada.data, { supabase, usuarioId }) };
-    } catch (e) {
-      if (e instanceof LimiteExcedido || e instanceof NaoEncontrado) return { ok: false, erro: e.message };
-      console.error("Erro em ação de servidor", e instanceof Error ? e.name : "desconhecido");
+    } catch (erro) {
+      if (erro instanceof LimiteExcedido || erro instanceof NaoEncontrado) return { ok: false, erro: erro.message };
+      console.error("Erro em ação de servidor", erro instanceof Error ? erro.name : "desconhecido");
       return { ok: false, erro: "Não deu para salvar agora. Tente de novo." };
     }
   };

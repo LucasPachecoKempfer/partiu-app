@@ -21,13 +21,13 @@ let cache: Ambiente | undefined;
 
 export function ambiente(): Ambiente {
   if (!cache) {
-    const r = esquema.safeParse(process.env);
-    if (!r.success) {
+    const leitura = esquema.safeParse(process.env);
+    if (!leitura.success) {
       // Mostra só os nomes que faltam, nunca os valores.
-      const faltando = r.error.issues.map((i) => i.path.join(".")).join(", ");
+      const faltando = leitura.error.issues.map((problema) => problema.path.join(".")).join(", ");
       throw new Error(`Variáveis de ambiente ausentes ou inválidas: ${faltando}. Veja .env.example.`);
     }
-    cache = r.data;
+    cache = leitura.data;
   }
   return cache;
 }

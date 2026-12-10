@@ -1,0 +1,204 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState, type FormEvent } from "react";
+import { ESTILO_TITULO_PERGUNTA, MensagemDeErro } from "@/componentes/Formulario";
+import { Icone } from "@/componentes/Icone";
+import { OpcaoCartao, OpcaoPilula } from "@/componentes/Opcao";
+import { dentroDasDatas } from "@/dominio/periodo";
+import { GOSTOS, QUEM_VAI, RITMOS, ROTULO_QUEM_VAI, ROTULO_RITMO } from "@/dominio/tipos";
+import type { TurnoBloqueadoEntrada } from "@/esquemas/turno-bloqueado";
+import type { ViagemCarregada } from "@/ganchos/useViagemAtiva";
+import { repositorio } from "@/repositorio";
+import { CampoDatas, ID_CAMPO_IDA } from "./CampoDatas";
+import {
+  rascunhoInicial,
+  temErros,
+  validarFerias,
+  type ErrosFerias,
+  type RascunhoDasFerias,
+} from "./dados-ferias";
+import { ResumoFerias } from "./ResumoFerias";
+import { TurnosOcupados } from "./TurnosOcupados";
+
+const ID_CAMPO_DESTINO = "destino";
+
+/** Qual erro some quando a pessoa mexe em cada campo. */
+const ERRO_DO_CAMPO: Partial<Record<keyof RascunhoDasFerias, keyof ErrosFerias>> = {
+  nome_destino: "destino",
+  data_inicio: "datas",
+  data_fim: "datas",
+};
+
+/** Formulário de criar ou editar as férias. Nada é gravado antes de "Salvar férias". */
+export function FormularioFerias({ viagem, bloqueados }: ViagemCarregada) {
+  const router = useRouter();
+  const [rascunho, setRascunho] = useState(() => rascunhoInicial(viagem));
+  const [bloqueios, setBloqueios] = useState<TurnoBloqueadoEntrada[]>(bloqueados);
+  const [erros, setErros] = useState<ErrosFerias>({});
+  const [salvando, setSalvando] = useState(false);
+  const [falhouAoSalvar, setFalhouAoSalvar] = useState(false);
+
+  function mudar<Campo extends keyof RascunhoDasFerias>(
+    campo: Campo,
+    valor: RascunhoDasFerias[Campo],
+  ) {
+    setRascunho((atual) => ({ ...atual, [campo]: valor }));
+    // A mensagem de erro some assim que a pessoa mexe no campo; volta a conferir no Salvar.
+    const erroDoCampo = ERRO_DO_CAMPO[campo];
+    if (erroDoCampo) setErros((atuais) => ({ ...atuais, [erroDoCampo]: undefined }));
+  }
+
+  function alternarGosto(gosto: string) {
+    const jaMarcado = rascunho.gostos.includes(gosto);
+    const gostos = jaMarcado
+      ? rascunho.gostos.filter((marcado) => marcado !== gosto)
+      : [...rascunho.gostos, gosto];
+    mudar("gostos", gostos);
+  }
+
+  function marcarTurno(bloqueio: TurnoBloqueadoEntrada) {
+    setBloqueios((atuais) => [...atuais, bloqueio]);
+  }
+
+  function liberarTurno(id: string) {
+    setBloqueios((atuais) => atuais.filter((bloqueio) => bloqueio.id !== id));
+  }
+
+  // A lista guarda todos os turnos marcados nesta tela. Os que ficam fora das datas somem da
+  // tela e, ao salvar, saem do plano; até lá, voltar as datas traz eles de volta.
+  const bloqueiosNasDatas = dentroDasDatas(bloqueios, rascunho.data_inicio, rascunho.data_fim);
+
+  async function salvar(evento: FormEvent) {
+    evento.preventDefault();
+    const encontrados = validarFerias(rascunho);
+    setErros(encontrados);
+    if (temErros(encontrados)) {
+      // Leva quem usa teclado ou leitor de tela até o primeiro campo com problema.
+      const primeiroComErro = encontrados.destino ? ID_CAMPO_DESTINO : ID_CAMPO_IDA;
+      document.getElementById(primeiroComErro)?.focus();
+      return;
+    }
+
+    setSalvando(true);
+    setFalhouAoSalvar(false);
+    try {
+      // Viagem e turnos ocupados numa gravação só: ou entra tudo, ou nada.
+      await repositorio().salvarViagem(rascunho, bloqueiosNasDatas);
+    } catch (erro) {
+      console.error("Não deu para salvar as férias", erro);
+      setFalhouAoSalvar(true);
+      setSalvando(false);
+      return;
+    }
+    router.push("/");
+  }
+
+  return (
+    <form
+      onSubmit={salvar}
+      noValidate
+      className="grid grid-cols-[560px_minmax(0,1fr)] items-start gap-9"
+    >
+      <div className="flex flex-col gap-6">
+        <Link href="/" className="inline-flex items-center gap-1 self-start font-bold text-mar">
+          <Icone nome="voltar" tamanho={18} />
+          Início
+        </Link>
+        <h1 className="text-titulo-pagina">{viagem ? "Suas férias" : "Planejar as férias"}</h1>
+
+        <div>
+          <label htmlFor={ID_CAMPO_DESTINO} className={ESTILO_TITULO_PERGUNTA}>
+            Para onde?
+          </label>
+          <input
+            id={ID_CAMPO_DESTINO}
+            value={rascunho.nome_destino}
+            onChange={(evento) => mudar("nome_destino", evento.target.value)}
+            maxLength={120}
+            placeholder="Rio de Janeiro"
+            aria-invalid={Boolean(erros.destino)}
+            aria-describedby={erros.destino ? "erro-destino" : undefined}
+            className="h-[52px] w-full rounded-botao border-[1.5px] border-borda bg-cartao px-4 placeholder:text-texto-suave/60"
+          />
+          <MensagemDeErro id="erro-destino" texto={erros.destino} />
+        </div>
+
+        <CampoDatas
+          inicio={rascunho.data_inicio}
+          fim={rascunho.data_fim}
+          aoMudarInicio={(data) => mudar("data_inicio", data)}
+          aoMudarFim={(data) => mudar("data_fim", data)}
+          erro={erros.datas}
+        />
+
+        <fieldset>
+          <legend className={ESTILO_TITULO_PERGUNTA}>Quem vai?</legend>
+          <div className="flex flex-wrap gap-2">
+            {QUEM_VAI.map((quem) => (
+              <OpcaoPilula
+                key={quem}
+                tipo="radio"
+                nome="quem_vai"
+                marcada={rascunho.quem_vai === quem}
+                aoMudar={() => mudar("quem_vai", quem)}
+              >
+                {ROTULO_QUEM_VAI[quem]}
+              </OpcaoPilula>
+            ))}
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend className={ESTILO_TITULO_PERGUNTA}>Qual o ritmo?</legend>
+          <div className="grid grid-cols-3 gap-2.5">
+            {RITMOS.map((ritmo) => (
+              <OpcaoCartao
+                key={ritmo}
+                nome="ritmo"
+                marcada={rascunho.ritmo === ritmo}
+                aoMudar={() => mudar("ritmo", ritmo)}
+                titulo={ROTULO_RITMO[ritmo].nome}
+                descricao={ROTULO_RITMO[ritmo].descricao}
+              />
+            ))}
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend className={ESTILO_TITULO_PERGUNTA}>Do que vocês gostam?</legend>
+          <div className="flex flex-wrap gap-2">
+            {GOSTOS.map((gosto) => (
+              <OpcaoPilula
+                key={gosto}
+                tipo="checkbox"
+                nome="gostos"
+                marcada={rascunho.gostos.includes(gosto)}
+                aoMudar={() => alternarGosto(gosto)}
+              >
+                {gosto}
+              </OpcaoPilula>
+            ))}
+          </div>
+        </fieldset>
+
+        <TurnosOcupados
+          viagemId={rascunho.id}
+          inicio={rascunho.data_inicio}
+          fim={rascunho.data_fim}
+          bloqueios={bloqueiosNasDatas}
+          aoMarcar={marcarTurno}
+          aoLiberar={liberarTurno}
+        />
+      </div>
+
+      <ResumoFerias
+        rascunho={rascunho}
+        turnosOcupados={bloqueiosNasDatas.length}
+        salvando={salvando}
+        falhouAoSalvar={falhouAoSalvar}
+      />
+    </form>
+  );
+}

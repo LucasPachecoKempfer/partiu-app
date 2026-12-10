@@ -15,7 +15,7 @@ describe.skipIf(!configurado)("limite de pedidos", () => {
     const { exigirDentroDoLimite, LimiteExcedido } = await import("@/servidor/seguranca/limite");
 
     const ip = `teste-${randomUUID()}`;
-    for (let i = 0; i < 10; i++) await exigirDentroDoLimite("login", ip);
+    for (let tentativa = 0; tentativa < 10; tentativa++) await exigirDentroDoLimite("login", ip);
     await expect(exigirDentroDoLimite("login", ip)).rejects.toBeInstanceOf(LimiteExcedido);
 
     // Outro IP não é afetado.

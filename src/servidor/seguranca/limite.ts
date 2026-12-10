@@ -22,17 +22,17 @@ export type TipoLimite = keyof typeof REGRAS;
 const limitadores = new Map<TipoLimite, Ratelimit>();
 
 function limitador(tipo: TipoLimite): Ratelimit {
-  let l = limitadores.get(tipo);
-  if (!l) {
+  let existente = limitadores.get(tipo);
+  if (!existente) {
     const { pedidos, janela } = REGRAS[tipo];
-    l = new Ratelimit({
+    existente = new Ratelimit({
       redis: redis(),
       limiter: Ratelimit.slidingWindow(pedidos, janela),
       prefix: `partiu:limite:${tipo}`,
     });
-    limitadores.set(tipo, l);
+    limitadores.set(tipo, existente);
   }
-  return l;
+  return existente;
 }
 
 export class LimiteExcedido extends Error {
@@ -43,8 +43,8 @@ export class LimiteExcedido extends Error {
 
 /** IP do cliente como a Vercel informa. Fora da Vercel, cai para "desconhecido". */
 export async function ipDoPedido(): Promise<string> {
-  const h = await headers();
-  return h.get("x-real-ip") ?? h.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "desconhecido";
+  const cabecalhos = await headers();
+  return cabecalhos.get("x-real-ip") ?? cabecalhos.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "desconhecido";
 }
 
 /** Lança LimiteExcedido se a chave (IP ou id do usuário) passou do limite. */

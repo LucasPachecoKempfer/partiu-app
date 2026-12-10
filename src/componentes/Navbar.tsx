@@ -23,12 +23,12 @@ export function Navbar({ ativo }: { ativo?: string }) {
           <Logo tamanho={40} />
         </Link>
         <ul className="flex items-center gap-1.5">
-          {LINKS.map((l) => {
-            const eAtiva = ativo === l.href;
+          {LINKS.map((link) => {
+            const eAtiva = ativo === link.href;
             return (
-              <li key={l.href}>
+              <li key={link.href}>
                 <Link
-                  href={l.href}
+                  href={link.href}
                   aria-current={eAtiva ? "page" : undefined}
                   className={`relative isolate inline-block rounded-full px-5 py-2.5 font-semibold ${
                     eAtiva ? "text-mar" : "text-texto-suave hover:text-texto"
@@ -44,8 +44,8 @@ export function Navbar({ ativo }: { ativo?: string }) {
                   {/* O nome da aba tem camada própria na transição, desenhada acima da pílula: sem
                       isso a pílula cobre o texto enquanto desliza. "block" faz a foto da transição
                       ter a altura da linha inteira; com span inline o texto sobe uns pixels. */}
-                  <ViewTransition name={`aba-texto-${l.chave}`} share="aba-texto" default="none">
-                    <span className="block">{l.rotulo}</span>
+                  <ViewTransition name={`aba-texto-${link.chave}`} share="aba-texto" default="none">
+                    <span className="block">{link.rotulo}</span>
                   </ViewTransition>
                 </Link>
               </li>

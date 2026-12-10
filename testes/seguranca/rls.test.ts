@@ -48,15 +48,15 @@ describe.skipIf(!configurado)("RLS: uma pessoa não alcança o plano de outra", 
     admin = createClient(URL!, SECRETA!, opcoes);
     ana = await criarPessoa(admin);
     bia = await criarPessoa(admin);
-    const v = await ana.cliente.from("viagem").insert(viagemDaAna);
-    expect(v.error).toBeNull();
-    const a = await ana.cliente.from("atividade").insert(atividadeDaAna);
-    expect(a.error).toBeNull();
+    const novaViagemDaAna = await ana.cliente.from("viagem").insert(viagemDaAna);
+    expect(novaViagemDaAna.error).toBeNull();
+    const novaAtividadeDaAna = await ana.cliente.from("atividade").insert(atividadeDaAna);
+    expect(novaAtividadeDaAna.error).toBeNull();
   });
 
   afterAll(async () => {
     if (!admin) return;
-    await Promise.all([ana, bia].filter(Boolean).map((p) => admin.auth.admin.deleteUser(p.id)));
+    await Promise.all([ana, bia].filter(Boolean).map((pessoa) => admin.auth.admin.deleteUser(pessoa.id)));
   });
 
   it("a dona lê a própria viagem", async () => {
@@ -65,10 +65,10 @@ describe.skipIf(!configurado)("RLS: uma pessoa não alcança o plano de outra", 
   });
 
   it("outra pessoa não lê a viagem nem as atividades (IDOR)", async () => {
-    const v = await bia.cliente.from("viagem").select("*").eq("id", viagemDaAna.id);
-    const a = await bia.cliente.from("atividade").select("*").eq("viagem_id", viagemDaAna.id);
-    expect(v.data).toEqual([]);
-    expect(a.data).toEqual([]);
+    const viagensQueBiaVe = await bia.cliente.from("viagem").select("*").eq("id", viagemDaAna.id);
+    const atividadesQueBiaVe = await bia.cliente.from("atividade").select("*").eq("viagem_id", viagemDaAna.id);
+    expect(viagensQueBiaVe.data).toEqual([]);
+    expect(atividadesQueBiaVe.data).toEqual([]);
   });
 
   it("outra pessoa não altera nem apaga", async () => {

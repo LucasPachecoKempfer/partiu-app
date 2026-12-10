@@ -78,10 +78,10 @@ export default function GuiaVisual() {
           <section>
             <Rotulo>Categorias de atividade, na bolinha de cada uma</Rotulo>
             <ul className="flex flex-wrap gap-6">
-              {CATEGORIAS.map((c) => (
-                <li key={c} className="flex items-center gap-2">
-                  <BolinhaCategoria categoria={c} grande />
-                  {ROTULO_CATEGORIA[c]}
+              {CATEGORIAS.map((categoria) => (
+                <li key={categoria} className="flex items-center gap-2">
+                  <BolinhaCategoria categoria={categoria} grande />
+                  {ROTULO_CATEGORIA[categoria]}
                 </li>
               ))}
             </ul>
@@ -130,8 +130,8 @@ export default function GuiaVisual() {
               <Etiqueta>De graça</Etiqueta>
             </div>
             <div className="mt-3 grid grid-cols-3 gap-3">
-              {TURNOS.map((t) => (
-                <CartaoTurno key={t} turno={t} agora={t === "tarde"} />
+              {TURNOS.map((turno) => (
+                <CartaoTurno key={turno} turno={turno} agora={turno === "tarde"} />
               ))}
             </div>
             <p className="mt-2 text-menor text-texto-suave">
