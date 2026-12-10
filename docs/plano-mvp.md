@@ -153,4 +153,4 @@ Ficaram para depois de propósito. Nenhuma é falha de segurança.
 - [ ] De onde vêm os programas que o assistente sugere (busca na web, API de lugares, curadoria)?
 - [ ] Quanto custa o assistente e quem paga?
 - [ ] Compartilhar a viagem?
-- [ ] Os quatro testes visuais da v4: ícone preto ou verde, fundo off-white ou areia, balão verde ou cinza, botão + ao lado ou embaixo.
+- [ ] Os quatro testes visuais da v4. Decididos em 10/12/2026: fundo areia e ícone preto. Faltam: balão verde ou cinza, botão + ao lado ou embaixo.
