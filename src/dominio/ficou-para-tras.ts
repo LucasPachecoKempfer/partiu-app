@@ -35,11 +35,6 @@ export function queFicaramParaTras<T extends AtividadeNoPlano>(
   return atividades.filter((a) => deveFicarParaTras(a, agora, fuso));
 }
 
-/** Dia todo (sem turno) vem antes da Manhã. */
-function ordemDoTurno(turno: Turno | null | undefined): number {
-  return turno ? TURNOS.indexOf(turno) : -1;
-}
-
 /**
  * O que o cartão "Ficou para trás" mostra, a mais recente primeiro.
  * Quando a viagem acaba, o cartão some: o que ficou para trás fica só no histórico.
@@ -49,11 +44,21 @@ export function cartaoFicouParaTras<T extends AtividadeNoPlano>(
   viagem: ViagemNoPlano,
   agora: Date,
 ): T[] {
-  if (diaCorrente(agora, viagem.fuso) > viagem.data_fim) return [];
+  const viagemAcabou = diaCorrente(agora, viagem.fuso) > viagem.data_fim;
+  if (viagemAcabou) return [];
+
   return atividades
-    .filter((a) => a.estado === "ficou_para_tras" && !!a.data && contaNoPlano(a))
-    .sort(
-      (x, y) =>
-        (y.data ?? "").localeCompare(x.data ?? "") || ordemDoTurno(y.turno) - ordemDoTurno(x.turno),
-    );
+    .filter((atividade) => atividade.estado === "ficou_para_tras" && contaNoPlano(atividade))
+    .sort(maisRecentePrimeiro);
+}
+
+function maisRecentePrimeiro(x: AtividadeNoPlano, y: AtividadeNoPlano): number {
+  const porData = (y.data ?? "").localeCompare(x.data ?? "");
+  if (porData !== 0) return porData;
+  return ordemDoTurno(y.turno) - ordemDoTurno(x.turno);
+}
+
+/** Dia todo (sem turno) conta como antes da Manhã. */
+function ordemDoTurno(turno: Turno | null | undefined): number {
+  return turno ? TURNOS.indexOf(turno) : -1;
 }
