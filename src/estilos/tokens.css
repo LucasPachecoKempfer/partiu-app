@@ -1,12 +1,14 @@
 /*
  * Tokens do Guia visual (prancha 01 do protótipo v4).
- * Cores na regra 60-30-10: off-white no fundo, mar nos botões e no turno de agora, coral no destaque.
+ * Cores na regra 60-30-10: areia no fundo, mar nos botões e no turno de agora, coral no destaque.
+ * Fundo areia escolhido pelo Lucas em 10/12/2026 (era um dos testes da v4; o off-white saiu).
+ * Cartão, borda e chip seguem o tema areia do protótipo (docs/prototipo/index.html, :root).
  * O modo escuro fica para a etapa 5: basta outro bloco com os mesmos nomes.
  */
 
 :root {
   /* 60% */
-  --cor-fundo: #f3f3f0;
+  --cor-fundo: #f2ebe1;
   /* 30% */
   --cor-mar: #1f6f6b;
   --cor-mar-claro: #dcede9;
@@ -16,11 +18,11 @@
   --cor-coral-texto: #b4432b;
 
   --cor-branco: #fcfaf7;
-  --cor-cartao: #fdfdfb;
+  --cor-cartao: #fcfaf7;
   --cor-texto: #1f2a2e;
   --cor-texto-suave: #56646a;
-  --cor-borda: #e1e1dc;
-  --cor-chip: #ecece8;
+  --cor-borda: #e2dace;
+  --cor-chip: #efe7db;
   --cor-passou: #d9e3df;
   --cor-passou-texto: #56645f;
   --cor-foco: #2d6cdf;
