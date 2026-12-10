@@ -4,11 +4,12 @@ import { Icone, type NomeIcone } from "./Icone";
 
 type Variante = "principal" | "secundario" | "sobreCor" | "texto";
 
+// not-disabled:hover: botão desativado não acende. Vale também no BotaoLink, que é um <a>.
 const ESTILO: Record<Variante, string> = {
-  principal: "bg-mar text-branco hover:brightness-110",
-  secundario: "bg-cartao text-texto border-[1.5px] border-borda hover:bg-branco",
+  principal: "bg-mar text-branco not-disabled:hover:brightness-110",
+  secundario: "bg-cartao text-texto border-[1.5px] border-borda not-disabled:hover:bg-branco",
   // Claro e sem borda, para ficar sobre um cartão colorido ("Remarcar para amanhã" no coral).
-  sobreCor: "bg-cartao text-texto hover:bg-branco",
+  sobreCor: "bg-cartao text-texto not-disabled:hover:bg-branco",
   texto: "bg-transparent text-mar hover:underline",
 };
 
@@ -65,7 +66,9 @@ export function BotaoIcone({
       aria-label={rotulo}
       title={rotulo}
       className={`inline-flex size-11 shrink-0 items-center justify-center rounded-[12px] transition disabled:opacity-40 ${
-        destaque ? "bg-mar text-branco hover:brightness-110" : "bg-cartao text-texto border-[1.5px] border-borda"
+        destaque
+          ? "bg-mar text-branco not-disabled:hover:brightness-110"
+          : "bg-cartao text-texto border-[1.5px] border-borda not-disabled:hover:border-mar not-disabled:hover:bg-branco"
       } ${className}`}
       {...resto}
     >
