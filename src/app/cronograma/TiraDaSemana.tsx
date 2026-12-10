@@ -1,0 +1,117 @@
+import { Botao, BotaoIcone } from "@/componentes/Botao";
+import { dataPorExtenso, intervaloDeDatas, nomeCurtoDoDia, nomeDoDia, numeroDoDia } from "@/dominio/datas";
+import {
+  diaInicial,
+  diasDaSemana,
+  outraSemana,
+  situacaoDoDia,
+  temSemanaAntes,
+  temSemanaDepois,
+  type SituacaoDoDia,
+} from "@/dominio/semana";
+
+type DatasDaViagem = { data_inicio: string; data_fim: string };
+
+/** "21 a 27 de dezembro", o botão Hoje e a tira de segunda a domingo com as setas. */
+export function TiraDaSemana({
+  viagem,
+  hoje,
+  diaEscolhido,
+  aoEscolher,
+}: {
+  viagem: DatasDaViagem;
+  hoje: string;
+  diaEscolhido: string;
+  aoEscolher: (dia: string) => void;
+}) {
+  const dias = diasDaSemana(diaEscolhido);
+  const hojeNasFerias = situacaoDoDia(hoje, hoje, viagem) === "hoje";
+
+  return (
+    <section aria-label="Semana">
+      <div className="mb-3 flex items-center justify-between">
+        <h2 className="text-titulo-cartao">{intervaloDeDatas(dias[0], dias[6])}</h2>
+        <Botao
+          variante="secundario"
+          compacto
+          onClick={() => aoEscolher(diaInicial(viagem, hoje))}
+          disabled={!hojeNasFerias}
+        >
+          Hoje
+        </Botao>
+      </div>
+
+      <div className="flex items-center gap-2.5">
+        <BotaoIcone
+          icone="voltar"
+          rotulo="Semana anterior"
+          onClick={() => aoEscolher(outraSemana(diaEscolhido, -1, viagem))}
+          disabled={!temSemanaAntes(diaEscolhido, viagem)}
+        />
+        <ul className="grid flex-1 grid-cols-7 gap-2">
+          {dias.map((dia) => (
+            <li key={dia}>
+              <BotaoDoDia
+                dia={dia}
+                situacao={situacaoDoDia(dia, hoje, viagem)}
+                escolhido={dia === diaEscolhido}
+                aoEscolher={() => aoEscolher(dia)}
+              />
+            </li>
+          ))}
+        </ul>
+        <BotaoIcone
+          icone="avancar"
+          rotulo="Próxima semana"
+          onClick={() => aoEscolher(outraSemana(diaEscolhido, 1, viagem))}
+          disabled={!temSemanaDepois(diaEscolhido, viagem)}
+        />
+      </div>
+    </section>
+  );
+}
+
+const ESTILO_DO_DIA: Record<SituacaoDoDia, { cartao: string; nome: string }> = {
+  passou: { cartao: "border-passou bg-passou text-passou-texto", nome: "text-passou-texto" },
+  hoje: { cartao: "border-mar bg-cartao text-texto", nome: "font-bold text-mar" },
+  por_vir: { cartao: "border-borda bg-cartao text-texto", nome: "text-texto-suave" },
+  fora_das_ferias: { cartao: "border-dashed border-borda text-texto-suave", nome: "text-texto-suave" },
+};
+
+const ESTILO_ESCOLHIDO = { cartao: "border-mar bg-mar text-branco", nome: "text-mar-claro" };
+
+function BotaoDoDia({
+  dia,
+  situacao,
+  escolhido,
+  aoEscolher,
+}: {
+  dia: string;
+  situacao: SituacaoDoDia;
+  escolhido: boolean;
+  aoEscolher: () => void;
+}) {
+  const estilo = escolhido ? ESTILO_ESCOLHIDO : ESTILO_DO_DIA[situacao];
+  const ehHoje = situacao === "hoje";
+
+  return (
+    <button
+      type="button"
+      onClick={aoEscolher}
+      disabled={situacao === "fora_das_ferias"}
+      aria-pressed={escolhido}
+      aria-current={ehHoje ? "date" : undefined}
+      aria-label={rotuloDoDia(dia, situacao)}
+      className={`flex h-[92px] w-full flex-col items-center justify-center gap-1 rounded-[18px] border-[1.5px] leading-tight transition disabled:opacity-60 ${estilo.cartao}`}
+    >
+      <span className={`text-menor font-semibold ${estilo.nome}`}>{ehHoje ? "hoje" : nomeCurtoDoDia(dia)}</span>
+      <span className="font-titulo text-titulo-secao font-bold">{numeroDoDia(dia)}</span>
+    </button>
+  );
+}
+
+/** O leitor de tela ouve "quarta-feira, 23 de dezembro, hoje" em vez de "hoje 23". */
+function rotuloDoDia(dia: string, situacao: SituacaoDoDia): string {
+  const complemento = { hoje: ", hoje", passou: ", já passou", fora_das_ferias: ", fora das férias", por_vir: "" };
+  return `${nomeDoDia(dia)}, ${dataPorExtenso(dia)}${complemento[situacao]}`;
+}

@@ -1,5 +1,6 @@
 import { diasEntre, somarDias } from "./datas";
 import {
+  diaEstaLivre,
   montarOcupacao,
   respeitaRitmo,
   turnoJaComecou,
@@ -137,11 +138,6 @@ function escolherMelhor(candidatos: Candidato[]): Candidato | undefined {
     if (!melhor || candidato.pontos > melhor.pontos) melhor = candidato;
   }
   return melhor;
-}
-
-function diaEstaLivre(dia: OcupacaoDia | undefined): boolean {
-  if (!dia) return true;
-  return dia.atividades === 0 && !TURNOS.some((turno) => dia.bloqueado[turno]);
 }
 
 /** Espalha as atividades pelas férias e dá um respiro depois de um dia todo. */
