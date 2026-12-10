@@ -59,3 +59,48 @@ h3 {
   outline: 3px solid var(--cor-foco);
   outline-offset: 2px;
 }
+
+/*
+ * Troca de página pela navbar (View Transitions do navegador, via <ViewTransition> do React).
+ * A pílula da aba ativa desliza até a aba nova; o resto da página faz um crossfade curto.
+ * Navegador sem suporte troca de página normalmente, sem animação.
+ */
+
+/* Cliques durante a animação vão para a página, não se perdem. */
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 200ms;
+}
+
+::view-transition-group(.aba) {
+  animation-duration: 320ms;
+  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/*
+ * Os nomes das abas ficam acima da pílula e só trocam de cor no lugar (verde na ativa, cinza nas outras).
+ * O z-index é obrigatório: sem ele o navegador empilha as camadas na ordem da página antiga, e indo
+ * da direita para a esquerda a pílula (que estava numa aba mais à direita) cobre os nomes.
+ */
+::view-transition-group(.aba-texto) {
+  z-index: 1;
+}
+
+::view-transition-group(.aba-texto),
+::view-transition-old(.aba-texto),
+::view-transition-new(.aba-texto) {
+  animation-duration: 320ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(*),
+  ::view-transition-new(*),
+  ::view-transition-group(*) {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+  }
+}

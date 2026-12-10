@@ -1,11 +1,12 @@
 import Link from "next/link";
+import { ViewTransition } from "react";
 import { Logo } from "./Logo";
 import { SeletorTamanhoTexto } from "./SeletorTamanhoTexto";
 
 const LINKS = [
-  { href: "/", rotulo: "Início" },
-  { href: "/cronograma", rotulo: "Cronograma" },
-  { href: "/destinos", rotulo: "Destinos" },
+  { href: "/", rotulo: "Início", chave: "inicio" },
+  { href: "/cronograma", rotulo: "Cronograma", chave: "cronograma" },
+  { href: "/destinos", rotulo: "Destinos", chave: "destinos" },
 ];
 
 /** Navbar do protótipo: Início, Cronograma, Destinos, botão Aa e avatar. */
@@ -22,19 +23,34 @@ export function Navbar({ ativo }: { ativo?: string }) {
           <Logo tamanho={40} />
         </Link>
         <ul className="flex items-center gap-1.5">
-          {LINKS.map((l) => (
-            <li key={l.href}>
-              <Link
-                href={l.href}
-                aria-current={ativo === l.href ? "page" : undefined}
-                className={`inline-block rounded-full px-5 py-2.5 font-semibold ${
-                  ativo === l.href ? "bg-mar-claro text-mar" : "text-texto-suave hover:text-texto"
-                }`}
-              >
-                {l.rotulo}
-              </Link>
-            </li>
-          ))}
+          {LINKS.map((l) => {
+            const eAtiva = ativo === l.href;
+            return (
+              <li key={l.href}>
+                <Link
+                  href={l.href}
+                  aria-current={eAtiva ? "page" : undefined}
+                  className={`relative isolate inline-block rounded-full px-5 py-2.5 font-semibold ${
+                    eAtiva ? "text-mar" : "text-texto-suave hover:text-texto"
+                  }`}
+                >
+                  {eAtiva && (
+                    // Mesmo nome em todas as páginas: ao trocar de aba, o navegador desliza a
+                    // pílula da aba antiga até a nova (estilo em globals.css, classe "aba").
+                    <ViewTransition name="aba-ativa" share="aba" default="none">
+                      <span aria-hidden="true" className="absolute inset-0 -z-10 rounded-full bg-mar-claro" />
+                    </ViewTransition>
+                  )}
+                  {/* O nome da aba tem camada própria na transição, desenhada acima da pílula: sem
+                      isso a pílula cobre o texto enquanto desliza. "block" faz a foto da transição
+                      ter a altura da linha inteira; com span inline o texto sobe uns pixels. */}
+                  <ViewTransition name={`aba-texto-${l.chave}`} share="aba-texto" default="none">
+                    <span className="block">{l.rotulo}</span>
+                  </ViewTransition>
+                </Link>
+              </li>
+            );
+          })}
         </ul>
         <div className="flex items-center gap-3 justify-self-end">
           <SeletorTamanhoTexto />
