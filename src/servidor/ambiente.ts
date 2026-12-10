@@ -1,0 +1,38 @@
+import "server-only";
+import { z } from "zod";
+
+/**
+ * Variáveis de ambiente do servidor, validadas na primeira leitura.
+ * Nenhuma delas começa com NEXT_PUBLIC_: o navegador nunca fala com o Supabase nem com o Redis.
+ * Valores reais ficam no .env.local (fora do Git) e nas variáveis da Vercel. Ver .env.example.
+ */
+const esquema = z.object({
+  SUPABASE_URL: z.url(),
+  SUPABASE_PUBLISHABLE_KEY: z.string().min(20),
+  UPSTASH_REDIS_REST_URL: z.url(),
+  UPSTASH_REDIS_REST_TOKEN: z.string().min(10),
+  /** Domínio público do site, usado para conferir a origem dos pedidos. Ex.: https://partiu.app */
+  SITE_URL: z.url(),
+});
+
+export type Ambiente = z.infer<typeof esquema>;
+
+let cache: Ambiente | undefined;
+
+export function ambiente(): Ambiente {
+  if (!cache) {
+    const r = esquema.safeParse(process.env);
+    if (!r.success) {
+      // Mostra só os nomes que faltam, nunca os valores.
+      const faltando = r.error.issues.map((i) => i.path.join(".")).join(", ");
+      throw new Error(`Variáveis de ambiente ausentes ou inválidas: ${faltando}. Veja .env.example.`);
+    }
+    cache = r.data;
+  }
+  return cache;
+}
+
+/** As contas (Supabase) só entram na etapa 2; até lá o app roda sem essas variáveis. */
+export function contasConfiguradas(): boolean {
+  return Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_PUBLISHABLE_KEY);
+}

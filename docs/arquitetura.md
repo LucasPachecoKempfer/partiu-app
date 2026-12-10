@@ -1,0 +1,225 @@
+# Partiu: arquitetura e diagramas
+
+2026-12-10 · Lucas Pacheco Kempfer · baseado no Claude Doc https://claude.ai/artifact/7wXh6RrHGFjzHbJZHwWojp, atualizado com o código real
+
+## Resumo
+
+O Partiu é um app Next.js com dois modos de guardar o plano: no navegador (IndexedDB) sem conta, e no Supabase com conta. As telas falam com uma interface única de repositório (`src/repositorio/tipos.ts`), então trocar de modo não muda nenhuma tela. Toda gravação com conta passa pelo servidor do Next.js, que valida, limita e confere o dono antes de chegar ao banco, e o banco confere o dono de novo com Row Level Security.
+
+O navegador nunca grava direto no banco e nunca fala com o Supabase nem com o Redis: não existe variável `NEXT_PUBLIC_`.
+
+## Arquitetura em camadas
+
+O dono dos dados é conferido duas vezes: no servidor (checagem de posse) e no banco (RLS). Um erro numa camada não abre os dados de outra pessoa.
+
+```mermaid
+flowchart TB
+  subgraph Navegador
+    Telas[Telas React] --> Repo[Repositório único]
+    Repo -->|sem conta| IDB[(IndexedDB)]
+    Repo -->|com conta| Acoes[Chamada de ação de servidor]
+    P1[/React escapa texto, sem HTML cru/]
+  end
+  subgraph Borda[Borda: Vercel]
+    TLS[HTTPS + HSTS + firewall]
+    Proxy[src/proxy.ts: CSP com nonce, renova sessão]
+  end
+  subgraph Servidor[Servidor Next.js, server-only]
+    AP[acaoProtegida: origem, sessão, limite, Zod, posse]
+    Lim[seguranca/limite.ts]
+  end
+  subgraph Dados
+    Redis[(Redis / Upstash: contador)]
+    SB[(Supabase: Postgres com RLS + Auth bcrypt)]
+  end
+  subgraph CI[GitHub Actions]
+    Testes[lint, tipos, Vitest, build, npm audit, Gitleaks, testes de RLS]
+  end
+  Acoes --> TLS --> Proxy --> AP
+  AP --> Lim --> Redis
+  AP -->|cliente com a sessão da pessoa| SB
+  IA[Assistente, etapa 3]:::depois -.-> AP
+  classDef depois stroke-dasharray: 5 5
+```
+
+No MVP (etapa 1) só existem Navegador, Borda e CI: o plano vive no IndexedDB e o servidor entrega apenas as páginas. Servidor com dados e Supabase entram na etapa 2.
+
+## Modelo entidade-relacionamento
+
+O MVP usa viagem, atividade e turno_bloqueado. Perfil e registro_acesso entram na etapa 2, ligados ao usuário do Supabase Auth. Destino e as tabelas do assistente ficam para depois. Implementado em `supabase/migrations/20261210000000_esquema_inicial.sql`.
+
+```mermaid
+erDiagram
+  AUTH_USERS ||--|| PERFIL : "mesmo id"
+  AUTH_USERS ||--o{ VIAGEM : "dono_id"
+  AUTH_USERS ||--o{ REGISTRO_ACESSO : "usuario_id"
+  VIAGEM ||--o{ ATIVIDADE : "viagem_id"
+  VIAGEM ||--o{ TURNO_BLOQUEADO : "viagem_id"
+  DESTINO |o--o{ VIAGEM : "destino_id (etapa 4)"
+  VIAGEM {
+    uuid id PK "gerado no aparelho"
+    uuid dono_id FK "default auth.uid()"
+    text nome_destino
+    text fuso
+    date data_inicio
+    date data_fim
+    quem_vai quem_vai
+    smallint ritmo "1 a 3"
+    text_array gostos
+    boolean ativa "índice único parcial (dono_id) where ativa"
+  }
+  ATIVIDADE {
+    uuid id PK
+    uuid viagem_id FK
+    text titulo
+    date data "vazio = Se der tempo"
+    turno turno
+    turno turno_preferido
+    duracao duracao
+    time horario
+    categoria categoria
+    prioridade prioridade
+    boolean data_fixa
+    uuid serie_id
+    estado_atividade estado
+    timestamptz apagado_em "Desfazer"
+  }
+  TURNO_BLOQUEADO {
+    uuid id PK
+    uuid viagem_id FK
+    date data
+    turno turno
+    text motivo
+  }
+  PERFIL {
+    uuid id PK
+    text nome
+    smallint tamanho_texto "100, 115, 130"
+  }
+  REGISTRO_ACESSO {
+    bigint id PK
+    uuid usuario_id FK
+    text evento
+    inet ip
+  }
+```
+
+Turno, categoria, duração e estado são enums no Postgres e unions em `src/dominio/tipos.ts`, não tabelas.
+
+RLS: viagem usa `dono_id = auth.uid()`; atividade e turno_bloqueado checam o dono pela viagem (`eh_dono_da_viagem`); registro_acesso não tem política, então só o servidor com chave secreta grava e ninguém lê pelo app; `anon` não acessa nada.
+
+## Fluxo de login (etapa 2)
+
+O login passa pelo nosso servidor antes do Supabase, para conferir origem e limitar pedidos, e devolve só um cookie que o JavaScript não lê.
+
+```mermaid
+sequenceDiagram
+  actor P as Pessoa
+  participant N as Navegador
+  participant S as Servidor Next.js
+  participant R as Redis
+  participant A as Supabase Auth
+  P->>N: e-mail e senha
+  N->>S: POST ação entrar (HTTPS)
+  S->>S: confere Origin = SITE_URL
+  S->>R: limite "login" por IP (10 em 5 min)
+  alt passou do limite
+    S-->>N: "Muitas tentativas. Espere um pouco."
+  else dentro do limite
+    S->>A: signInWithPassword (bcrypt, CAPTCHA, limite por IP)
+    A-->>S: sessão ou erro
+    S->>S: grava registro_acesso (login_ok ou login_falhou)
+    S-->>N: cookie HttpOnly, Secure, SameSite=Lax ou "E-mail ou senha não conferem."
+  end
+```
+
+Cadastro e "Esqueci minha senha" seguem o mesmo desenho. O cadastro exige confirmação por e-mail, e a recuperação responde igual exista ou não a conta. Sem bloqueio de conta (decisão do Lucas).
+
+## Fluxo de criar atividade
+
+A tela chama sempre `salvarAtividade()` no repositório, e ele decide o destino.
+
+```mermaid
+sequenceDiagram
+  participant T as Tela (gaveta Nova atividade)
+  participant D as dominio/encaixe
+  participant Rp as Repositório
+  participant I as IndexedDB
+  participant S as acaoProtegida
+  participant B as Supabase (RLS)
+  T->>D: "O Partiu encaixa" (só propõe)
+  D-->>T: turno sugerido
+  T->>T: pessoa toca em Salvar
+  T->>Rp: salvarAtividade(atividade)
+  alt sem conta (etapa 1)
+    Rp->>I: valida com Zod e grava
+  else com conta (etapa 2)
+    Rp->>S: ação de servidor
+    S->>S: origem, sessão, limite, Zod .strict(), posse da viagem
+    S->>B: insert/upsert como a pessoa
+    B-->>S: RLS confere o dono de novo
+  end
+  Rp-->>T: ok, mostra aviso com Desfazer
+```
+
+Ativar uma viagem desativa a anterior na mesma transação; o índice único barra duas ativas.
+
+## Fluxo de migração do plano sem conta para a conta
+
+No primeiro login, o plano do navegador sobe inteiro numa única chamada, com os mesmos ids, e a cópia local só é apagada quando o servidor confirma.
+
+```mermaid
+sequenceDiagram
+  participant N as Navegador
+  participant S as Servidor (limite "migracao")
+  participant B as Supabase
+  N->>N: há plano local não enviado?
+  N->>S: envia viagem + atividades + turnos bloqueados
+  S->>S: mesma validação de qualquer pedido, dono vem da sessão
+  S->>B: algum id já existe com outro dono?
+  alt sim
+    S-->>N: recusa o pedido inteiro (fecha IDOR pela migração)
+  else não
+    S->>B: upsert por id (repetir não duplica)
+    S-->>N: confirmado
+    N->>N: apaga a cópia local
+  end
+```
+
+Se a conta já tem viagem ativa, as duas ficam guardadas e a pessoa escolhe qual ver; atividades não são mescladas.
+
+## Onde fica cada proteção
+
+| Exigência | Camada | Onde no código | Etapa |
+|---|---|---|---|
+| Senha com hash e sal | Supabase Auth (bcrypt) | nada nosso guarda senha; `supabase/config.jsonc` exige 10 caracteres com letras e números | 2 |
+| Força bruta e credential stuffing | Servidor + Supabase Auth | `src/servidor/seguranca/limite.ts` (Redis), CAPTCHA e limite por IP do Supabase | 2 |
+| SQL Injection | Servidor + Postgres | cliente do Supabase com consultas parametrizadas; `src/esquemas/` valida antes | 2 |
+| XSS | Navegador + Borda | React escapa texto, sem `dangerouslySetInnerHTML`; CSP com nonce em `src/proxy.ts` | 0 |
+| CSRF | Servidor | `src/servidor/seguranca/origem.ts`, Origin conferido pelo Next.js, SameSite=Lax, nada muda por GET | 2 |
+| IDOR e escalada | Servidor + Postgres | `src/servidor/seguranca/posse.ts`, esquemas `.strict()`, RLS na migração, `testes/seguranca/rls.test.ts` | 2 |
+| DoS | Borda + Servidor | firewall da Vercel; limite no Redis; corpo das ações até 1 MB (`next.config.ts`) | 0 e 2 |
+| Segredos fora do Git | Repositório e CI | `.gitignore`, `.dockerignore`, `.env.example`, Gitleaks no CI | 0 |
+| TLS em trânsito | Borda + Supabase | HSTS em `next.config.ts`, `upgrade-insecure-requests` na CSP | 0 |
+| Criptografia em repouso | Supabase | banco e backups com AES-256 | 2 |
+
+## Estrutura de pastas
+
+```text
+src/
+  app/            rotas do Next.js (guia-visual, cronograma, destinos)
+  componentes/    Botao, Etiqueta, CartaoTurno, BolinhaCategoria, Gaveta, AvisoDesfazer, Navbar, SeletorTamanhoTexto
+  estilos/        tokens.css
+  dominio/        tipos.ts, turnos.ts (depois: encaixe, estados, ritmo)
+  esquemas/       Zod: viagem, atividade, comum
+  repositorio/    tipos.ts (interface), local/ (IndexedDB, etapa 1), remoto/ (etapa 2)
+  servidor/       server-only: ambiente, supabase, redis, seguranca/, acoes/protegida.ts
+  proxy.ts        CSP com nonce e renovação da sessão (no Next 16 o middleware.ts virou proxy.ts)
+supabase/         config.jsonc, migrations/, seed.sql
+testes/           unidade/, seguranca/ (e2e/ com Playwright ainda não criado)
+docs/             estes documentos e o protótipo
+```
+
+## Ambiente local e CI
+
+`npx supabase start` sobe Postgres e Auth em containers; `docker compose up -d redis redis-http` sobe o Redis com uma ponte HTTP que imita o Upstash. O CI faz o mesmo no GitHub Actions, então os testes de segurança rodam contra políticas RLS reais. Produção roda na Vercel com Supabase e Upstash gerenciados, sem Docker.

@@ -1,0 +1,46 @@
+# Ambiente local. Antes, suba o Supabase (Postgres + Auth em containers) com:  npx supabase start
+# Depois:  docker compose up
+# Produção não usa este arquivo: roda na Vercel com Supabase e Upstash gerenciados.
+
+services:
+  app:
+    build:
+      context: .
+      target: dev
+    ports:
+      - "3000:3000"
+    env_file:
+      - path: .env.local
+        required: false
+    environment:
+      # Dentro do container, o Supabase da CLI fica no host, não em 127.0.0.1.
+      SUPABASE_URL: ${SUPABASE_URL_DOCKER:-http://host.docker.internal:54321}
+      UPSTASH_REDIS_REST_URL: http://redis-http:80
+      UPSTASH_REDIS_REST_TOKEN: ${REDIS_TOKEN_LOCAL:-token-local-so-para-dev}
+      SITE_URL: http://localhost:3000
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./src:/app/src
+      - ./public:/app/public
+    depends_on:
+      - redis-http
+
+  # Redis local para o limite de pedidos.
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    ports:
+      - "127.0.0.1:6379:6379"
+
+  # Tradutor HTTP que imita a API do Upstash, para o mesmo cliente funcionar local e em produção.
+  redis-http:
+    image: hiett/serverless-redis-http:latest
+    environment:
+      SRH_MODE: env
+      SRH_TOKEN: ${REDIS_TOKEN_LOCAL:-token-local-so-para-dev}
+      SRH_CONNECTION_STRING: redis://redis:6379
+    ports:
+      - "127.0.0.1:8079:80"
+    depends_on:
+      - redis

@@ -1,0 +1,54 @@
+/*
+ * Tokens do Guia visual (prancha 01 do protótipo v4).
+ * Cores na regra 60-30-10: off-white no fundo, mar nos botões e no turno de agora, coral no destaque.
+ * O modo escuro fica para a etapa 5: basta outro bloco com os mesmos nomes.
+ */
+
+:root {
+  /* 60% */
+  --cor-fundo: #f3f3f0;
+  /* 30% */
+  --cor-mar: #1f6f6b;
+  --cor-mar-claro: #dcede9;
+  /* 10% */
+  --cor-coral: #f06b4f;
+  --cor-coral-claro: #fce5de;
+  --cor-coral-texto: #b4432b;
+
+  --cor-branco: #fcfaf7;
+  --cor-cartao: #fdfdfb;
+  --cor-texto: #1f2a2e;
+  --cor-texto-suave: #56646a;
+  --cor-borda: #e1e1dc;
+  --cor-chip: #ecece8;
+  --cor-passou: #d9e3df;
+  --cor-passou-texto: #56645f;
+  --cor-foco: #2d6cdf;
+
+  /* Categorias de atividade (bolinha) */
+  --cor-ar-livre: #3e9a86;
+  --cor-cultura: #d9a441;
+  --cor-comida-festa: #e07a5f;
+  --cor-descanso: #8e86c9;
+
+  /* Tamanho do texto (botão Aa): 100%, 115% ou 130% */
+  --escala-texto: 1;
+}
+
+:root[data-texto="115"] {
+  --escala-texto: 1.15;
+}
+
+:root[data-texto="130"] {
+  --escala-texto: 1.3;
+}
+
+/* Modo escuro, para depois (etapa 5):
+:root[data-tema="escuro"] {
+  --cor-fundo: #121a1c;
+  --cor-cartao: #1b2527;
+  --cor-texto: #eef2f1;
+  --cor-mar: #4fb3ac;
+  --cor-coral: #ff8468;
+}
+*/

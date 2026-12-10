@@ -1,0 +1,940 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1"><style>:root{color-scheme:light}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html>
+<html lang="pt-BR" data-logo="preto" data-fundo="offwhite" data-balao="verde" data-mais="lado" data-colunas="1">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Telas do Partiu</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Plus+Jakarta+Sans:wght@400..800&display=swap" rel="stylesheet">
+<style>
+/* VOICE resort moderno, divertido sem cartoon; v3 com menos cliques e cara de ferramenta
+   COLOUR 60 fundo (off-white #F3F3F0 ou areia #F2EBE1) / 30 mar #1F6F6B / 10 coral #F06B4F; navbar e cartões em branco fake; texto em preto fake #1F2A2E
+   TYPE títulos em Bricolage Grotesque, texto em Plus Jakarta Sans; nada abaixo de 15px na prancha
+   LAYOUT canvas tipo Figma, pranchas 1440x1024 escaladas para caber; barra de testes fixa no topo */
+:root{color-scheme:light;
+--canvas:#E4E4E1;--c-tx:#25292B;--c-suave:#595F62;--c-borda:#C9C9C5;--c-btn:#F3F3F1;--c-on:#25292B;--c-on-tx:#F7F7F5;--c-foco:#2D6CDF;--c-sombra:0 1px 3px rgba(0,0,0,.12),0 10px 28px rgba(0,0,0,.07);
+--areia:#F2EBE1;--branco:#FCFAF7;--texto:#1F2A2E;--suave:#56646A;--borda:#E2DACE;--linha:#ECE5DA;
+--mar:#1F6F6B;--mar2:#DCEDE9;--mar-claro-tx:#D3E9E5;--coral:#F06B4F;--coral-tx:#B4432B;--coral2:#FCE5DE;
+--app:var(--areia);--nav:var(--branco);--card:var(--branco);--chip:#EFE7DB;
+--passou:#D9E3DF;--passou-tx:#56645F;--balao:#DFEEEA;
+--logo-tinta:#1F2A2E;--logo-oculos:#1F2A2E;
+--f-tit:"Bricolage Grotesque";--w-tit:640;--ls-tit:-.02em;--f-txt:"Plus Jakarta Sans"}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--canvas:#1D1E1E;--c-tx:#ECEDEC;--c-suave:#A9AEAF;--c-borda:#3B3D3D;--c-btn:#292B2B;--c-on:#ECEDEC;--c-on-tx:#1D1E1E;--c-foco:#7FA8F5;--c-sombra:0 1px 3px rgba(0,0,0,.5),0 12px 30px rgba(0,0,0,.35)}}
+:root[data-theme="dark"]{color-scheme:dark;--canvas:#1D1E1E;--c-tx:#ECEDEC;--c-suave:#A9AEAF;--c-borda:#3B3D3D;--c-btn:#292B2B;--c-on:#ECEDEC;--c-on-tx:#1D1E1E;--c-foco:#7FA8F5;--c-sombra:0 1px 3px rgba(0,0,0,.5),0 12px 30px rgba(0,0,0,.35)}
+html[data-fundo="offwhite"]{--app:#F3F3F0;--nav:#FDFDFB;--card:#FDFDFB;--branco:#FDFDFB;--chip:#ECECE8;--borda:#E1E1DC;--linha:#EAEAE6}
+html[data-logo="verde"]{--logo-tinta:#1F6F6B;--logo-oculos:#1F2A2E}
+html[data-balao="cinza"]{--balao:#EAEBE8}
+
+/* ---------- canvas ---------- */
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--canvas);color:var(--c-tx);font:16px/1.5 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip}
+.arquivo{max-width:1600px;margin:0 auto;padding:28px max(4vw,16px,env(safe-area-inset-right,0px)) 80px max(4vw,16px,env(safe-area-inset-left,0px))}
+.topo h1{font:650 30px/1.15 "Bricolage Grotesque",system-ui,sans-serif;letter-spacing:-.02em;margin:0 0 6px}
+.topo p{margin:0;color:var(--c-suave);max-width:72ch}
+.mudou{margin-top:14px;max-width:82ch}
+.mudou summary{cursor:pointer;font-weight:600;width:fit-content}
+.mudou summary:focus-visible{outline:2px solid var(--c-foco);outline-offset:3px;border-radius:4px}
+.mudou ul{margin:10px 0 0;padding-left:20px;color:var(--c-suave)}
+.mudou li{margin:5px 0}
+.mudou li b{color:var(--c-tx);font-weight:600}
+.indice{display:flex;flex-wrap:wrap;gap:6px;margin-top:16px}
+.indice a{font-size:14px;color:var(--c-tx);text-decoration:none;padding:5px 12px;border-radius:999px;border:1px solid var(--c-borda)}
+.indice a:hover{background:var(--c-btn)}
+.ferramentas{position:sticky;top:0;z-index:5;background:var(--canvas);display:flex;flex-wrap:wrap;align-items:center;gap:12px 28px;padding:14px 0;margin:20px 0 32px;border-bottom:1px solid var(--c-borda)}
+.grupo{display:flex;align-items:center;gap:10px}
+.grupo>span{font-size:14px;font-weight:600;color:var(--c-suave)}
+.seg{display:inline-flex;flex-wrap:wrap;gap:2px;background:var(--c-btn);border:1px solid var(--c-borda);border-radius:10px;padding:3px}
+.seg button{font:500 14px/1 "Plus Jakarta Sans",system-ui,sans-serif;color:var(--c-tx);background:none;border:0;border-radius:7px;padding:8px 12px;cursor:pointer}
+.seg button:hover{background:rgba(127,127,127,.16)}
+.seg button[aria-pressed="true"]{background:var(--c-on);color:var(--c-on-tx)}
+.seg button:focus-visible,.indice a:focus-visible{outline:2px solid var(--c-foco);outline-offset:2px}
+@media (max-width:900px){.ferramentas{position:static}.grupo-colunas{display:none!important}}
+.canvas{display:grid;grid-template-columns:minmax(0,1fr);gap:56px 40px;justify-items:center}
+html[data-colunas="2"] .canvas{grid-template-columns:repeat(auto-fit,minmax(min(100%,560px),1fr))}
+.canvas figure{margin:0;width:100%;max-width:1440px;display:grid;gap:10px;scroll-margin-top:96px}
+figcaption{font-size:14px;font-weight:600;color:var(--c-suave)}
+.moldura{position:relative;width:100%;aspect-ratio:1440/1024;overflow:hidden;background:var(--app);box-shadow:var(--c-sombra)}
+
+/* ---------- prancha ---------- */
+.board{position:absolute;top:0;left:0;width:1440px;height:1024px;transform-origin:0 0;transform:scale(var(--s,.5));background:var(--app);color:var(--texto);font:400 17px/1.5 var(--f-txt),system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+:where(.board) svg{width:20px;height:20px;flex:none}
+.ico{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.t{font-family:var(--f-tit),system-ui,sans-serif;font-weight:var(--w-tit);letter-spacing:var(--ls-tit)}
+.h1{font-size:42px;line-height:1.1;margin:0}
+.h2{font-size:26px;line-height:1.2;margin:0}
+.h3{font-size:21px;line-height:1.25;margin:0}
+.sub{font-size:17px;color:var(--suave);margin:6px 0 0}
+.mini{font-size:15px;color:var(--suave);margin:0;line-height:1.45}
+.card{background:var(--card);border:1px solid var(--borda);border-radius:24px}
+/* nav */
+.nav{height:76px;flex:none;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:0 48px;background:var(--nav);border-bottom:1px solid var(--borda)}
+.marca{display:flex;align-items:center;gap:10px;font-size:26px;line-height:1}
+.marca svg{width:40px;height:40px}
+.abas{display:flex;gap:6px}
+.aba{padding:10px 20px;border-radius:999px;font-weight:600;font-size:16px;color:var(--suave)}
+.aba.on{background:var(--mar2);color:var(--mar)}
+.nav-dir{justify-self:end;display:flex;align-items:center;gap:12px}
+.aa{height:42px;min-width:52px;padding:0 12px;border-radius:12px;border:1.5px solid var(--borda);display:grid;place-items:center;font-weight:700;font-size:17px;background:var(--card)}
+.aa.on{border-color:var(--mar);color:var(--mar);background:var(--mar2)}
+.perfil{width:42px;height:42px;border-radius:50%;background:var(--mar);color:var(--branco);display:grid;place-items:center;font-weight:700}
+/* botões e etiquetas */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:52px;padding:0 22px;border-radius:14px;font-weight:600;font-size:17px;line-height:1;background:var(--card);border:1.5px solid var(--borda);color:var(--texto);white-space:nowrap}
+.btn.pri{background:var(--mar);border-color:var(--mar);color:var(--branco)}
+.btn.on{background:var(--mar2);border-color:var(--mar);color:var(--mar)}
+.btn.txt{background:none;border-color:transparent;color:var(--mar);padding:0 8px}
+.btn.p{height:44px;padding:0 16px;font-size:16px;border-radius:12px}
+.btn.p svg{width:18px;height:18px}
+.ib{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;border:1.5px solid var(--borda);background:var(--card);color:var(--texto);flex:none}
+.ib.pri{background:var(--mar);border-color:var(--mar);color:var(--branco)}
+.ib.mini{width:34px;height:34px;border-radius:10px}
+.ib.mini svg{width:16px;height:16px}
+.chip{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 14px;border-radius:999px;font-weight:600;font-size:15px;line-height:1;background:var(--chip);color:var(--texto);white-space:nowrap}
+.chip svg{width:16px;height:16px}
+.chip.mar{background:var(--mar2);color:var(--mar)}
+.chip.coral{background:var(--coral2);color:var(--coral-tx)}
+.agora{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 11px;border-radius:999px;background:var(--coral2);color:var(--coral-tx);font-weight:700;font-size:15px;line-height:1;white-space:nowrap}
+.agora::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--coral)}
+.foto{background-size:cover;background-position:center;position:relative;overflow:hidden}
+.foto.veu::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(31,42,46,0) 35%,rgba(31,42,46,.68))}
+.foto>.tx{position:absolute;left:24px;right:24px;bottom:18px;z-index:1;color:var(--branco)}
+/* campos */
+.f{display:grid;gap:8px}
+.lb{font-weight:700;font-size:16px}
+.lb small{font-weight:500;color:var(--suave);font-size:15px}
+.inp{height:54px;border-radius:14px;border:1.5px solid var(--borda);background:var(--card);display:flex;align-items:center;gap:10px;padding:0 16px;font-size:17px;white-space:nowrap}
+.inp svg{color:var(--suave)}
+.inp .fim{margin-left:auto;color:var(--suave);display:flex}
+.inp.foco{border-color:var(--mar);box-shadow:0 0 0 4px var(--mar2)}
+.inp.vazio{color:var(--suave)}
+.segs{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--chip);border-radius:14px;padding:4px;gap:4px}
+.segs span{height:46px;border-radius:11px;display:flex;align-items:center;justify-content:center;gap:7px;font-weight:600;font-size:16px;color:var(--suave);white-space:nowrap}
+.segs span.on{background:var(--branco);color:var(--texto);box-shadow:0 1px 3px rgba(31,42,46,.14)}
+.segs svg{width:18px;height:18px}
+
+/* 00 testes */
+.testes{flex:1;padding:40px 56px 44px;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto auto auto;align-content:start;gap:40px 44px}
+.testes>header{grid-column:1/-1}
+.rot-g{font:700 15px/1.3 var(--f-txt),system-ui,sans-serif;color:var(--suave);margin:0 0 12px;display:flex;justify-content:space-between;align-items:center}
+.opcoes2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.op{background:var(--card);border:1.5px solid var(--borda);border-radius:22px;padding:20px 22px;display:grid;gap:12px;align-content:start;position:relative}
+.op.usando{border-color:var(--mar);box-shadow:0 0 0 3px var(--mar2)}
+.op .em-uso{display:none;position:absolute;top:14px;right:14px}
+.op.usando .em-uso{display:inline-flex}
+.op-nome{font-weight:700;font-size:16px;padding-right:84px}
+.op p{margin:0;font-size:15px;color:var(--suave);line-height:1.45}
+.lg{display:flex;align-items:center;gap:12px;font-size:36px;line-height:1}
+.lg svg{width:72px;height:72px}
+.lg-peq{display:flex;align-items:center;gap:16px;padding-top:2px}
+.lg-peq svg:first-child{width:40px;height:40px}
+.lg-peq svg:last-child{width:22px;height:22px}
+.mt{border-radius:16px;overflow:hidden;border:1px solid #DDD5C9;height:132px;display:flex;flex-direction:column}
+.mt-nav{height:30px;display:flex;align-items:center;gap:6px;padding:0 12px;border-bottom:1px solid var(--mt-b,#E2DACE)}
+.mt-nav i{width:12px;height:12px;border-radius:4px;background:#F06B4F;margin-right:6px}
+.mt-nav b{width:34px;height:10px;border-radius:5px;background:var(--mt-b,#E2DACE)}
+.mt-nav b:first-of-type{background:#DCEDE9}
+.mt-corpo{flex:1;padding:12px;display:grid;grid-template-columns:1.5fr 1fr;gap:10px}
+.mt-corpo div{border-radius:10px;border:1px solid var(--mt-b,#E2DACE)}
+.mini-chat{border:1px solid var(--linha);border-radius:16px;padding:14px 16px;display:grid;gap:10px}
+.mini-chat .voce{justify-self:end;max-width:none;font-size:16px}
+.mini-chat p{margin:0;font-size:16px;color:var(--texto)}
+.op .pturno{font-size:16px;padding:0}
+.op .pt-lista li{gap:10px}
+
+/* 01 guia */
+.guia{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:56px;padding:48px 64px}
+.gcol{display:grid;gap:30px;align-content:start}
+.logo-linha{display:flex;align-items:center;gap:32px}
+.logo-grande{display:flex;align-items:center;gap:14px;font-size:46px;line-height:1}
+.logo-grande svg{width:84px;height:84px}
+.cores{display:grid;grid-template-columns:6fr 3fr 1.7fr;height:150px;border-radius:20px;overflow:hidden;border:1px solid var(--borda)}
+.cores>div{padding:16px;display:flex;flex-direction:column;justify-content:flex-end;font-size:15px;line-height:1.35}
+.cores b{font-size:30px;line-height:1.1}
+.cores .c60{background:var(--app)}
+.cores .c30{background:var(--mar);color:var(--branco)}
+.cores .c10{background:var(--coral);color:var(--texto);padding:16px 12px}
+.cores .c10 b{font-size:24px}
+.amostras{display:flex;flex-wrap:wrap;gap:10px 18px;margin-top:14px}
+.amostras span{display:flex;align-items:center;gap:8px;font-size:15px}
+.amostras i{width:28px;height:28px;border-radius:8px;border:1px solid rgba(31,42,46,.12);flex:none}
+.fotos-g{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.fotos-g i{height:76px;border-radius:12px;background-size:cover;background-position:center}
+.escala>div{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:9px 0;border-bottom:1px solid var(--linha)}
+.escala small{font-size:15px;color:var(--suave);white-space:nowrap}
+.fontes-nome{margin:0 0 6px}
+.tamanhos{display:flex;gap:12px}
+.tamanhos span{flex:1;height:84px;border-radius:16px;border:1.5px solid var(--borda);background:var(--card);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:15px;color:var(--suave);font-weight:600;line-height:1.3}
+.tamanhos span b{color:var(--texto);line-height:1.1}
+.tamanhos span.on{border-color:var(--mar);background:var(--mar2);color:var(--mar)}
+.pecas{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.turnos-g{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+.turnos-g>div{border-radius:16px;padding:12px 16px;background:var(--card);border:1px solid var(--borda)}
+
+/* 02 entrar */
+.entrar{position:absolute;inset:0;background:url(fotos/praia.jpg) center/cover;display:grid;place-items:center}
+.entrar::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(31,42,46,.05),rgba(31,42,46,.32))}
+.login{position:relative;width:480px;background:var(--branco);border-radius:28px;padding:40px 40px 34px;display:grid;gap:20px;box-shadow:0 24px 60px rgba(31,42,46,.2)}
+.login .marca{font-size:24px}
+.login .marca svg{width:38px;height:38px}
+.login h2{font-size:34px;line-height:1.1;margin:0 0 6px}
+.login p{margin:0}
+.login .form{display:grid;gap:14px}
+.esqueci{justify-self:end;color:var(--mar);font-weight:600;font-size:15px}
+.ou{display:flex;align-items:center;gap:12px;color:var(--suave);font-size:15px}
+.ou i{flex:1;height:1px;background:var(--borda)}
+.criar{text-align:center;font-size:16px;color:var(--suave)}
+.criar b{color:var(--mar)}
+
+/* 03 início */
+.inicio{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 440px;gap:32px;padding:30px 48px 36px}
+.ini-main{display:flex;flex-direction:column;gap:20px;min-height:0}
+.ola{display:flex;justify-content:space-between;align-items:flex-end}
+.hoje3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.tc{border-radius:20px;padding:14px 18px 16px;background:var(--card);border:1px solid var(--borda);display:grid;gap:4px;align-content:start}
+.tc .topo-t{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700;color:var(--suave);height:28px}
+.tc .topo-t .agora,.tc .topo-t .feito{margin-left:auto}
+.tc b{font-size:19px;line-height:1.3;font-weight:700}
+.tc small{font-size:15px;color:var(--suave)}
+.tc.on{background:var(--mar);border-color:var(--mar);color:var(--branco)}
+.tc.on .topo-t,.tc.on small{color:var(--mar-claro-tx)}
+.tc.on .agora{background:var(--branco)}
+.tc.ok b{text-decoration:line-through;color:var(--suave)}
+.feito{display:inline-flex;align-items:center;gap:4px;color:var(--mar);font-size:15px;font-weight:700}
+.feito svg{width:18px;height:18px;stroke-width:3}
+.assist{flex:1;min-height:0;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--borda);border-radius:28px;overflow:hidden}
+.assist-top{display:flex;justify-content:space-between;align-items:center;padding:14px 16px 14px 26px;border-bottom:1px solid var(--linha)}
+.assist-top .h3{display:flex;align-items:center;gap:10px}
+.assist-top .h3 svg{width:22px;height:22px;color:var(--mar)}
+.fio{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:flex-end;gap:18px;padding:16px 28px 18px;overflow:hidden;-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 70px);mask-image:linear-gradient(180deg,transparent 0,#000 70px)}
+.voce{align-self:flex-end;max-width:460px;background:var(--balao);padding:12px 18px 14px;border-radius:20px 20px 6px 20px}
+.voce small{display:flex;align-items:center;gap:6px;font-size:15px;color:var(--suave);font-weight:600;margin-bottom:2px}
+.voce small svg{width:16px;height:16px}
+.ia{max-width:680px;display:grid;gap:12px}
+.ia p{margin:0}
+.lista-op{border:1px solid var(--linha);border-radius:18px;overflow:hidden}
+.lop{display:flex;align-items:center;gap:12px;padding:11px 12px 11px 18px;border-top:1px solid var(--linha)}
+.lop:first-child{border-top:0}
+.lop .tx{flex:1}
+.lop b{display:block;font-weight:700;line-height:1.35}
+.lop small{font-size:15px;color:var(--suave)}
+.lop.aceito{background:var(--mar2)}
+.lop.aceito small{color:var(--mar)}
+.respostas{display:flex;gap:8px}
+.compor{display:flex;align-items:center;gap:12px;padding:14px 18px 18px;border-top:1px solid var(--linha)}
+.falar{height:56px;padding:0 22px 0 18px;border-radius:999px;background:var(--mar);color:var(--branco);display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;flex:none}
+.falar svg{width:24px;height:24px}
+.campo-msg{flex:1;height:56px;border-radius:999px;border:1.5px solid var(--borda);display:flex;align-items:center;padding:0 7px 0 22px;color:var(--suave);background:var(--card)}
+.campo-msg span{flex:1}
+.enviar{width:42px;height:42px;border-radius:50%;background:var(--chip);color:var(--suave);display:grid;place-items:center}
+.rail{display:flex;flex-direction:column;gap:12px;min-height:0}
+.rail-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:2px}
+.sug-g{background:var(--card);border:1px solid var(--borda);border-radius:24px;overflow:hidden}
+.sug-g .foto{height:176px}
+.sug-g .det{padding:16px 20px 20px;display:grid;gap:8px}
+.tags{display:flex;gap:6px;flex-wrap:wrap}
+.duas{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
+.sug-m{display:flex;align-items:center;gap:14px;padding:10px 12px 10px 10px;background:var(--card);border:1px solid var(--borda);border-radius:20px}
+.sug-m i{width:64px;height:64px;border-radius:14px;background-size:cover;background-position:center;flex:none}
+.sug-m .tx{flex:1}
+.sug-m b{display:block;font-weight:700;line-height:1.3}
+.sug-m small{font-size:15px;color:var(--suave)}
+.sug-m .ib{width:40px;height:40px}
+
+/* 04 assistente em tela própria */
+.foco-top{height:76px;flex:none;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:0 40px;background:var(--nav);border-bottom:1px solid var(--borda)}
+.foco-top .voltar{margin:0}
+.foco-top .h3{display:flex;align-items:center;gap:10px}
+.foco-top .h3 svg{width:24px;height:24px;color:var(--mar)}
+.foco-tela{flex:1;min-height:0;background:var(--card);display:flex;flex-direction:column;align-items:center;padding-bottom:26px}
+.foco-tela .fio{width:840px;flex:1;padding:20px 0 28px;gap:24px}
+.foco-tela .compor{width:840px;border:0;padding:0}
+.foco-tela .falar{height:64px;padding:0 28px 0 22px;font-size:18px}
+.foco-tela .campo-msg{height:64px}
+.foco-nota{width:840px;text-align:center;margin-top:12px}
+.dia-div{align-self:center;font-size:15px;font-weight:600;color:var(--suave);background:var(--chip);border-radius:999px;padding:3px 12px}
+
+/* 05-08 cronograma, layout da versão 2 com uma semana por vez */
+.crono{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:44px;padding:30px 48px 34px}
+.cr-main{display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.cr-main.aberto{-webkit-mask-image:linear-gradient(180deg,#000 84%,transparent);mask-image:linear-gradient(180deg,#000 84%,transparent)}
+.cr-top{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:26px}
+.sem-linha{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.acoes{display:flex;gap:10px;align-items:center}
+.tira{display:flex;align-items:center;gap:10px}
+.dias7{flex:1;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+.dia{height:92px;border-radius:18px;border:1.5px solid var(--borda);background:var(--card);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;line-height:1.1}
+.dia small{font-size:15px;font-weight:600;color:var(--suave)}
+.dia b{font-size:26px}
+.dia.passou{background:var(--passou);border-color:var(--passou);color:var(--passou-tx)}
+.dia.passou small{color:var(--passou-tx)}
+.dia.hoje{border-color:var(--mar)}
+.dia.hoje small{color:var(--mar);font-weight:700}
+.dia.sel{background:var(--mar);border-color:var(--mar);color:var(--branco)}
+.dia.sel small{color:var(--mar-claro-tx)}
+.dia-cab{display:flex;justify-content:space-between;align-items:center;margin:32px 0 16px}
+.prog{display:flex;align-items:center;gap:12px;color:var(--suave);font-weight:600;font-size:16px}
+.prog i{width:120px;height:8px;border-radius:999px;background:var(--mar2);overflow:hidden}
+.prog i::before{content:"";display:block;width:var(--p);height:100%;background:var(--mar)}
+.turnos{display:grid;gap:22px}
+.rotulo{display:flex;align-items:center;gap:8px;height:30px;margin-bottom:8px;font-weight:700;font-size:16px}
+.rotulo svg{color:var(--mar)}
+.rotulo small{font-size:15px;font-weight:500;color:var(--suave)}
+.rotulo .agora{margin-left:4px}
+.rotulo .ics{display:flex;gap:2px}
+.ativ-l{display:grid;gap:8px}
+.ativ{display:flex;align-items:center;gap:16px;padding:18px 22px;border-radius:18px;background:var(--card);border:1px solid var(--borda)}
+.ativ .cat{width:12px;height:12px;border-radius:50%;flex:none}
+.ativ .tx{flex:1}
+.ativ b{display:block;font-weight:700;font-size:18px;line-height:1.3}
+.ativ small{display:flex;align-items:center;gap:5px;font-size:15px;color:var(--suave)}
+.ativ small svg{width:15px;height:15px}
+.ativ .ck{width:32px;height:32px;border-radius:50%;border:2px solid var(--borda);flex:none;display:grid;place-items:center;color:var(--branco)}
+.ativ .ck svg{width:16px;height:16px}
+.ativ.feita{background:transparent}
+.ativ.feita b{color:var(--suave);text-decoration:line-through}
+.ativ.feita .ck{background:var(--mar);border-color:var(--mar)}
+.ativ.on{background:var(--mar);border-color:var(--mar);color:var(--branco)}
+.ativ.on small{color:var(--mar-claro-tx)}
+.ativ.on .ck{border-color:rgba(252,250,247,.55)}
+.ativ.on .cat{box-shadow:0 0 0 2px var(--branco)}
+.ativ.novo{position:relative;z-index:4;border:2px dashed var(--mar)}
+.ativ.novo small{color:var(--mar);font-weight:700}
+.ativ.todo{min-height:150px}
+.ativ.todo b{font-size:22px}
+.lado{display:flex;flex-direction:column;gap:16px;min-height:0}
+.lado .foto{height:240px;border-radius:24px;flex:none}
+.lado .foto .tx small{display:block;font-size:16px;color:var(--mar-claro-tx)}
+.cartao{border-radius:22px;padding:20px 22px;display:grid;gap:10px}
+.cartao>b{font-weight:700;font-size:18px}
+.cartao.atras{background:var(--coral2)}
+.cartao.atras>b{color:var(--coral-tx)}
+.cartao.atras .btn{justify-self:start;border-color:transparent}
+.cartao.tempo{background:var(--card);border:1px solid var(--borda)}
+.tempo ul{list-style:none;margin:0;padding:0}
+.tempo li{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-top:1px solid var(--linha);font-weight:600}
+.tempo li .chip{height:30px}
+/* turnos no guia visual */
+.rot{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:3px;padding:0 16px}
+.rot .n{display:flex;align-items:center;gap:8px;font-weight:700;font-size:17px}
+.rot svg{color:var(--mar)}
+.rot small{font-size:15px;color:var(--suave)}
+.rot .agora{margin-top:6px}
+.rot.on{background:var(--mar);color:var(--branco)}
+.rot.on svg{color:var(--branco)}
+.rot.on small{color:var(--mar-claro-tx)}
+.rot.on .agora{background:var(--branco)}
+/* mês aberto */
+.mes-painel{flex:none;margin-top:12px;background:var(--card);border:1px solid var(--borda);border-radius:24px;padding:16px 24px 18px;display:grid;gap:12px}
+.mes-top{display:flex;justify-content:space-between;align-items:center;gap:16px}
+.mes-nav{display:flex;align-items:center;gap:8px}
+.meses{display:grid;grid-template-columns:1fr 1fr;gap:40px}
+.mes h4{font-size:21px;margin:0 0 6px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);row-gap:4px}
+.cal .ds{font-size:15px;color:var(--suave);font-weight:600;text-align:center;padding-bottom:4px}
+.cal .d{height:44px;display:grid;place-items:center;font-weight:600;font-size:17px}
+.cal .d span{width:38px;height:38px;border-radius:50%;display:grid;place-items:center}
+.cal .d.fora{color:#B8B0A4}
+.cal .d.fer{background:var(--mar2)}
+.cal .d.fer.passou{background:var(--passou);color:var(--passou-tx)}
+.cal .d.bl{border-top-left-radius:22px;border-bottom-left-radius:22px}
+.cal .d.br{border-top-right-radius:22px;border-bottom-right-radius:22px}
+.cal .d.marco span{box-shadow:inset 0 0 0 2px var(--mar);color:var(--mar);font-weight:800}
+.cal .d.passou.marco span{box-shadow:inset 0 0 0 2px var(--passou-tx);color:var(--passou-tx)}
+.cal .d.hoje span{background:var(--mar);color:var(--branco)}
+.cal .d.sel{box-shadow:inset 0 2.5px 0 var(--texto),inset 0 -2.5px 0 var(--texto)}
+.cal .d.sel.sl{box-shadow:inset 0 2.5px 0 var(--texto),inset 0 -2.5px 0 var(--texto),inset 2.5px 0 0 var(--texto);border-top-left-radius:14px;border-bottom-left-radius:14px}
+.cal .d.sel.sr{box-shadow:inset 0 2.5px 0 var(--texto),inset 0 -2.5px 0 var(--texto),inset -2.5px 0 0 var(--texto);border-top-right-radius:14px;border-bottom-right-radius:14px}
+.leg-mes{display:flex;gap:16px;font-size:15px;align-items:center}
+.leg-mes span{display:flex;align-items:center;gap:8px;white-space:nowrap}
+.leg-mes i{width:18px;height:18px;border-radius:6px;flex:none}
+/* gaveta nova atividade */
+.escurece{position:absolute;inset:0;background:rgba(31,42,46,.44);z-index:2}
+.gaveta{position:absolute;top:0;right:0;bottom:0;width:540px;background:var(--branco);z-index:5;box-shadow:-24px 0 60px rgba(31,42,46,.2);display:flex;flex-direction:column}
+.gaveta-top{display:flex;justify-content:space-between;align-items:center;padding:26px 28px 18px 32px}
+.gaveta-corpo{flex:1;padding:4px 32px 0;display:flex;flex-direction:column;gap:20px}
+.duas-col{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.mais-op{display:flex;justify-content:space-between;align-items:center;padding:16px 0;border-top:1px solid var(--linha);border-bottom:1px solid var(--linha)}
+.mais-op b{display:block;font-weight:700}
+.gaveta-baixo{padding:18px 32px 26px;border-top:1px solid var(--linha);display:flex;justify-content:flex-end;gap:12px}
+
+/* 07 destinos */
+.dest-corpo{flex:1;padding:34px 48px 40px;display:flex;flex-direction:column;gap:28px}
+.dest-top{display:flex;justify-content:space-between;align-items:flex-end;gap:32px}
+.busca{width:520px;height:58px;border-radius:999px;background:var(--card);border:1.5px solid var(--borda);display:flex;align-items:center;gap:12px;padding:0 24px;color:var(--suave);font-size:17px;flex:none}
+.grade{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.estilo{background:var(--card);border:1px solid var(--borda);border-radius:24px;overflow:hidden}
+.estilo.on{border-color:var(--mar);box-shadow:0 0 0 3px var(--mar2)}
+.estilo .foto{height:200px}
+.estilo .det{padding:16px 20px 20px;display:grid;gap:12px}
+.estilo .det .h3{display:flex;justify-content:space-between;align-items:baseline}
+.estilo .det .h3 small{font:500 15px var(--f-txt),sans-serif;color:var(--suave);letter-spacing:0}
+.lugares{display:flex;flex-wrap:wrap;gap:8px}
+.lugar{height:40px;padding:0 15px;border-radius:999px;border:1.5px solid var(--borda);display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:15px;background:var(--branco);white-space:nowrap}
+.lugar svg{width:16px;height:16px}
+.lugar.on{background:var(--mar);border-color:var(--mar);color:var(--branco)}
+
+/* 08 configurar */
+.config{flex:1;min-height:0;display:grid;grid-template-columns:560px minmax(0,1fr);gap:36px;padding:22px 48px 34px}
+.cfg-esq{display:flex;flex-direction:column;gap:20px}
+.voltar{display:inline-flex;align-items:center;gap:4px;color:var(--mar);font-weight:700;font-size:16px;margin-bottom:-6px}
+.cfg-foto{height:136px;border-radius:24px;flex:none}
+.cfg-foto .tx small{display:block;font-size:16px;color:var(--mar-claro-tx)}
+.secao{display:grid;gap:10px}
+.datas{display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:center}
+.ritmos{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.ritmo{border:1.5px solid var(--borda);border-radius:16px;padding:12px 16px;background:var(--card)}
+.ritmo b{display:block;font-weight:700}
+.ritmo small{font-size:15px;color:var(--suave)}
+.ritmo.on{border-color:var(--mar);background:var(--mar2)}
+.ritmo.on b{color:var(--mar)}
+.gostos{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.gosto{height:42px;padding:0 16px;border-radius:999px;border:1.5px solid var(--borda);display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:16px;background:var(--card);white-space:nowrap}
+.gosto svg{width:16px;height:16px;stroke-width:3}
+.gosto.on{background:var(--mar2);border-color:var(--mar);color:var(--mar)}
+.previa{background:var(--card);border:1px solid var(--borda);border-radius:28px;display:flex;flex-direction:column;overflow:hidden;min-height:0}
+.previa-top{padding:22px 28px 18px;border-bottom:1px solid var(--linha)}
+.pv-tit{display:flex;justify-content:space-between;align-items:center}
+.pv-tit .h2{display:flex;align-items:center;gap:10px}
+.pv-tit .h2 svg{width:24px;height:24px;color:var(--mar)}
+.previa-dias{flex:1;min-height:0;overflow:hidden;padding:4px 28px 0;-webkit-mask-image:linear-gradient(180deg,#000 75%,transparent);mask-image:linear-gradient(180deg,#000 75%,transparent)}
+.pdia{padding:16px 0 12px;border-bottom:1px solid var(--linha)}
+.pdia h4{font-size:21px;margin:0 0 4px}
+.pturno{padding:4px 0 6px}
+.pt-cab{display:flex;align-items:center;gap:10px;height:36px}
+.pt-nome{display:flex;align-items:center;gap:7px;font-size:15px;font-weight:700;color:var(--suave)}
+.pt-nome svg{width:18px;height:18px;color:var(--mar)}
+.mais-lado,.mais-baixo{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;background:var(--mar2);color:var(--mar);flex:none}
+.mais-lado svg,.mais-baixo svg{width:18px;height:18px}
+.mais-baixo{margin:2px 0 0 15px}
+html[data-mais="lado"] .mais-baixo,html[data-mais="baixo"] .mais-lado{display:none}
+.forca-lado .mais-lado,.forca-baixo .mais-baixo{display:grid!important}
+.forca-lado .mais-baixo,.forca-baixo .mais-lado{display:none!important}
+.pt-lista{list-style:none;margin:0;padding:0 0 0 27px}
+.pt-lista li{display:flex;align-items:center;gap:12px;min-height:40px}
+.pt-lista .dot{width:9px;height:9px;border-radius:50%;flex:none;background:var(--borda)}
+.pt-lista .nome{flex:1}
+.pt-lista .hora{width:50px;text-align:right;font-variant-numeric:tabular-nums;font-size:16px;color:var(--suave)}
+.pt-lista .x{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;color:var(--suave);flex:none}
+.pt-lista .x svg{width:17px;height:17px}
+.pt-lista .livre .nome{color:var(--suave)}
+.previa-baixo{padding:16px 22px 18px 20px;border-top:1px solid var(--linha);display:flex;justify-content:space-between;align-items:center}
+
+/* 09 estados */
+.estados{flex:1;padding:44px 56px 48px;display:flex;flex-direction:column;gap:28px}
+.palcos{flex:1;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:1fr 1fr;gap:22px}
+.palco{display:flex;flex-direction:column;gap:10px}
+.palco>.rot-g{margin:0}
+.cena{flex:1;border-radius:22px;background:var(--app);border:1px dashed #D4CABB;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:22px;gap:14px;position:relative;overflow:hidden}
+.nav-mini{align-self:stretch;height:64px;background:var(--nav);border:1px solid var(--borda);border-radius:16px;display:flex;align-items:center;justify-content:space-between;padding:0 12px 0 16px}
+.nav-mini .marca{font-size:22px}
+.nav-mini .marca svg{width:34px;height:34px}
+.faixa{align-self:stretch;background:var(--card);border:1px solid var(--borda);border-radius:16px;padding:14px 16px;display:grid;gap:10px}
+.trava{background:var(--card);border:1px solid var(--borda);border-radius:22px;padding:24px;display:grid;gap:12px;justify-items:start;align-self:stretch}
+.circ{width:52px;height:52px;border-radius:50%;background:var(--mar2);color:var(--mar);display:grid;place-items:center}
+.circ svg{width:26px;height:26px}
+.ouvindo{width:156px;height:156px;border-radius:50%;background:rgba(31,111,107,.12);display:grid;place-items:center}
+.ouvindo span{width:120px;height:120px;border-radius:50%;background:rgba(31,111,107,.2);display:grid;place-items:center}
+.ouvindo span span{width:86px;height:86px;background:var(--mar);color:var(--branco)}
+.ouvindo svg{width:34px;height:34px}
+.transcr{font-size:17px;color:var(--suave);text-align:center;max-width:320px;margin:0}
+.pop{align-self:flex-end;width:280px;background:var(--branco);border:1px solid var(--borda);border-radius:18px;box-shadow:0 16px 40px rgba(31,42,46,.14);padding:10px}
+.pop .lb{padding:6px 10px 8px;display:block}
+.pop-op{display:flex;align-items:center;gap:12px;padding:10px;border-radius:12px;font-weight:600}
+.pop-op.on{background:var(--mar2);color:var(--mar)}
+.pop-op i{width:20px;height:20px;border-radius:50%;border:2px solid var(--borda);flex:none}
+.pop-op.on i{border:6px solid var(--mar)}
+.pop-op b{margin-left:auto;line-height:1}
+.toast{align-self:stretch;background:var(--texto);color:var(--branco);border-radius:16px;padding:16px 18px;display:flex;align-items:center;gap:14px;box-shadow:0 16px 40px rgba(31,42,46,.22)}
+.toast .ok{width:30px;height:30px;border-radius:50%;background:var(--mar);display:grid;place-items:center;flex:none}
+.toast .ok svg{width:16px;height:16px;stroke-width:3}
+.toast p{margin:0;flex:1;font-size:16px;line-height:1.4}
+.toast b{color:#8FD3CB;font-weight:700}
+.vazio-c{display:grid;justify-items:center;gap:10px;text-align:center}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+<symbol id="logo" viewBox="0 0 64 64"><rect x="7.5" y="10.5" width="49" height="46" rx="10" fill="#FCFAF7" stroke-width="5" style="stroke:var(--logo-tinta)"/><path d="M10 24v-3.5a7.5 7.5 0 0 1 7.5-7.5h29a7.5 7.5 0 0 1 7.5 7.5V24Z" fill="#F06B4F"/><rect x="18" y="4" width="6" height="14" rx="3" style="fill:var(--logo-tinta)"/><rect x="40" y="4" width="6" height="14" rx="3" style="fill:var(--logo-tinta)"/><rect x="14" y="31" width="36" height="4" rx="2" style="fill:var(--logo-oculos)"/><path d="M17 33h12l-1.4 6.6a3 3 0 0 1-2.9 2.4h-3.4a3 3 0 0 1-2.9-2.4ZM35 33h12l-1.4 6.6a3 3 0 0 1-2.9 2.4h-3.4a3 3 0 0 1-2.9-2.4Z" style="fill:var(--logo-oculos)"/></symbol>
+<symbol id="ok" viewBox="0 0 24 24"><path class="ico" d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+<symbol id="mic" viewBox="0 0 24 24"><rect class="ico" x="9" y="3" width="6" height="11" rx="3"/><path class="ico" d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></symbol>
+<symbol id="seta" viewBox="0 0 24 24"><path class="ico" d="M5 12h14M13 6l6 6-6 6"/></symbol>
+<symbol id="manha" viewBox="0 0 24 24"><path class="ico" d="M4 18h16M7 18a5 5 0 0 1 10 0M12 6v3M5.6 10.6l1.8 1.4M18.4 10.6l-1.8 1.4"/></symbol>
+<symbol id="tarde" viewBox="0 0 24 24"><circle class="ico" cx="12" cy="12" r="4"/><path class="ico" d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6L17 7M7 17l-1.4 1.4"/></symbol>
+<symbol id="noite" viewBox="0 0 24 24"><path class="ico" d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z"/></symbol>
+<symbol id="lupa" viewBox="0 0 24 24"><circle class="ico" cx="11" cy="11" r="6.5"/><path class="ico" d="M16 16l4 4"/></symbol>
+<symbol id="mais" viewBox="0 0 24 24"><path class="ico" d="M12 5v14M5 12h14"/></symbol>
+<symbol id="x" viewBox="0 0 24 24"><path class="ico" d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></symbol>
+<symbol id="esq" viewBox="0 0 24 24"><path class="ico" d="M14.5 6l-6 6 6 6"/></symbol>
+<symbol id="dir" viewBox="0 0 24 24"><path class="ico" d="M9.5 6l6 6-6 6"/></symbol>
+<symbol id="baixo" viewBox="0 0 24 24"><path class="ico" d="M6 9.5l6 6 6-6"/></symbol>
+<symbol id="cima" viewBox="0 0 24 24"><path class="ico" d="M6 14.5l6-6 6 6"/></symbol>
+<symbol id="brilho" viewBox="0 0 24 24"><path class="ico" d="M12 3.5c.7 4.4 2.6 6.3 7 7-4.4.7-6.3 2.6-7 7-.7-4.4-2.6-6.3-7-7 4.4-.7 6.3-2.6 7-7Z"/><path class="ico" d="M19 3v3M17.5 4.5h3"/></symbol>
+<symbol id="cadeado" viewBox="0 0 24 24"><rect class="ico" x="5" y="11" width="14" height="9.5" rx="2.5"/><path class="ico" d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3"/></symbol>
+<symbol id="pin" viewBox="0 0 24 24"><path class="ico" d="M9 4h6l-1 5 3 3v1.5H7V12l3-3-1-5ZM12 13.5V20"/></symbol>
+<symbol id="auto" viewBox="0 0 24 24"><path class="ico" d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4.5v4h-4"/></symbol>
+<symbol id="cal" viewBox="0 0 24 24"><rect class="ico" x="4" y="5.5" width="16" height="15" rx="3"/><path class="ico" d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></symbol>
+<symbol id="relogio" viewBox="0 0 24 24"><circle class="ico" cx="12" cy="12" r="8"/><path class="ico" d="M12 8v4.5l3 2"/></symbol>
+<symbol id="local" viewBox="0 0 24 24"><path class="ico" d="M12 20.5s-6.5-5.6-6.5-10.5a6.5 6.5 0 0 1 13 0c0 4.9-6.5 10.5-6.5 10.5Z"/><circle class="ico" cx="12" cy="10" r="2.3"/></symbol>
+</defs>
+</svg>
+
+<main class="arquivo">
+<header class="topo">
+<h1>Partiu: planejador de férias</h1>
+<p>Protótipo de telas, versão 4. Doze pranchas de 1440×1024. A barra abaixo troca ícone, fundo, cor dos balões e posição do botão + em todas as pranchas ao mesmo tempo.</p>
+<details class="mudou">
+<summary>O que mudou desde a versão 3</summary>
+<ul>
+<li><b>Fundo:</b> novo off-white neutro, aplicado por padrão. A areia continua na barra para comparar.</li>
+<li><b>Ícone:</b> o preto segue como principal. A variante de teste tem contorno verde e só os óculos pretos.</li>
+<li><b>Assistente:</b> no Início continua igual. Ao tocar em Falar ou no campo de mensagem, abre numa tela só dele (prancha 04).</li>
+<li><b>Balões:</b> saiu o tom de areia. Dá para comparar verde clarinho e cinza clarinho.</li>
+<li><b>Cronograma:</b> voltou ao layout da versão 2, com no máximo 7 dias por vez. Os dias que já passaram ficam apagados em verde dessaturado.</li>
+<li><b>Data de hoje:</b> no protótipo, hoje passou a ser quarta, 23, para a semana ter dias que já passaram. Os textos do Início acompanham.</li>
+<li><b>Nova atividade:</b> “Quanto tempo leva?” vem antes de “Turno”. Com “O dia todo”, o turno some (prancha 08).</li>
+<li><b>Rascunho do destino:</b> o turno virou subtítulo, as atividades viraram lista com horário e x, e cada turno tem um + em duas posições para testar.</li>
+<li><b>Testes resolvidos:</b> fonte e botão saíram da barra e da prancha 00. Ficam Bricolage Grotesque e botões verdes.</li>
+</ul>
+</details>
+<nav class="indice" aria-label="Pranchas">
+<a href="#tela-00">00 Testes</a><a href="#tela-01">01 Guia visual</a><a href="#tela-02">02 Entrar</a><a href="#tela-03">03 Início</a><a href="#tela-04">04 Assistente</a><a href="#tela-05">05 Cronograma</a><a href="#tela-06">06 Mês aberto</a><a href="#tela-07">07 Nova atividade</a><a href="#tela-08">08 O dia todo</a><a href="#tela-09">09 Destinos</a><a href="#tela-10">10 Configurar férias</a><a href="#tela-11">11 Estados</a>
+</nav>
+</header>
+
+<div class="ferramentas" role="toolbar" aria-label="Testes de estilo">
+<div class="grupo"><span id="g-logo">Ícone</span><div class="seg" data-chave="logo" role="group" aria-labelledby="g-logo"><button type="button" data-valor="preto">Preto</button><button type="button" data-valor="verde">Verde e preto</button></div></div>
+<div class="grupo"><span id="g-fundo">Fundo</span><div class="seg" data-chave="fundo" role="group" aria-labelledby="g-fundo"><button type="button" data-valor="offwhite">Off-white</button><button type="button" data-valor="areia">Areia</button></div></div>
+<div class="grupo"><span id="g-balao">Balões</span><div class="seg" data-chave="balao" role="group" aria-labelledby="g-balao"><button type="button" data-valor="verde">Verde</button><button type="button" data-valor="cinza">Cinza</button></div></div>
+<div class="grupo"><span id="g-mais">Botão +</span><div class="seg" data-chave="mais" role="group" aria-labelledby="g-mais"><button type="button" data-valor="lado">Ao lado</button><button type="button" data-valor="baixo">Embaixo</button></div></div>
+<div class="grupo grupo-colunas"><span id="g-col">Pranchas</span><div class="seg" data-chave="colunas" role="group" aria-labelledby="g-col"><button type="button" data-valor="1">Uma por linha</button><button type="button" data-valor="2">Duas por linha</button></div></div>
+</div>
+
+<div class="canvas">
+
+<!-- 00 TESTES -->
+<figure id="tela-00"><figcaption>00 Testes</figcaption><div class="moldura"><div class="board">
+<div class="testes">
+<header><h2 class="t h1">Testes</h2><p class="sub">Quatro escolhas em aberto. Troque na barra de cima. A opção marcada com “Em uso” é a que aparece em todas as telas.</p></header>
+
+<section>
+<h3 class="rot-g">Ícone</h3>
+<div class="opcoes2">
+<div class="op" data-op="logo:preto" style="--logo-tinta:#1F2A2E;--logo-oculos:#1F2A2E"><span class="chip mar em-uso">Em uso</span><span class="op-nome">Preto, o principal</span><div class="lg"><svg><use href="#logo"/></svg><span class="t">Partiu</span></div><div class="lg-peq"><svg><use href="#logo"/></svg><svg><use href="#logo"/></svg></div><p>Os óculos aparecem bem até no tamanho da aba do navegador.</p></div>
+<div class="op" data-op="logo:verde" style="--logo-tinta:#1F6F6B;--logo-oculos:#1F2A2E"><span class="chip mar em-uso">Em uso</span><span class="op-nome">Contorno verde, óculos pretos</span><div class="lg"><svg><use href="#logo"/></svg><span class="t">Partiu</span></div><div class="lg-peq"><svg><use href="#logo"/></svg><svg><use href="#logo"/></svg></div><p>O contorno conversa com os botões e os óculos continuam marcando o desenho.</p></div>
+</div>
+</section>
+
+<section>
+<h3 class="rot-g">Fundo das páginas</h3>
+<div class="opcoes2">
+<div class="op" data-op="fundo:offwhite"><span class="chip mar em-uso">Em uso</span><span class="op-nome">Off-white neutro</span><div class="mt" style="background:#F3F3F0;--mt-b:#E1E1DC"><div class="mt-nav" style="background:#FDFDFB"><i></i><b></b><b></b><b></b></div><div class="mt-corpo"><div style="background:#FDFDFB"></div><div style="background:#FDFDFB"></div></div></div><p>Mais limpo. As fotos, o verde e o coral ganham destaque.</p></div>
+<div class="op" data-op="fundo:areia"><span class="chip mar em-uso">Em uso</span><span class="op-nome">Areia, da versão 3</span><div class="mt" style="background:#F2EBE1;--mt-b:#E2DACE"><div class="mt-nav" style="background:#FCFAF7"><i></i><b></b><b></b><b></b></div><div class="mt-corpo"><div style="background:#FCFAF7"></div><div style="background:#FCFAF7"></div></div></div><p>Mais quente e com cara de praia, mas puxa para o bege.</p></div>
+</div>
+</section>
+
+<section>
+<h3 class="rot-g">Balões de fala no assistente</h3>
+<div class="opcoes2">
+<div class="op" data-op="balao:verde" style="--balao:#DFEEEA"><span class="chip mar em-uso">Em uso</span><span class="op-nome">Verde clarinho</span><div class="mini-chat"><div class="voce">Algo pra segunda à noite?</div><p>Achei três programas, todos até R$ 30.</p></div><p>Liga a conversa ao verde dos botões.</p></div>
+<div class="op" data-op="balao:cinza" style="--balao:#EAEBE8"><span class="chip mar em-uso">Em uso</span><span class="op-nome">Cinza clarinho</span><div class="mini-chat"><div class="voce">Algo pra segunda à noite?</div><p>Achei três programas, todos até R$ 30.</p></div><p>Mais discreto. O verde fica só para o que dá para tocar.</p></div>
+</div>
+</section>
+
+<section>
+<h3 class="rot-g">Botão + no rascunho do destino</h3>
+<div class="opcoes2">
+<div class="op forca-lado" data-op="mais:lado"><span class="chip mar em-uso">Em uso</span><span class="op-nome">Ao lado do turno</span><div data-mini-turno></div><p>Fica sempre no mesmo lugar, colado ao nome do turno.</p></div>
+<div class="op forca-baixo" data-op="mais:baixo"><span class="chip mar em-uso">Em uso</span><span class="op-nome">Embaixo da lista</span><div data-mini-turno></div><p>Aparece onde a próxima atividade vai entrar.</p></div>
+</div>
+</section>
+</div>
+</div></div></figure>
+
+<!-- 01 GUIA -->
+<figure id="tela-01"><figcaption>01 Guia visual</figcaption><div class="moldura"><div class="board">
+<div class="guia">
+<div class="gcol">
+<section><h3 class="rot-g">Logo</h3><div class="logo-linha"><div class="logo-grande"><svg><use href="#logo"/></svg><span class="t">Partiu</span></div><div class="lg-peq"><svg><use href="#logo"/></svg><svg><use href="#logo"/></svg></div></div></section>
+<section><h3 class="rot-g">Cores, regra 60-30-10</h3>
+<div class="cores"><div class="c60"><b class="t">60%</b><span data-nome-fundo>Off-white #F3F3F0<br>fundo das páginas</span></div><div class="c30"><b class="t">30%</b><span>Mar #1F6F6B<br>botões, aba ativa e turno de agora</span></div><div class="c10"><b class="t">10%</b><span>Coral<br>#F06B4F</span></div></div>
+<div class="amostras"><span><i style="background:#FCFAF7"></i>Branco fake #FCFAF7</span><span><i style="background:#1F2A2E"></i>Preto fake #1F2A2E</span><span><i style="background:#56646A"></i>Texto suave #56646A</span><span><i style="background:#DCEDE9"></i>Mar claro #DCEDE9</span><span><i style="background:#D9E3DF"></i>Dia que já passou #D9E3DF</span><span><i style="background:#FCE5DE"></i>Coral claro #FCE5DE</span><span><i style="background:#B4432B"></i>Coral para texto #B4432B</span></div>
+</section>
+<section><h3 class="rot-g">Categorias de atividade, na bolinha de cada uma</h3><div class="amostras" style="margin:0"><span><i style="background:#3E9A86;border-radius:50%"></i>Ao ar livre</span><span><i style="background:#D9A441;border-radius:50%"></i>Cultura</span><span><i style="background:#E07A5F;border-radius:50%"></i>Comida e festa</span><span><i style="background:#8E86C9;border-radius:50%"></i>Descanso</span></div></section>
+<section><h3 class="rot-g">Modo escuro, para depois</h3><div class="amostras" style="margin:0"><span><i style="background:#121A1C"></i>Fundo #121A1C</span><span><i style="background:#1B2527"></i>Superfície #1B2527</span><span><i style="background:#EEF2F1"></i>Texto #EEF2F1</span><span><i style="background:#4FB3AC"></i>Mar #4FB3AC</span><span><i style="background:#FF8468"></i>Coral #FF8468</span></div></section>
+<section><h3 class="rot-g">Fotos dos destinos</h3><div class="fotos-g"><i style="background-image:url(fotos/praia.jpg)"></i><i style="background-image:url(fotos/serra.jpg)"></i><i style="background-image:url(fotos/cidade.jpg)"></i><i style="background-image:url(fotos/cachoeira.jpg)"></i><i style="background-image:url(fotos/interior.jpg)"></i><i style="background-image:url(fotos/casa.jpg)"></i></div><p class="mini" style="margin-top:10px">Sempre com um véu escuro embaixo de qualquer texto por cima.</p></section>
+</div>
+<div class="gcol">
+<section><h3 class="rot-g">Tipografia</h3><p class="fontes-nome">Títulos em <b>Bricolage Grotesque</b>. Texto em <b>Plus Jakarta Sans</b>.</p>
+<div class="escala">
+<div><span class="t" style="font-size:42px;line-height:1.1">Para onde você vai?</span><small>42 px, título da página</small></div>
+<div><span class="t" style="font-size:26px;line-height:1.2">Sugestões para você</span><small>26 px, seção</small></div>
+<div><span class="t" style="font-size:21px">Pôr do sol no Arpoador</span><small>21 px, cartão</small></div>
+<div><span>Chegue uns 30 minutos antes para pegar lugar na pedra.</span><small>17 px, texto</small></div>
+<div><span style="font-size:15px;color:var(--suave)">Terça, 22, à tarde</span><small>15 px, o menor do site</small></div>
+</div></section>
+<section><h3 class="rot-g">Tamanho do texto</h3><div class="tamanhos"><span><b style="font-size:20px">Aa</b>Padrão</span><span class="on"><b style="font-size:24px">Aa</b>Grande, 115%</span><span><b style="font-size:28px">Aa</b>Maior, 130%</span></div><p class="mini" style="margin-top:10px">Fica no botão Aa da navbar e vale para o site inteiro.</p></section>
+<section><h3 class="rot-g">Botões</h3><div class="pecas"><span class="btn pri">Adicionar ao cronograma</span><span class="btn">Agora não</span><span class="btn txt">Ver mês</span><span class="ib" aria-label="Recusar"><svg><use href="#x"/></svg></span><span class="ib pri" aria-label="Adicionar"><svg><use href="#mais"/></svg></span></div></section>
+<section><h3 class="rot-g">Etiquetas e turnos</h3><div class="pecas"><span class="chip mar">Tarde</span><span class="agora">Agora</span><span class="chip coral">Ficou para trás</span><span class="chip">De graça</span></div>
+<div class="turnos-g"><div class="rot" style="padding:12px 16px"><span class="n"><svg><use href="#manha"/></svg>Manhã</span><small>8h às 12h</small></div><div class="rot on" style="border-color:var(--mar)"><span class="n"><svg><use href="#tarde"/></svg>Tarde</span><small>13h às 18h</small><span class="agora">Agora</span></div><div class="rot" style="padding:12px 16px"><span class="n"><svg><use href="#noite"/></svg>Noite</span><small>19h em diante</small></div></div>
+<p class="mini" style="margin-top:10px">Quando chega a hora, o turno fica selecionado sozinho, no Início e no cronograma.</p></section>
+</div>
+</div>
+</div></div></figure>
+
+<!-- 02 ENTRAR -->
+<figure id="tela-02"><figcaption>02 Entrar</figcaption><div class="moldura"><div class="board">
+<div class="entrar"><div class="login">
+<div class="marca"><svg><use href="#logo"/></svg><span class="t">Partiu</span></div>
+<div><h2 class="t">Entrar na sua conta</h2><p class="mini" style="font-size:17px">Seu plano de férias está esperando por você.</p></div>
+<div class="form">
+<div class="f"><span class="lb">E-mail</span><span class="inp">bia@exemplo.com</span></div>
+<div class="f"><span class="lb">Senha</span><span class="inp">••••••••••<span class="fim" style="font-size:15px;font-weight:600;color:var(--mar)">Mostrar</span></span></div>
+<span class="esqueci">Esqueci minha senha</span>
+</div>
+<span class="btn pri">Entrar</span>
+<div class="ou"><i></i>ou<i></i></div>
+<span class="btn">Usar sem conta</span>
+<p class="mini">Sem conta, você monta o cronograma à mão e ele fica salvo só neste navegador. O assistente pede conta.</p>
+<p class="criar">Ainda não tem conta? <b>Criar conta</b></p>
+</div></div>
+</div></div></figure>
+
+<!-- 03 INÍCIO -->
+<figure id="tela-03"><figcaption>03 Início, com o assistente</figcaption><div class="moldura"><div class="board">
+<div data-nav="Início"></div>
+<div class="inicio">
+<div class="ini-main">
+<div class="ola"><div><h2 class="t h1">Boa tarde, Bia</h2><p class="sub">Rio de Janeiro. Dia 5 de 16 das férias.</p></div><span class="btn txt">Ver a semana</span></div>
+<div class="hoje3">
+<div class="tc ok"><span class="topo-t"><svg><use href="#manha"/></svg>Manhã<span class="feito"><svg><use href="#ok"/></svg>Feito</span></span><b>Aula de surfe</b><small>8h, Arpoador</small></div>
+<div class="tc on"><span class="topo-t"><svg><use href="#tarde"/></svg>Tarde<span class="agora">Agora</span></span><b>Museu do Amanhã</b><small>15h, ingresso já comprado</small></div>
+<div class="tc"><span class="topo-t"><svg><use href="#noite"/></svg>Noite</span><b>Noite de filme</b><small>Em casa, 20h</small></div>
+</div>
+<div class="assist">
+<div class="assist-top"><span class="t h3"><svg><use href="#brilho"/></svg>Assistente</span><span class="btn txt p">Nova conversa</span></div>
+<div class="fio">
+<div class="ia"><p>Separei o sábado para a trilha cedo e deixei a tarde livre para descansar.</p></div>
+<div class="voce"><small><svg><use href="#mic"/></svg>Por voz</small>Quero algo pra segunda à noite, nada muito caro.</div>
+<div class="ia"><p>Achei três programas para segunda, 28, à noite. Todos de graça ou até R$ 30.</p>
+<div class="lista-op">
+<div class="lop aceito"><div class="tx"><b>Roda de samba na Pedra do Sal</b><small>No cronograma, segunda à noite</small></div><span class="feito"><svg><use href="#ok"/></svg>Adicionado</span></div>
+<div class="lop"><div class="tx"><b>Forró na Lapa</b><small>Lapa. Entrada até R$ 30.</small></div><span class="ib mini" aria-label="Recusar"><svg><use href="#x"/></svg></span><span class="btn p pri"><svg><use href="#mais"/></svg>Adicionar</span></div>
+<div class="lop"><div class="tx"><b>Caminhada na orla de Copacabana</b><small>Copacabana. De graça.</small></div><span class="ib mini" aria-label="Recusar"><svg><use href="#x"/></svg></span><span class="btn p pri"><svg><use href="#mais"/></svg>Adicionar</span></div>
+</div></div>
+<div class="ia"><p>Amanhã tem a ceia de Natal. Quer que eu deixe a tarde livre para os preparativos?</p><div class="respostas"><span class="chip">Sim, deixa livre</span><span class="chip">Não precisa</span></div></div>
+</div>
+<div class="compor"><span class="falar"><svg><use href="#mic"/></svg>Falar</span><span class="campo-msg"><span>Ou escreva o que você quer fazer</span><i class="enviar"><svg><use href="#seta"/></svg></i></span></div>
+</div>
+</div>
+<aside class="rail">
+<div class="rail-top"><h2 class="t h2">Sugestões para você</h2><span class="mini">1 de 8</span></div>
+<div class="sug-g"><div class="foto" style="background-image:url(fotos/praia.jpg);background-position:70% center"></div><div class="det">
+<div class="tags"><span class="chip mar">Tarde</span><span class="chip">De graça</span><span class="chip">Ao ar livre</span></div>
+<h3 class="t h3">Pôr do sol no Arpoador</h3>
+<p class="mini" style="font-size:16px">Entraria no domingo, 27, à tarde, que está livre.</p>
+<div class="duas"><span class="btn">Agora não</span><span class="btn pri">Adicionar</span></div>
+</div></div>
+<div class="sug-m"><i style="background-image:url(fotos/cidade.jpg)"></i><div class="tx"><b>Feira de São Cristóvão</b><small>Sábado, 26, à noite</small></div><span class="ib" aria-label="Recusar"><svg><use href="#x"/></svg></span><span class="ib pri" aria-label="Adicionar"><svg><use href="#mais"/></svg></span></div>
+<div class="sug-m"><i style="background-image:url(fotos/serra.jpg)"></i><div class="tx"><b>Trilha da Pedra Bonita</b><small>Domingo, 27, de manhã</small></div><span class="ib" aria-label="Recusar"><svg><use href="#x"/></svg></span><span class="ib pri" aria-label="Adicionar"><svg><use href="#mais"/></svg></span></div>
+<div class="sug-m"><i style="background-image:url(fotos/cachoeira.jpg)"></i><div class="tx"><b>Cachoeira do Horto</b><small>Sexta, 25, à tarde</small></div><span class="ib" aria-label="Recusar"><svg><use href="#x"/></svg></span><span class="ib pri" aria-label="Adicionar"><svg><use href="#mais"/></svg></span></div>
+<span class="btn txt" style="align-self:flex-start">Mostrar mais sugestões</span>
+</aside>
+</div>
+</div></div></figure>
+
+<!-- 04 ASSISTENTE -->
+<figure id="tela-04"><figcaption>04 Assistente em tela própria, aberto pelo Falar ou pelo campo de mensagem do Início</figcaption><div class="moldura"><div class="board">
+<header class="foco-top">
+<span class="voltar"><svg><use href="#esq"/></svg>Voltar ao início</span>
+<span class="t h3"><svg><use href="#brilho"/></svg>Assistente</span>
+<div class="nav-dir"><span class="btn txt p">Nova conversa</span><span class="aa" title="Tamanho do texto">Aa</span></div>
+</header>
+<div class="foco-tela">
+<div class="fio">
+<span class="dia-div">Ontem</span>
+<div class="voce">Quais museus abrem na quarta?</div>
+<div class="ia"><p>O Museu do Amanhã abre das 10h às 18h. Coloquei na quarta à tarde. Vale comprar o ingresso antes pelo site.</p></div>
+<span class="dia-div">Hoje</span>
+<div class="voce">Dá pra encaixar uma trilha nesse fim de semana?</div>
+<div class="ia"><p>Separei o sábado para a trilha cedo e deixei a tarde livre para descansar.</p></div>
+<div class="voce"><small><svg><use href="#mic"/></svg>Por voz</small>Quero algo pra segunda à noite, nada muito caro.</div>
+<div class="ia"><p>Achei três programas para segunda, 28, à noite. Todos de graça ou até R$ 30.</p>
+<div class="lista-op">
+<div class="lop aceito"><div class="tx"><b>Roda de samba na Pedra do Sal</b><small>No cronograma, segunda à noite</small></div><span class="feito"><svg><use href="#ok"/></svg>Adicionado</span></div>
+<div class="lop"><div class="tx"><b>Forró na Lapa</b><small>Lapa. Entrada até R$ 30.</small></div><span class="ib mini" aria-label="Recusar"><svg><use href="#x"/></svg></span><span class="btn p pri"><svg><use href="#mais"/></svg>Adicionar</span></div>
+<div class="lop"><div class="tx"><b>Caminhada na orla de Copacabana</b><small>Copacabana. De graça.</small></div><span class="ib mini" aria-label="Recusar"><svg><use href="#x"/></svg></span><span class="btn p pri"><svg><use href="#mais"/></svg>Adicionar</span></div>
+</div></div>
+<div class="ia"><p>Amanhã tem a ceia de Natal. Quer que eu deixe a tarde livre para os preparativos?</p><div class="respostas"><span class="chip">Sim, deixa livre</span><span class="chip">Não precisa</span></div></div>
+</div>
+<div class="compor"><span class="falar"><svg><use href="#mic"/></svg>Falar</span><span class="campo-msg"><span>Ou escreva o que você quer fazer</span><i class="enviar"><svg><use href="#seta"/></svg></i></span></div>
+<p class="mini foco-nota">O assistente só sugere. Nada entra no cronograma antes de você tocar em Adicionar.</p>
+</div>
+</div></div></figure>
+
+<!-- 05 CRONOGRAMA -->
+<figure id="tela-05"><figcaption>05 Cronograma, uma semana por vez</figcaption><div class="moldura"><div class="board">
+<div data-nav="Cronograma"></div>
+<div data-crono="hoje"></div>
+</div></div></figure>
+
+<!-- 06 MÊS ABERTO -->
+<figure id="tela-06"><figcaption>06 Cronograma, com o mês aberto para baixo</figcaption><div class="moldura"><div class="board">
+<div data-nav="Cronograma"></div>
+<div data-crono="mes"></div>
+</div></div></figure>
+
+<!-- 07 NOVA ATIVIDADE -->
+<figure id="tela-07"><figcaption>07 Nova atividade, criada à mão</figcaption><div class="moldura"><div class="board">
+<div data-nav="Cronograma"></div>
+<div data-crono="alvo"></div>
+<div class="escurece"></div>
+<aside class="gaveta">
+<div class="gaveta-top"><h2 class="t h2">Nova atividade</h2><span class="ib" aria-label="Fechar"><svg><use href="#x"/></svg></span></div>
+<div class="gaveta-corpo">
+<div class="f"><span class="lb">O que você vai fazer?</span><span class="inp foco">Almoço no Bar Urca</span></div>
+<div class="f"><span class="lb">Quando?</span><div class="segs"><span class="on">Eu escolho o dia</span><span>O Partiu encaixa</span></div></div>
+<div class="duas-col">
+<div class="f"><span class="lb">Dia</span><span class="inp"><svg><use href="#cal"/></svg>qui, 24 de dez<span class="fim"><svg><use href="#baixo"/></svg></span></span></div>
+<div class="f"><span class="lb">Horário <small>(opcional)</small></span><span class="inp"><svg><use href="#relogio"/></svg>12:30</span></div>
+</div>
+<div class="f"><span class="lb">Quanto tempo leva?</span><div class="segs"><span>Rapidinho</span><span class="on">O turno todo</span><span>O dia todo</span></div></div>
+<div class="f"><span class="lb">Turno</span><div class="segs"><span><svg><use href="#manha"/></svg>Manhã</span><span class="on"><svg><use href="#tarde"/></svg>Tarde</span><span><svg><use href="#noite"/></svg>Noite</span></div></div>
+<div class="f"><span class="lb">Onde <small>(opcional)</small></span><span class="inp vazio"><svg><use href="#local"/></svg>Bairro, endereço ou nome do lugar</span></div>
+<div class="mais-op"><div><b>Mais opções</b><span class="mini">Categoria, prioridade, repetir todo dia, ao ar livre</span></div><svg><use href="#baixo"/></svg></div>
+</div>
+<div class="gaveta-baixo"><span class="btn">Cancelar</span><span class="btn pri">Salvar no cronograma</span></div>
+</aside>
+</div></div></figure>
+
+<!-- 08 O DIA TODO -->
+<figure id="tela-08"><figcaption>08 Nova atividade que leva o dia todo, sem o campo de turno</figcaption><div class="moldura"><div class="board">
+<div data-nav="Cronograma"></div>
+<div data-crono="todo"></div>
+<div class="escurece"></div>
+<aside class="gaveta">
+<div class="gaveta-top"><h2 class="t h2">Nova atividade</h2><span class="ib" aria-label="Fechar"><svg><use href="#x"/></svg></span></div>
+<div class="gaveta-corpo">
+<div class="f"><span class="lb">O que você vai fazer?</span><span class="inp">Bate-volta para Petrópolis</span></div>
+<div class="f"><span class="lb">Quando?</span><div class="segs"><span class="on">Eu escolho o dia</span><span>O Partiu encaixa</span></div></div>
+<div class="duas-col">
+<div class="f"><span class="lb">Dia</span><span class="inp"><svg><use href="#cal"/></svg>ter, 29 de dez<span class="fim"><svg><use href="#baixo"/></svg></span></span></div>
+<div class="f"><span class="lb">Horário <small>(opcional)</small></span><span class="inp"><svg><use href="#relogio"/></svg>07:30</span></div>
+</div>
+<div class="f"><span class="lb">Quanto tempo leva?</span><div class="segs"><span>Rapidinho</span><span>O turno todo</span><span class="on">O dia todo</span></div><p class="mini">A manhã, a tarde e a noite de terça ficam reservadas. Não precisa escolher turno.</p></div>
+<div class="f"><span class="lb">Onde <small>(opcional)</small></span><span class="inp"><svg><use href="#local"/></svg>Centro histórico de Petrópolis</span></div>
+<div class="mais-op"><div><b>Mais opções</b><span class="mini">Categoria, prioridade, repetir todo dia, ao ar livre</span></div><svg><use href="#baixo"/></svg></div>
+</div>
+<div class="gaveta-baixo"><span class="btn">Cancelar</span><span class="btn pri">Salvar no cronograma</span></div>
+</aside>
+</div></div></figure>
+
+<!-- 09 DESTINOS -->
+<figure id="tela-09"><figcaption>09 Destinos</figcaption><div class="moldura"><div class="board">
+<div data-nav="Destinos"></div>
+<div class="dest-corpo">
+<div class="dest-top"><div><h2 class="t h1">Para onde você vai?</h2><p class="sub">Toque num lugar e o assistente monta um rascunho do cronograma. Depois você ajusta.</p></div><div class="busca"><svg><use href="#lupa"/></svg>Digite uma cidade, praia ou serra</div></div>
+<div class="grade">
+<div class="estilo on"><div class="foto" style="background-image:url(fotos/praia.jpg)"></div><div class="det"><h3 class="t h3">Praia<small>12 lugares</small></h3><div class="lugares"><span class="lugar on"><svg><use href="#brilho"/></svg>Rio de Janeiro</span><span class="lugar">Florianópolis</span><span class="lugar">Porto de Galinhas</span></div></div></div>
+<div class="estilo"><div class="foto" style="background-image:url(fotos/serra.jpg)"></div><div class="det"><h3 class="t h3">Serra<small>8 lugares</small></h3><div class="lugares"><span class="lugar">Gramado</span><span class="lugar">Campos do Jordão</span><span class="lugar">Monte Verde</span></div></div></div>
+<div class="estilo"><div class="foto" style="background-image:url(fotos/cidade.jpg)"></div><div class="det"><h3 class="t h3">Cidade histórica<small>9 lugares</small></h3><div class="lugares"><span class="lugar">Salvador</span><span class="lugar">Paraty</span><span class="lugar">Ouro Preto</span></div></div></div>
+<div class="estilo"><div class="foto" style="background-image:url(fotos/cachoeira.jpg)"></div><div class="det"><h3 class="t h3">Cachoeiras<small>7 lugares</small></h3><div class="lugares"><span class="lugar">Chapada dos Veadeiros</span><span class="lugar">Brotas</span><span class="lugar">Bonito</span></div></div></div>
+<div class="estilo"><div class="foto" style="background-image:url(fotos/interior.jpg)"></div><div class="det"><h3 class="t h3">Interior<small>10 lugares</small></h3><div class="lugares"><span class="lugar">Pirenópolis</span><span class="lugar">Holambra</span><span class="lugar">Tiradentes</span></div></div></div>
+<div class="estilo"><div class="foto" style="background-image:url(fotos/casa.jpg)"></div><div class="det"><h3 class="t h3">Em casa<small>Sem viajar</small></h3><div class="lugares"><span class="lugar"><svg><use href="#local"/></svg>Programas perto de mim</span></div></div></div>
+</div>
+</div>
+</div></div></figure>
+
+<!-- 10 CONFIGURAR -->
+<figure id="tela-10"><figcaption>10 Configurar férias, depois de escolher o destino</figcaption><div class="moldura"><div class="board">
+<div data-nav="Destinos"></div>
+<div class="config">
+<div class="cfg-esq">
+<span class="voltar"><svg><use href="#esq"/></svg>Destinos</span>
+<div class="foto veu cfg-foto" style="background-image:url(fotos/praia.jpg)"><div class="tx"><span class="t" style="font-size:36px;line-height:1.1;display:block">Rio de Janeiro</span><small>Praia, morro e cidade no mesmo dia.</small></div></div>
+<div class="secao"><span class="lb">Quando?</span><div class="datas"><span class="inp"><svg><use href="#cal"/></svg>sáb, 19 de dez</span><span class="inp"><svg><use href="#cal"/></svg>dom, 3 de jan</span><span class="chip mar">16 dias</span></div></div>
+<div class="secao"><span class="lb">Quem vai?</span><div class="gostos"><span class="gosto">Só eu</span><span class="gosto">Casal</span><span class="gosto on">Família</span><span class="gosto">Amigos</span></div></div>
+<div class="secao"><span class="lb">Qual o ritmo?</span><div class="ritmos"><div class="ritmo"><b>Tranquilo</b><small>1 turno por dia</small></div><div class="ritmo"><b>Equilibrado</b><small>2 turnos por dia</small></div><div class="ritmo on"><b>Intenso</b><small>3 turnos por dia</small></div></div></div>
+<div class="secao"><span class="lb">Do que vocês gostam?</span><div class="gostos"><span class="gosto on"><svg><use href="#ok"/></svg>Praia</span><span class="gosto on"><svg><use href="#ok"/></svg>Trilha</span><span class="gosto on"><svg><use href="#ok"/></svg>Museus</span><span class="gosto on"><svg><use href="#ok"/></svg>Comer bem</span><span class="gosto">Vida noturna</span><span class="gosto">Compras</span><span class="gosto">Parques</span></div></div>
+<div class="secao"><span class="lb">Algum turno já ocupado?</span><div class="gostos"><span class="chip">25 de dez, de manhã<svg><use href="#x"/></svg></span><span class="btn txt p"><svg><use href="#mais"/></svg>Marcar turno ocupado</span></div></div>
+</div>
+<div class="previa">
+<div class="previa-top"><div class="pv-tit"><h2 class="t h2"><svg><use href="#brilho"/></svg>Rascunho do assistente</h2><span class="chip">16 dias, 41 atividades</span></div><p class="mini" style="font-size:16px;margin-top:6px">Tire o que não quiser e adicione o que faltar. Nada entra no cronograma antes de você salvar.</p></div>
+<div class="previa-dias" data-rascunho></div>
+<div class="previa-baixo"><span class="btn txt">Prefiro montar do zero</span><div class="acoes"><span class="btn"><svg><use href="#auto"/></svg>Gerar de novo</span><span class="btn pri">Salvar no cronograma</span></div></div>
+</div>
+</div>
+</div></div></figure>
+
+<!-- 11 ESTADOS -->
+<figure id="tela-11"><figcaption>11 Estados e variações</figcaption><div class="moldura"><div class="board">
+<div class="estados">
+<header><h2 class="t h1">Estados e variações</h2><p class="sub">Como as telas mudam sem conta, enquanto o assistente escuta e depois de cada ação.</p></header>
+<div class="palcos">
+<div class="palco"><h3 class="rot-g">Sem conta, navbar e aviso</h3><div class="cena">
+<div class="nav-mini"><div class="marca"><svg><use href="#logo"/></svg><span class="t">Partiu</span></div><div class="nav-dir"><span class="aa">Aa</span><span class="btn p pri">Entrar</span></div></div>
+<div class="faixa"><p class="mini" style="color:var(--texto);font-size:16px">Você está sem conta. O plano fica salvo só neste navegador.</p><span class="btn p" style="justify-self:start">Criar conta para não perder</span></div>
+</div></div>
+<div class="palco"><h3 class="rot-g">Sem conta, no lugar do assistente</h3><div class="cena">
+<div class="trava"><span class="circ"><svg><use href="#cadeado"/></svg></span><h4 class="t h3">O assistente precisa de uma conta</h4><p class="mini" style="font-size:16px">Ele usa o que você já planejou para sugerir programas. Sem conta, você continua montando à mão.</p><div class="pecas"><span class="btn p pri">Criar conta grátis</span><span class="btn p txt">Montar à mão</span></div></div>
+</div></div>
+<div class="palco"><h3 class="rot-g">Assistente ouvindo</h3><div class="cena">
+<div class="ouvindo"><span><span><svg><use href="#mic"/></svg></span></span></div>
+<h4 class="t h3">Ouvindo. Pode falar.</h4>
+<p class="transcr">quero algo pra segunda à noite, nada muito…</p>
+<span class="btn p">Parar</span>
+</div></div>
+<div class="palco"><h3 class="rot-g">Tamanho do texto, aberto pelo Aa</h3><div class="cena" style="justify-content:flex-start;align-items:flex-end">
+<span class="aa on">Aa</span>
+<div class="pop"><span class="lb">Tamanho do texto</span>
+<div class="pop-op"><i></i>Padrão<b style="font-size:17px">Aa</b></div>
+<div class="pop-op on"><i></i>Grande<b style="font-size:20px">Aa</b></div>
+<div class="pop-op"><i></i>Maior<b style="font-size:23px">Aa</b></div></div>
+</div></div>
+<div class="palco"><h3 class="rot-g">Depois de adicionar</h3><div class="cena">
+<div class="toast"><span class="ok"><svg><use href="#ok"/></svg></span><p>Roda de samba na Pedra do Sal entrou na segunda, 28, à noite.</p><b>Desfazer</b></div>
+<p class="mini" style="text-align:center">Some em 6 segundos. Desfazer devolve a sugestão para a fila.</p>
+</div></div>
+<div class="palco"><h3 class="rot-g">Semana sem nada marcado</h3><div class="cena">
+<div class="vazio-c"><span class="circ"><svg><use href="#cal"/></svg></span><h4 class="t h3">Nada marcado nesta semana</h4><p class="mini" style="font-size:16px;max-width:300px">Adicione algo à mão ou peça ideias ao assistente.</p><div class="pecas" style="justify-content:center"><span class="btn p pri"><svg><use href="#mais"/></svg>Nova atividade</span><span class="btn p">Pedir sugestões</span></div></div>
+</div></div>
+</div>
+</div>
+</div></div></figure>
+
+</div>
+</main>
+<script>
+(()=>{
+const R=document.documentElement;
+const IC=id=>'<svg aria-hidden="true"><use href="#'+id+'"/></svg>';
+
+/* navbar */
+const nav=ativa=>'<nav class="nav"><div class="marca">'+IC('logo')+'<span class="t">Partiu</span></div><div class="abas">'+['Início','Cronograma','Destinos'].map(a=>'<span class="aba'+(a===ativa?' on':'')+'">'+a+'</span>').join('')+'</div><div class="nav-dir"><span class="aa" title="Tamanho do texto">Aa</span><span class="perfil">B</span></div></nav>';
+document.querySelectorAll('[data-nav]').forEach(el=>{el.outerHTML=nav(el.dataset.nav)});
+
+/* dados de exemplo: hoje é quarta, 23 de dezembro, à tarde */
+const COR={ar:'#3E9A86',cul:'#D9A441',com:'#E07A5F',des:'#8E86C9'};
+const TURNOS=[['manha','Manhã','8h às 12h'],['tarde','Tarde','13h às 18h'],['noite','Noite','19h em diante']];
+const AGORA=1;
+const SEMANAS=[
+ {tit:'21 a 27 de dezembro',dias:[['seg',21],['ter',22],['qua',23],['qui',24],['sex',25],['sáb',26],['dom',27]],hoje:2},
+ {tit:'28 de dezembro a 3 de janeiro',dias:[['seg',28],['ter',29],['qua',30],['qui',31],['sex',1],['sáb',2],['dom',3]],hoje:-1}
+];
+const DIA={
+ hoje:{sem:0,sel:2,tit:'Hoje, quarta-feira',prog:[1,3],turnos:[
+  [{t:'Aula de surfe',m:'8h, turma de iniciantes no Arpoador',c:'ar',feita:1}],
+  [{t:'Museu do Amanhã',m:'15h, ingresso já comprado',c:'cul'}],
+  [{t:'Noite de filme',m:'Em casa, 20h',c:'des'}]]},
+ alvo:{sem:0,sel:3,tit:'Quinta-feira, 24',info:'Véspera de Natal',turnos:[
+  [{t:'Praia em Ipanema',m:'Rapidinho, 9h',c:'ar'},{t:'Compras da ceia',m:'Rapidinho, 11h',c:'com'}],
+  [{novo:'Almoço no Bar Urca',m:'Vai entrar aqui'}],
+  [{t:'Ceia de Natal',m:'Data fixa, 21h',c:'com',fixa:1}]]},
+ todo:{sem:1,sel:1,tit:'Terça-feira, 29',info:'Nada marcado ainda',todo:{t:'Bate-volta para Petrópolis',m:'Vai ocupar a manhã, a tarde e a noite'}}
+};
+
+/* mês */
+const NM=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+const FI=+new Date(2026,11,19),FF=+new Date(2027,0,3),HJ=+new Date(2026,11,23),SI=+new Date(2026,11,21),SF=+new Date(2026,11,27);
+const mes=(ano,m)=>{
+ const off=(new Date(ano,m,1).getDay()+6)%7,nd=new Date(ano,m+1,0).getDate(),total=Math.ceil((off+nd)/7)*7;
+ let h='<div class="mes"><h4 class="t">'+NM[m]+' de '+ano+'</h4><div class="cal">'+['seg','ter','qua','qui','sex','sáb','dom'].map(d=>'<span class="ds">'+d+'</span>').join('');
+ for(let i=0;i<total;i++){
+  const d=new Date(ano,m,1-off+i),t=+d,col=i%7,fora=d.getMonth()!==m,c=['d'];
+  if(fora)c.push('fora');
+  else{
+   if(t>=FI&&t<=FF){c.push('fer');if(t<HJ)c.push('passou');if(col===0||t===FI||d.getDate()===1)c.push('bl');if(col===6||t===FF||d.getDate()===nd)c.push('br')}
+   if(t===FI||t===FF)c.push('marco');
+   if(t===HJ)c.push('hoje');
+   if(t>=SI&&t<=SF){c.push('sel');if(col===0)c.push('sl');if(col===6)c.push('sr')}
+  }
+  h+='<span class="'+c.join(' ')+'"><span>'+d.getDate()+'</span></span>';
+ }
+ return h+'</div></div>';
+};
+const painelMes=()=>'<div class="mes-painel"><div class="mes-top"><div class="mes-nav"><span class="ib" aria-label="Mês anterior">'+IC('esq')+'</span><span class="ib" aria-label="Próximo mês">'+IC('dir')+'</span><span class="btn p">dezembro'+IC('baixo')+'</span><span class="btn p">2026'+IC('baixo')+'</span></div><div class="leg-mes"><span><i style="background:var(--mar2)"></i>Férias</span><span><i style="background:var(--passou)"></i>Já passou</span><span><i style="background:var(--mar);border-radius:50%"></i>Hoje</span><span><i style="box-shadow:inset 0 0 0 2px var(--texto)"></i>Semana aberta</span></div></div><div class="meses">'+mes(2026,11)+mes(2027,0)+'</div></div>';
+
+/* cronograma */
+const ativ=(it,agora)=>{
+ if(it.novo)return '<div class="ativ novo'+(it.todo?' todo':'')+'"><span class="cat" style="background:var(--mar)"></span><div class="tx"><b>'+it.novo+'</b><small>'+it.m+'</small></div></div>';
+ const on=agora&&!it.feita;
+ return '<div class="ativ'+(it.feita?' feita':'')+(on?' on':'')+'"><span class="cat" style="background:'+COR[it.c]+'"></span><div class="tx"><b>'+it.t+'</b><small>'+(it.fixa?IC('pin'):'')+it.m+'</small></div><span class="ck">'+(it.feita?IC('ok'):'')+'</span></div>';
+};
+const crono=modo=>{
+ const aberto=modo==='mes',D=DIA[aberto?'hoje':modo],W=SEMANAS[D.sem],ehHoje=D.sel===W.hoje;
+ let h='<div class="crono"><div class="cr-main'+(aberto?' aberto':'')+'">';
+ h+='<div class="cr-top"><div><h2 class="t h1">Cronograma</h2><p class="sub">Rio de Janeiro, de 19 de dezembro a 3 de janeiro</p></div><span class="btn pri">'+IC('mais')+'Nova atividade</span></div>';
+ h+='<div class="sem-linha"><h3 class="t h3">'+W.tit+'</h3><div class="acoes"><span class="btn p">Hoje</span><span class="btn p'+(aberto?' on':'')+'">'+(aberto?'Fechar mês':'Ver mês')+IC(aberto?'cima':'baixo')+'</span></div></div>';
+ h+='<div class="tira"><span class="ib" aria-label="Semana anterior">'+IC('esq')+'</span><div class="dias7">';
+ W.dias.forEach(([d,n],i)=>{
+  const c=['dia'];
+  if(i<W.hoje)c.push('passou');
+  if(i===W.hoje)c.push('hoje');
+  if(i===D.sel)c.push('sel');
+  h+='<div class="'+c.join(' ')+'"><small>'+(i===W.hoje?'hoje':d)+'</small><b class="t">'+n+'</b></div>';
+ });
+ h+='</div><span class="ib" aria-label="Próxima semana">'+IC('dir')+'</span></div>';
+ if(aberto)h+=painelMes();
+ h+='<div class="dia-cab"><h2 class="t h2">'+D.tit+'</h2>'+(D.prog?'<span class="prog"><i style="--p:'+Math.round(D.prog[0]/D.prog[1]*100)+'%"></i>'+D.prog[0]+' de '+D.prog[1]+' feitas</span>':'<span class="mini" style="font-size:16px">'+D.info+'</span>')+'</div>';
+ h+='<div class="turnos">';
+ if(D.todo){
+  h+='<div><div class="rotulo"><span class="ics">'+IC('manha')+IC('tarde')+IC('noite')+'</span>O dia todo</div>'+ativ({novo:D.todo.t,m:D.todo.m,todo:1})+'</div>';
+ }else TURNOS.forEach(([id,nome,hr],ti)=>{
+  const agora=ehHoje&&ti===AGORA;
+  h+='<div><div class="rotulo">'+IC(id)+nome+'<small>'+hr+'</small>'+(agora?'<span class="agora">Agora</span>':'')+'</div><div class="ativ-l">'+D.turnos[ti].map(it=>ativ(it,agora)).join('')+'</div></div>';
+ });
+ h+='</div></div>';
+ h+='<aside class="lado"><div class="foto veu" style="background-image:url(fotos/praia.jpg)"><div class="tx"><span class="t" style="font-size:30px;line-height:1.1;display:block">Rio de Janeiro</span><small>Faltam 11 dias de férias</small></div></div>';
+ h+='<div class="cartao atras"><b>Ficou para trás</b><p class="mini" style="font-size:16px;color:var(--texto)">Ler o livro novo, que estava no domingo de manhã.</p><span class="btn p">Remarcar para amanhã</span></div>';
+ h+='<div class="cartao tempo"><b>Se der tempo</b><p class="mini">Entram quando sobrar um turno livre.</p><ul><li>Escadaria Selarón<span class="chip">Tarde</span></li><li>Ilha Fiscal<span class="chip">Manhã</span></li><li>Praia Vermelha<span class="chip">Tarde</span></li></ul></div></aside>';
+ return h+'</div>';
+};
+document.querySelectorAll('[data-crono]').forEach(el=>{el.outerHTML=crono(el.dataset.crono)});
+
+/* rascunho do assistente de destino */
+const RASC=[
+ ['Sábado, 19 de dezembro',[[['Café na padaria da praia','08:00','com'],['Trilha até o mirante','10:00','ar']],[['Almoço no centro','13:00','com'],['Passeio de barco','14:30','ar']],[['Jantar no Leme','20:00','com']]]],
+ ['Domingo, 20 de dezembro',[[['Feira Hippie de Ipanema','09:00','cul']],[['Pedalar na Lagoa','14:00','ar'],['Sorvete no Leblon','16:30','com']],[]]],
+ ['Segunda, 21 de dezembro',[[['Aula de surfe','08:00','ar']],[['Museu do Amanhã','15:00','cul']],[['Noite de filme','20:00','des']]]]
+];
+const NT=['na manhã','na tarde','na noite'];
+const turnoR=(ti,itens)=>{
+ const [id,nome]=TURNOS[ti];
+ const mais=cls=>'<span class="'+cls+'" role="button" aria-label="Adicionar '+NT[ti]+'">'+IC('mais')+'</span>';
+ const lis=itens.length?itens.map(([n,h,c])=>'<li><i class="dot" style="background:'+COR[c]+'"></i><span class="nome">'+n+'</span><span class="hora">'+h+'</span><span class="x" role="button" aria-label="Tirar '+n+'">'+IC('x')+'</span></li>').join(''):'<li class="livre"><i class="dot"></i><span class="nome">Livre</span></li>';
+ return '<div class="pturno"><div class="pt-cab"><span class="pt-nome">'+IC(id)+nome+'</span>'+mais('mais-lado')+'</div><ul class="pt-lista">'+lis+'</ul>'+mais('mais-baixo')+'</div>';
+};
+document.querySelectorAll('[data-rascunho]').forEach(el=>{el.innerHTML=RASC.map(([d,ts])=>'<div class="pdia"><h4 class="t">'+d+'</h4>'+ts.map((it,ti)=>turnoR(ti,it)).join('')+'</div>').join('')});
+document.querySelectorAll('[data-mini-turno]').forEach(el=>{el.outerHTML=turnoR(0,[['Café na padaria','08:00','com'],['Ida ao mirante','10:00','ar']])});
+
+/* barra de testes */
+const OP={logo:['preto','verde'],fundo:['offwhite','areia'],balao:['verde','cinza'],mais:['lado','baixo'],colunas:['1','2']};
+const FUNDO={offwhite:'Off-white #F3F3F0',areia:'Areia #F2EBE1'};
+const est={logo:'preto',fundo:'offwhite',balao:'verde',mais:'lado',colunas:'1'};
+try{const s=JSON.parse(localStorage.getItem('partiu-testes-v4')||'{}');for(const k in OP)if(OP[k].includes(s[k]))est[k]=s[k]}catch(e){}
+const aplicar=()=>{
+ for(const k in est){
+  R.dataset[k]=est[k];
+  document.querySelectorAll('.seg[data-chave="'+k+'"] button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.valor===est[k])));
+ }
+ document.querySelectorAll('[data-op]').forEach(el=>{const [k,v]=el.dataset.op.split(':');el.classList.toggle('usando',est[k]===v)});
+ document.querySelectorAll('[data-nome-fundo]').forEach(el=>{el.innerHTML=FUNDO[est.fundo]+'<br>fundo das páginas'});
+};
+document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>{
+ est[b.closest('.seg').dataset.chave]=b.dataset.valor;
+ try{localStorage.setItem('partiu-testes-v4',JSON.stringify(est))}catch(e){}
+ aplicar();
+}));
+aplicar();
+
+/* escala das pranchas */
+const ajustar=()=>document.querySelectorAll('.moldura').forEach(m=>m.style.setProperty('--s',m.clientWidth/1440));
+const ro=new ResizeObserver(ajustar);document.querySelectorAll('.moldura').forEach(m=>ro.observe(m));ajustar();
+})();
+</script>
+</body>
+</html>
+
+</body></html>

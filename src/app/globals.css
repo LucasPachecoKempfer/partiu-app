@@ -1,0 +1,61 @@
+@import "tailwindcss";
+@import "../estilos/tokens.css";
+
+@theme inline {
+  --color-fundo: var(--cor-fundo);
+  --color-mar: var(--cor-mar);
+  --color-mar-claro: var(--cor-mar-claro);
+  --color-coral: var(--cor-coral);
+  --color-coral-claro: var(--cor-coral-claro);
+  --color-coral-texto: var(--cor-coral-texto);
+  --color-branco: var(--cor-branco);
+  --color-cartao: var(--cor-cartao);
+  --color-texto: var(--cor-texto);
+  --color-texto-suave: var(--cor-texto-suave);
+  --color-borda: var(--cor-borda);
+  --color-chip: var(--cor-chip);
+  --color-passou: var(--cor-passou);
+  --color-passou-texto: var(--cor-passou-texto);
+  --color-foco: var(--cor-foco);
+  --color-ar-livre: var(--cor-ar-livre);
+  --color-cultura: var(--cor-cultura);
+  --color-comida-festa: var(--cor-comida-festa);
+  --color-descanso: var(--cor-descanso);
+
+  --font-titulo: var(--fonte-titulo), system-ui, sans-serif;
+  --font-sans: var(--fonte-texto), system-ui, sans-serif;
+
+  /* Escala do guia visual (15 a 42 px), multiplicada pelo Aa */
+  --text-menor: calc(15px * var(--escala-texto));
+  --text-corpo: calc(17px * var(--escala-texto));
+  --text-titulo-cartao: calc(21px * var(--escala-texto));
+  --text-titulo-secao: calc(26px * var(--escala-texto));
+  --text-titulo-pagina: calc(42px * var(--escala-texto));
+
+  --radius-botao: 14px;
+  --radius-cartao: 16px;
+  --radius-painel: 24px;
+}
+
+html {
+  background: var(--cor-fundo);
+  color: var(--cor-texto);
+}
+
+body {
+  font-family: var(--font-sans);
+  font-size: var(--text-corpo);
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-titulo);
+  letter-spacing: -0.02em;
+  font-weight: 640;
+}
+
+:focus-visible {
+  outline: 3px solid var(--cor-foco);
+  outline-offset: 2px;
+}

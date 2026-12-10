@@ -1,0 +1,90 @@
+@AGENTS.md
+
+# Partiu: contexto do projeto
+
+Responda sempre em português. O dono do projeto é o Lucas.
+
+## O que é
+
+Partiu é um planejador de férias na web. Cada dia da viagem é dividido em três turnos fixos e a pessoa monta o cronograma encaixando atividades neles. O protótipo de telas (v4, 12 pranchas desktop 1440x1024) define o visual e os fluxos.
+
+## Regras de trabalho
+
+- **Os commits são do Lucas.** Não faça `git commit` nem `git push` sem ele pedir na hora. Prepare as mudanças e deixe para ele revisar e commitar.
+- O Lucas usa Windows com PowerShell 5: não use `&&` nos comandos que sugerir. Um comando por linha, ou `;` com `if ($?) { ... }`.
+- Antes de dizer que algo está pronto, rode `npm run lint`, `npm run typecheck` e `npm test`.
+
+## Decisões já tomadas pelo Lucas (não reabrir sem ele pedir)
+
+- Stack: Next.js 16 (App Router) + TypeScript + Tailwind 4, Supabase (Postgres + Auth), Vercel em produção.
+- Login pelo Supabase Auth (senha com bcrypt e sal). Nada nosso guarda senha, sessão ou token de redefinição.
+- Docker só no ambiente local e no CI (Supabase CLI + docker compose). Produção na Vercel, sem container.
+- Limite de pedidos com contador em Redis (Upstash em produção; Redis local no docker compose).
+- Sem bloqueio de conta por e-mail após falhas: contra força bruta valem o limite por IP e o CAPTCHA do Supabase, mais o nosso limite no Redis.
+- Pastas, arquivos e identificadores em português (exceto o que o Next.js exige, como `app/` e `proxy.ts`).
+- MVP sem assistente de IA: cronograma montado à mão primeiro. IA só na etapa 3.
+- Uma pessoa pode ter várias viagens, com uma ativa por vez (índice único parcial `(dono_id) where ativa`).
+
+## Etapas
+
+0. Fundação (feita: esta estrutura). 1. MVP: cronograma à mão, sem conta, salvo no navegador (IndexedDB). 2. Contas (Supabase, migração do plano local para a conta). 3. Assistente com IA. 4. Destinos e rascunho automático. 5. Voz, celular, modo escuro.
+
+## Conceitos do domínio
+
+- **Turnos:** Manhã 8h às 12h, Tarde 13h às 18h, Noite 19h em diante. Horário digitado: até 11h59 é Manhã, 12h00 a 18h59 é Tarde, 19h00 em diante é Noite (`src/dominio/turnos.ts`). O turno de agora fica selecionado sozinho, no fuso da viagem.
+- **Ritmo:** teto de turnos ocupados por dia. Tranquilo 1, Equilibrado 2, Intenso 3.
+- **Duração:** rapidinho (1/3 do turno), turno todo, dia todo (ocupa os 3 turnos e não tem turno).
+- **Categorias:** ao ar livre, cultura, comida e festa, descanso (bolinha colorida).
+- **Se der tempo:** atividade sem data (e sem turno).
+- **Ficou para trás:** atividade planejada cujo dia acabou sem ser marcada como feita (às 4h do dia seguinte, no fuso da viagem).
+- **"O Partiu encaixa":** escolhe o primeiro turno livre que respeita o ritmo, preferindo o turno que combina com a categoria. Só propõe; nada é gravado antes de Salvar. Função pura em `src/dominio`.
+- **Estados da atividade:** planejada, feita, ficou_para_tras, descartada. Apagar marca `apagado_em` (para o Desfazer).
+- Ids são UUID gerados no aparelho, para o plano sem conta subir para a conta sem trocar ids.
+
+## Segurança por design (exigência do Lucas)
+
+- O navegador nunca grava direto no banco. Toda gravação com conta é uma ação de servidor feita com `acaoProtegida` (`src/servidor/acoes/protegida.ts`): origem, sessão, limite de pedidos, Zod, posse, e depois RLS no banco.
+- O dono vem sempre da sessão, nunca do corpo do pedido. Esquemas Zod de entrada são `.strict()`.
+- RLS em todas as tabelas: `dono_id = auth.uid()`; atividade e turno_bloqueado checam o dono pela viagem. Tabela nova = RLS + políticas + teste em `testes/seguranca`.
+- SQL só pelo cliente do Supabase (consultas parametrizadas). Nunca concatenar texto do usuário em SQL.
+- XSS: React escapa texto; proibido `dangerouslySetInnerHTML`; CSP com nonce por pedido em `src/proxy.ts`.
+- CSRF: ações só por POST, origem conferida contra `SITE_URL`, cookies SameSite=Lax, nada muda por GET.
+- DoS: limite de pedidos no Redis e corpo das ações limitado a 1 MB.
+- Segredos: `.env*` fora do Git e da imagem Docker; só `.env.example` entra. Nenhuma variável `NEXT_PUBLIC_`. `SUPABASE_SECRET_KEY` só nos testes, nunca no app nem na Vercel.
+- HTTPS com HSTS; Supabase com TLS em trânsito e AES-256 em repouso.
+
+## Visual (guia visual, prancha 01)
+
+Tokens em `src/estilos/tokens.css` e `src/app/globals.css`. Regra 60-30-10: off-white `#F3F3F0` no fundo, mar `#1F6F6B` nos botões e no turno de agora, coral `#F06B4F` no destaque. Títulos em Bricolage Grotesque, texto em Plus Jakarta Sans. Tamanhos 15 a 42 px, multiplicados pelo botão Aa (100/115/130%). Classes de tamanho: `text-menor`, `text-corpo`, `text-titulo-cartao`, `text-titulo-secao`, `text-titulo-pagina`. Página de referência: `/guia-visual`.
+
+Ainda em teste no protótipo: ícone preto ou verde, fundo off-white ou areia, balão verde ou cinza, botão + ao lado ou embaixo.
+
+## Comandos (PowerShell)
+
+```powershell
+npm install
+npm run dev                 # http://localhost:3000
+npm run lint
+npm run typecheck
+npm test                    # unidade
+npx supabase start          # Supabase local em Docker; copie as chaves para .env.local
+docker compose up -d redis redis-http
+npm run test:seguranca      # RLS e limite de pedidos, contra o Supabase e o Redis locais
+npm run db:resetar          # recria o banco local a partir de supabase/migrations
+```
+
+## Documentos de referência (na pasta docs/)
+
+Leia antes de implementar uma etapa. Comece por `docs/LEIAME.md`.
+
+- `docs/plano-mvp.md`: etapas 0 a 5 e o que entra em cada uma. A etapa 0 está feita; a próxima é a 1 (MVP sem conta).
+- `docs/modelo-de-dados.md`: entidades e as regras do encaixe, "Ficou para trás", "Se der tempo" e migração. O esquema real está em `supabase/migrations/` e vale mais que o doc.
+- `docs/arquitetura.md`: diagramas Mermaid (camadas, ER, login, criar atividade, migração) e onde fica cada proteção no código.
+- `docs/telas-que-faltam.md`: telas 12 a 20, que não estão no protótipo.
+- `docs/prototipo/`: uma imagem por prancha (00 a 11) em `pranchas/` e o HTML original. Ao construir uma tela, abra a imagem da prancha correspondente e siga o visual.
+
+Os originais são Claude Docs no projeto do Lucas no claude.ai (o Claude do VS Code não abre esses links). Se docs/ e o código discordarem, o código e as decisões acima valem; avise o Lucas da diferença.
+
+## Em aberto (perguntar ao Lucas antes de decidir)
+
+Quem desenvolve e com quantas horas; desktop ou celular primeiro; de onde vêm os programas sugeridos pela IA; custo da IA; compartilhar viagem com quem vai junto; suposições do modelo v1 (uma viagem sem conta, rapidinho = 1/3 do turno, corte do "Ficou para trás" às 4h, encaixe não inventa horário).

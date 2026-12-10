@@ -1,0 +1,140 @@
+# Partiu: plano de desenvolvimento do MVP
+
+2026-12-09, atualizado em 2026-12-10 · Lucas Pacheco Kempfer · cópia do Claude Doc https://claude.ai/artifact/K5shzqpFM6miC6VEyWicWq
+
+## Resumo
+
+Lançar primeiro um cronograma de férias montado à mão, que funciona sem conta, e só depois ligar contas, assistente e destinos. Assim o núcleo do Partiu (dias divididos em Manhã, Tarde e Noite) fica testável cedo e sem custo de IA.
+
+O plano parte do protótipo v4: 12 pranchas desktop de 1440×1024 (Entrar, Início, Assistente, Cronograma semanal e mensal, Nova atividade, Destinos, Configurar férias e Estados). Ver `docs/prototipo/`.
+
+## Stack
+
+| Camada | Escolha | Por quê |
+|---|---|---|
+| Front-end | Next.js (React + TypeScript) | Um projeto só para telas e rotas de servidor |
+| Estilo | Tailwind CSS com os tokens do Guia visual | Cores 60-30-10, fontes e Aa (100/115/130%) viram variáveis; modo escuro depois é outro conjunto |
+| Modo sem conta | IndexedDB no navegador | O protótipo diz que o plano sem conta fica "só neste navegador" |
+| Contas e banco | Supabase (Postgres + Auth + RLS) | Login por e-mail pronto, senha só como hash bcrypt com sal, regras por linha, TLS e AES-256 |
+| Limite de pedidos | Redis (Upstash) | Contador compartilhado entre as funções da Vercel |
+| Assistente (etapa 3) | API do Claude chamada pelo servidor, com respostas estruturadas | O botão Adicionar precisa de dados, não só texto |
+| Voz (etapa 5) | Reconhecimento de voz do navegador | Sem custo |
+| Hospedagem | Vercel | Publicação automática a cada push |
+| Testes | Vitest nas regras, Playwright nos fluxos | As regras de turno são o que mais pode quebrar |
+
+**Decidido por Lucas em 10/12/2026:** stack aprovada (Next.js, Supabase, Vercel), produção na Vercel sem Docker (Docker só no local e no CI); login com Supabase Auth; contador do limite de pedidos em Redis; pastas e arquivos em português; sem bloqueio de conta por e-mail após falhas.
+
+**Suposição:** começa só na web, no desktop, como o protótipo. Se o uso principal for no celular durante a viagem, o responsivo sobe de prioridade.
+
+## Modelo de dados principal
+
+O MVP precisa de Viagem, Atividade e Turno bloqueado. Detalhes em `docs/modelo-de-dados.md`.
+
+| Entidade | Campos principais | Etapa |
+|---|---|---|
+| Viagem | destino, datas, quem vai, ritmo (1 a 3 turnos/dia), gostos, ativa | 1 |
+| Atividade | título, dia, turno, horário opcional, duração, local, categoria, prioridade, repetir todo dia, estado | 1 |
+| Turno bloqueado | dia, turno, motivo | 1 |
+| Perfil | nome, tamanho do texto | 2 |
+| Destino | nome, tipo (praia, serra, cidade histórica, cachoeiras, interior, em casa), foto, frase | 4 |
+| Conversa, mensagem, lote, sugestão | só para o assistente | 3 |
+
+## Segurança
+
+Requisito desde a etapa 0, não uma etapa no fim.
+
+| Risco | Como o Partiu se protege | Etapa |
+|---|---|---|
+| Senhas expostas | O app nunca guarda nem registra senha. Supabase Auth guarda só o hash bcrypt com sal. Mínimo de 10 caracteres; bloqueio de senhas vazadas (exige plano Pro) | 2 |
+| SQL Injection | Só cliente do Supabase / consultas parametrizadas; toda entrada validada com Zod no servidor | 0 e 2 |
+| XSS | React escapa texto; proibido HTML cru; respostas do assistente como texto; CSP restrita | 0 e 3 |
+| Força bruta e credential stuffing | Limites por IP do Supabase Auth, CAPTCHA em Entrar, Criar conta e Esqueci minha senha, nosso limite no Redis, mensagem de erro igual para e-mail e senha errados | 2 |
+| Sequestro de sessão | Cookies HttpOnly, Secure, SameSite=Lax; tokens curtos com renovação; Sair encerra no servidor | 2 |
+| CSRF | SameSite, ações de servidor que conferem a origem, nada muda por GET | 2 |
+| IDOR e escalada | RLS em todas as tabelas; chave de administrador só no servidor (no nosso caso, só nos testes); testes que tentam abrir dados de outro usuário | 2 |
+| DoS e DDoS | Firewall da Vercel; limite de pedidos e tamanho máximo; na rota do assistente também segura o custo | 0, 2 e 3 |
+| Prompt injection | Assistente só propõe; nada grava sem Adicionar; ferramentas só veem os dados da pessoa | 3 |
+| Segredos vazados | `.env` no `.gitignore` desde o primeiro commit; segredos na Vercel; varredura de segredos no CI | 0 |
+| Dados interceptados | HTTPS com HSTS; Supabase com TLS e AES-256 | 0 e 2 |
+| Dependências vulneráveis | Dependabot e `npm audit` no CI | 0 |
+
+No MVP (etapa 1) não há servidor com dados nem senha: o plano fica só no navegador. Antes de cada lançamento: revisão contra o OWASP Top 10 e os testes de acesso entre usuários passando.
+
+## Etapas
+
+```mermaid
+flowchart LR
+  E0[0. Fundação] --> E1[1. MVP: cronograma à mão, sem conta]
+  E1 --> E2[2. Contas]
+  E2 --> E3[3. Assistente]
+  E3 --> E4[4. Destinos e rascunho]
+  E4 --> E5[5. Voz, celular, modo escuro]
+  style E1 fill:#1F6F6B,color:#fff
+```
+
+### 0. Fundação (feita)
+
+- Repositório, Next.js, Tailwind e publicação na Vercel.
+- Tokens do Guia visual (cores, Bricolage Grotesque e Plus Jakarta Sans, 15 a 42 px).
+- Componentes base: botões, etiquetas de turno, bolinha de categoria, gaveta lateral, aviso com Desfazer.
+- Navbar (Início, Cronograma, Destinos, Aa, avatar) e seletor de tamanho do texto.
+- Pronto quando: `/guia-visual` reproduz a prancha 01.
+- Segurança: `.env` fora do Git, HSTS, CSP, Dependabot, varredura de segredos.
+
+### 1. MVP: cronograma à mão, sem conta
+
+- Criar férias com datas e ritmo (versão simples da prancha 10, sem destino nem rascunho).
+- Cronograma semanal com no máximo 7 dias, dias passados apagados, e o mês aberto (pranchas 05 e 06).
+- Nova atividade na gaveta, com "Quanto tempo leva?" antes de Turno e o caso "O dia todo" (07 e 08).
+- "O Partiu encaixa" por regra simples, sem IA.
+- Início com os três turnos do dia, turno de agora selecionado sozinho, Feito, Ficou para trás e Se der tempo (03 sem o assistente).
+- Estados: semana vazia, aviso de modo sem conta, desfazer depois de adicionar (11).
+- Tudo salvo no navegador (IndexedDB, `src/repositorio/local`).
+- Pronto quando: alguém planeja 16 dias de férias, fecha o navegador e volta com tudo lá.
+
+### 2. Contas
+
+- Entrar, criar conta, esqueci minha senha (02, 12, 13).
+- Levar o plano sem conta para a conta no primeiro login.
+- Plano salvo no banco e aberto em qualquer computador (`src/repositorio/remoto` + ações de servidor).
+- Segurança: RLS, CAPTCHA e limites no login, cookies seguros, CSRF, validação no servidor, testes de acesso entre usuários.
+- Pronto quando: a revisão OWASP passa e nenhum teste lê o plano de outra pessoa.
+
+### 3. Assistente
+
+- Painel no Início e tela própria (03 e 04), histórico por dia.
+- Sugestões com Adicionar e Agora não; nada entra sem toque.
+- Perguntas proativas ("deixo a tarde livre?"), cartão "Sugestões para você".
+- Limite de uso por pessoa para controlar o custo.
+
+### 4. Destinos e rascunho automático
+
+- Catálogo da prancha 09 (cerca de 46 lugares em 5 tipos, mais Em casa), busca por nome.
+- Configurar férias completo e rascunho do assistente editável (10).
+
+### 5. Refinamentos
+
+- Voz no Falar, celular (responsivo ou instalável), modo escuro.
+
+## Suposições
+
+| Suposição | Afeta |
+|---|---|
+| Só web, desktop primeiro | Stack, etapa 5 |
+| Uma viagem ativa por vez; as anteriores ficam guardadas (decidido) | Etapa 1 |
+| Cada pessoa planeja sozinha | Etapas 2 e 4 |
+| Só português, reais e destinos no Brasil | Etapas 3 e 4 |
+| "Feito" é marcado pela pessoa | Etapa 1 |
+| "O Partiu encaixa" pode ser regra simples no MVP | Etapa 1 |
+| Catálogo de destinos é lista fixa da equipe | Etapa 4 |
+| Login só por e-mail e senha | Etapa 2 |
+
+## Decisões em aberto
+
+- [x] O MVP inclui o assistente? Não (decidido em 09/12/2026).
+- [ ] Quem vai desenvolver, e com quantas horas por semana?
+- [ ] Desktop ou celular primeiro?
+- [ ] De onde vêm os programas que o assistente sugere (busca na web, API de lugares, curadoria)?
+- [ ] Quanto custa o assistente e quem paga?
+- [ ] Compartilhar a viagem?
+- [ ] Os quatro testes visuais da v4: ícone preto ou verde, fundo off-white ou areia, balão verde ou cinza, botão + ao lado ou embaixo.
