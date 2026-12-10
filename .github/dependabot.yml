@@ -9,11 +9,28 @@ updates:
         patterns: ["next", "react", "react-dom", "eslint-config-next", "@types/react*"]
       supabase:
         patterns: ["@supabase/*", "supabase"]
+      tailwind:
+        patterns: ["tailwindcss", "@tailwindcss/*"]
+    ignore:
+      # TypeScript 7 quebra o npm ci: o typescript-eslint (via eslint-config-next) aceita só até 6.0.
+      # Tirar daqui quando o eslint-config-next suportar.
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
+      # Os tipos do Node acompanham o Node que roda o app (22, ver .nvmrc). Subir junto com o Node.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
   - package-ecosystem: docker
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      # Trocar a versão do Node é decisão do projeto (Dockerfile, .nvmrc e CI juntos), não do robô.
+      - dependency-name: "node"
+        update-types: ["version-update:semver-major"]
