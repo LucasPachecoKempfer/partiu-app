@@ -2,33 +2,52 @@ import Link from "next/link";
 import type { ButtonHTMLAttributes, ComponentProps, ReactNode } from "react";
 import { Icone, type NomeIcone } from "./Icone";
 
-type Variante = "principal" | "secundario" | "texto";
+type Variante = "principal" | "secundario" | "sobreCor" | "texto";
 
 const ESTILO: Record<Variante, string> = {
   principal: "bg-mar text-branco hover:brightness-110",
   secundario: "bg-cartao text-texto border-[1.5px] border-borda hover:bg-branco",
-  texto: "bg-transparent text-mar hover:underline px-2",
+  // Claro e sem borda, para ficar sobre um cartão colorido ("Remarcar para amanhã" no coral).
+  sobreCor: "bg-cartao text-texto hover:bg-branco",
+  texto: "bg-transparent text-mar hover:underline",
 };
 
-function classesDoBotao(variante: Variante, className: string) {
-  return `inline-flex h-[52px] items-center justify-center gap-2 whitespace-nowrap rounded-botao px-[22px] text-corpo font-semibold leading-none transition disabled:opacity-50 ${ESTILO[variante]} ${className}`;
+/**
+ * Altura e espaço dos lados ficam aqui, e não no className de quem usa: duas classes de
+ * altura no mesmo botão empatam, e quem ganha é a ordem do CSS, não a ordem no código.
+ */
+function medidas(variante: Variante, compacto: boolean) {
+  const altura = compacto ? "h-11" : "h-[52px]";
+  if (variante === "texto") return `${altura} px-2`;
+  return `${altura} ${compacto ? "px-4" : "px-[22px]"}`;
 }
 
+function classesDoBotao(variante: Variante, compacto: boolean, className: string) {
+  return `inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-botao text-corpo font-semibold leading-none transition disabled:opacity-50 ${medidas(variante, compacto)} ${ESTILO[variante]} ${className}`;
+}
+
+type Opcoes = {
+  variante?: Variante;
+  /** 44 px em vez de 52: para botões ao lado de títulos e dentro de cartões ("Hoje", "Ver mês"). */
+  compacto?: boolean;
+};
+
 // ComponentProps<"button"> inclui o ref (React 19), para quem precisa devolver o foco ao botão.
-type Props = ComponentProps<"button"> & { variante?: Variante; children: ReactNode };
+type Props = ComponentProps<"button"> & Opcoes & { children: ReactNode };
 
 /** Botões do guia visual: "Adicionar ao cronograma" (principal), "Agora não" (secundário), "Ver mês" (texto). */
-export function Botao({ variante = "principal", className = "", type = "button", ...resto }: Props) {
-  return <button type={type} className={classesDoBotao(variante, className)} {...resto} />;
+export function Botao({ variante = "principal", compacto = false, className = "", type = "button", ...resto }: Props) {
+  return <button type={type} className={classesDoBotao(variante, compacto, className)} {...resto} />;
 }
 
 /** Link com cara de botão, para quando o toque leva a outra página. */
 export function BotaoLink({
   variante = "principal",
+  compacto = false,
   className = "",
   ...resto
-}: ComponentProps<typeof Link> & { variante?: Variante }) {
-  return <Link className={classesDoBotao(variante, className)} {...resto} />;
+}: ComponentProps<typeof Link> & Opcoes) {
+  return <Link className={classesDoBotao(variante, compacto, className)} {...resto} />;
 }
 
 /** Botão quadrado só com ícone (fechar, adicionar). O rótulo é obrigatório para leitores de tela. */
@@ -45,7 +64,7 @@ export function BotaoIcone({
       type={type}
       aria-label={rotulo}
       title={rotulo}
-      className={`inline-flex size-11 items-center justify-center rounded-[12px] transition ${
+      className={`inline-flex size-11 shrink-0 items-center justify-center rounded-[12px] transition disabled:opacity-40 ${
         destaque ? "bg-mar text-branco hover:brightness-110" : "bg-cartao text-texto border-[1.5px] border-borda"
       } ${className}`}
       {...resto}

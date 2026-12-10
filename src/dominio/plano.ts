@@ -105,6 +105,12 @@ function registrarAtividade(dia: OcupacaoDia, atividade: AtividadeNoPlano) {
   }
 }
 
+/** Dia inteiro livre: sem atividade e sem turno bloqueado. É onde cabe uma atividade de dia todo. */
+export function diaEstaLivre(dia: OcupacaoDia | undefined): boolean {
+  if (!dia) return true;
+  return dia.atividades === 0 && !TURNOS.some((turno) => dia.bloqueado[turno]);
+}
+
 /** Vagas que sobram num turno. Turno bloqueado ou dia todo conta como cheio. */
 export function vagasLivres(dia: OcupacaoDia | undefined, turno: Turno): number {
   if (!dia) return VAGAS_POR_TURNO;

@@ -63,6 +63,41 @@ export function dataCurta(data: string): string {
   return formatar(data, { day: "numeric", month: "short" });
 }
 
+/** 0 é domingo, 1 é segunda, até 6, sábado (como o Date do JavaScript). */
+export function diaDaSemana(data: string): number {
+  return new Date(emMilissegundos(data)).getUTCDay();
+}
+
+/** "seg", "ter", "qua", como na tira de dias do cronograma. */
+export function nomeCurtoDoDia(data: string): string {
+  return formatar(data, { weekday: "short" });
+}
+
+/** "segunda-feira", "sábado". */
+export function nomeDoDia(data: string): string {
+  return formatar(data, { weekday: "long" });
+}
+
+/** "21", o número do dia no mês. */
+export function numeroDoDia(data: string): string {
+  return String(Number(data.slice(8, 10)));
+}
+
+/** "24 de dezembro". */
+export function dataPorExtenso(data: string): string {
+  return formatar(data, { day: "numeric", month: "long" });
+}
+
+/**
+ * "21 a 27 de dezembro" no mesmo mês, "29 de dezembro a 4 de janeiro" entre meses.
+ * Sem o ano, como no protótipo: as férias nunca passam de um ano (dominio/periodo).
+ */
+export function intervaloDeDatas(inicio: string, fim: string): string {
+  const mesmoMes = inicio.slice(0, 7) === fim.slice(0, 7);
+  if (mesmoMes) return `${numeroDoDia(inicio)} a ${dataPorExtenso(fim)}`;
+  return `${dataPorExtenso(inicio)} a ${dataPorExtenso(fim)}`;
+}
+
 function formatar(data: string, opcoes: Intl.DateTimeFormatOptions): string {
   const texto = new Intl.DateTimeFormat("pt-BR", { ...opcoes, timeZone: "UTC" }).format(
     emMilissegundos(data),

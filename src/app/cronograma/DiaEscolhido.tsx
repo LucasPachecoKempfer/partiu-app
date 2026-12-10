@@ -1,0 +1,167 @@
+import type { ReactNode } from "react";
+import { Etiqueta } from "@/componentes/Etiqueta";
+import { Icone, type NomeIcone } from "@/componentes/Icone";
+import { atividadesDoDia, progressoDoDia } from "@/dominio/cronograma";
+import { tituloDoDia } from "@/dominio/semana";
+import { ROTULO_TURNO, TURNOS, type Turno } from "@/dominio/tipos";
+import { FAIXA_TURNO, turnoDeAgora } from "@/dominio/turnos";
+import type { Atividade, TurnoBloqueado } from "@/repositorio/tipos";
+import { CartaoAtividade } from "./CartaoAtividade";
+
+/** "Hoje, quarta-feira", o progresso do dia e as atividades de Manhã, Tarde e Noite. */
+export function DiaEscolhido({
+  data,
+  hoje,
+  agora,
+  viagem,
+  atividades,
+  bloqueados,
+  aoMarcarFeita,
+}: {
+  data: string;
+  hoje: string;
+  agora: Date;
+  viagem: { fuso: string };
+  atividades: Atividade[];
+  bloqueados: TurnoBloqueado[];
+  aoMarcarFeita: (atividade: Atividade, feita: boolean) => void;
+}) {
+  const dia = atividadesDoDia(atividades, data);
+  const { feitas, total } = progressoDoDia(dia);
+  const turnoEmAndamento = data === hoje ? turnoDeAgora(agora, viagem.fuso) : null;
+  const ocupadoODiaTodo = dia.diaTodo.length > 0;
+
+  return (
+    <section aria-labelledby="titulo-do-dia">
+      <div className="mb-4 mt-8 flex items-center justify-between">
+        <h2 id="titulo-do-dia" className="text-titulo-secao">
+          {tituloDoDia(data, hoje)}
+        </h2>
+        {total > 0 && <Progresso feitas={feitas} total={total} />}
+      </div>
+
+      <div className="grid gap-[22px]">
+        {ocupadoODiaTodo && (
+          <GrupoDoDia icone="cal" titulo="O dia todo">
+            {dia.diaTodo.map((atividade) => (
+              <li key={atividade.id}>
+                <CartaoAtividade atividade={atividade} emAndamento={data === hoje} aoMarcarFeita={aoMarcarFeita} />
+              </li>
+            ))}
+          </GrupoDoDia>
+        )}
+
+        {TURNOS.map((turno) => (
+          <TurnoDoDia
+            key={turno}
+            turno={turno}
+            atividades={dia.porTurno[turno]}
+            bloqueio={bloqueados.find((bloqueio) => bloqueio.data === data && bloqueio.turno === turno)}
+            emAndamento={turno === turnoEmAndamento}
+            mostrarLivre={!ocupadoODiaTodo}
+            aoMarcarFeita={aoMarcarFeita}
+          />
+        ))}
+
+        {dia.semTurno.length > 0 && (
+          <GrupoDoDia icone="cal" titulo="Sem turno">
+            {dia.semTurno.map((atividade) => (
+              <li key={atividade.id}>
+                <CartaoAtividade atividade={atividade} emAndamento={false} aoMarcarFeita={aoMarcarFeita} />
+              </li>
+            ))}
+          </GrupoDoDia>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function TurnoDoDia({
+  turno,
+  atividades,
+  bloqueio,
+  emAndamento,
+  mostrarLivre,
+  aoMarcarFeita,
+}: {
+  turno: Turno;
+  atividades: Atividade[];
+  bloqueio: TurnoBloqueado | undefined;
+  emAndamento: boolean;
+  /** Num dia com atividade de dia todo, turno vazio não está livre. */
+  mostrarLivre: boolean;
+  aoMarcarFeita: (atividade: Atividade, feita: boolean) => void;
+}) {
+  const vazio = atividades.length === 0 && !bloqueio;
+  if (vazio && !mostrarLivre) return null;
+
+  return (
+    <GrupoDoDia
+      icone={turno}
+      titulo={ROTULO_TURNO[turno]}
+      faixa={FAIXA_TURNO[turno].texto}
+      agora={emAndamento}
+    >
+      {bloqueio && (
+        <li className="rounded-[18px] border border-dashed border-borda px-[22px] py-4 text-texto-suave">
+          <span className="font-semibold">Turno ocupado</span>
+          {bloqueio.motivo && <span>: {bloqueio.motivo}</span>}
+        </li>
+      )}
+      {atividades.map((atividade) => (
+        <li key={atividade.id}>
+          <CartaoAtividade atividade={atividade} emAndamento={emAndamento} aoMarcarFeita={aoMarcarFeita} />
+        </li>
+      ))}
+      {vazio && <li className="px-1 text-menor text-texto-suave">Nada marcado.</li>}
+    </GrupoDoDia>
+  );
+}
+
+/** Rótulo do grupo ("Tarde 13h às 18h", com o selo Agora) e a lista embaixo. */
+function GrupoDoDia({
+  icone,
+  titulo,
+  faixa,
+  agora = false,
+  children,
+}: {
+  icone: NomeIcone;
+  titulo: string;
+  faixa?: string;
+  agora?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <section aria-label={agora ? `${titulo}, agora` : titulo}>
+      <h3 className="mb-2 flex h-[30px] items-center gap-2 font-sans text-corpo font-bold tracking-normal">
+        <Icone nome={icone} tamanho={18} className="text-mar" />
+        {titulo}
+        {faixa && <span className="text-menor font-medium text-texto-suave">{faixa}</span>}
+        {agora && (
+          <span className="ml-1">
+            <Etiqueta tipo="agora">Agora</Etiqueta>
+          </span>
+        )}
+      </h3>
+      <ul className="grid gap-2">{children}</ul>
+    </section>
+  );
+}
+
+function Progresso({ feitas, total }: { feitas: number; total: number }) {
+  return (
+    <div className="flex items-center gap-3 font-semibold text-texto-suave">
+      <progress
+        value={feitas}
+        max={total}
+        aria-hidden="true"
+        className="h-2 w-[120px] appearance-none overflow-hidden rounded-full bg-mar-claro [&::-moz-progress-bar]:bg-mar [&::-webkit-progress-bar]:bg-mar-claro [&::-webkit-progress-value]:bg-mar"
+      />
+      <span>
+        {feitas} de {total} {total === 1 ? "feita" : "feitas"}
+      </span>
+    </div>
+  );
+}

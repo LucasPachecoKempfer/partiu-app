@@ -77,7 +77,7 @@ export function TurnosOcupados({
           disabled={!temDatas}
           aria-expanded={escolhendo}
           aria-controls={escolhendo ? ID_SELETOR : undefined}
-          className="h-11"
+          compacto
         >
           <Icone nome="mais" tamanho={18} />
           Marcar turno ocupado
@@ -168,10 +168,10 @@ function EscolherTurno({
           </option>
         ))}
       </select>
-      <Botao variante="secundario" onClick={() => aoMarcar(data, turno)} className="h-11">
+      <Botao variante="secundario" onClick={() => aoMarcar(data, turno)} compacto>
         Marcar
       </Botao>
-      <Botao variante="texto" onClick={aoCancelar} className="h-11">
+      <Botao variante="texto" onClick={aoCancelar} compacto>
         Cancelar
       </Botao>
     </div>

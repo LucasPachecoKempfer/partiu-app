@@ -39,6 +39,14 @@ export function turnoDoHorario(horario: string): Turno {
   return "noite";
 }
 
+/** "08:00" vira "8h" e "15:30" vira "15h30", como nos cartões do protótipo. */
+export function horarioCurto(horario: string): string {
+  const minutos = emMinutos(horario);
+  const horas = Math.floor(minutos / 60);
+  const resto = minutos % 60;
+  return resto === 0 ? `${horas}h` : `${horas}h${String(resto).padStart(2, "0")}`;
+}
+
 /** Horas e minutos de um instante no fuso da viagem (ex.: America/Sao_Paulo). */
 export function horarioNoFuso(instante: Date, fuso: string): string {
   const partes = new Intl.DateTimeFormat("pt-BR", {
