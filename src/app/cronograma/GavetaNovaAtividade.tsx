@@ -32,6 +32,7 @@ const ESTILO_CAMPO =
 const OPCOES_QUANDO: OpcaoSegmento<ModoQuando>[] = [
   { valor: "escolho", rotulo: "Eu escolho o dia" },
   { valor: "encaixa", rotulo: "O Partiu encaixa" },
+  { valor: "se_der_tempo", rotulo: "Se der tempo" },
 ];
 
 const OPCOES_DURACAO: OpcaoSegmento<Duracao>[] = [
@@ -45,6 +46,14 @@ const OPCOES_TURNO: OpcaoSegmento<Turno>[] = TURNOS.map((turno) => ({
   rotulo: ROTULO_TURNO[turno],
   icone: turno,
 }));
+
+// No Se der tempo o turno é só uma preferência, e "Qualquer" é não ter preferência (null).
+// Sem ícones: com quatro opções, eles não cabem na largura do celular.
+const QUALQUER_TURNO = "qualquer";
+const OPCOES_TURNO_PREFERIDO: OpcaoSegmento<Turno | typeof QUALQUER_TURNO>[] = [
+  { valor: QUALQUER_TURNO, rotulo: "Qualquer" },
+  ...TURNOS.map((turno) => ({ valor: turno, rotulo: ROTULO_TURNO[turno] })),
+];
 
 /**
  * Gaveta "Nova atividade" (pranchas 07 e 08). O rascunho mora no cronograma, que mostra
@@ -107,7 +116,7 @@ export function GavetaNovaAtividade({
             Cancelar
           </Botao>
           <Botao type="submit" form={ID_FORMULARIO} disabled={salvando}>
-            Salvar no cronograma
+            {rascunho && lugar === null ? "Salvar no Se der tempo" : "Salvar no cronograma"}
           </Botao>
         </>
       }
@@ -162,6 +171,7 @@ function CamposDaAtividade({
   }
 
   const escolhendoODia = rascunho.quando === "escolho";
+  const seDerTempo = rascunho.quando === "se_der_tempo";
   const diaTodo = rascunho.duracao === "dia_todo";
   const aviso = escolhendoODia ? avisoDoLugar(lugar, rascunho.duracao, plano) : null;
 
@@ -185,7 +195,7 @@ function CamposDaAtividade({
         <MensagemDeErro id="erro-titulo" texto={erros.titulo} />
       </div>
 
-      {/* Depois das férias não há dia para escolher: só sobra Se der tempo, pelo encaixe. */}
+      {/* Depois das férias não há dia para escolher: só sobra o Se der tempo. */}
       {diasParaEscolher.length > 0 && (
         <Segmentos
           titulo="Quando?"
@@ -196,18 +206,22 @@ function CamposDaAtividade({
         />
       )}
 
-      {!escolhendoODia && <ResultadoDoEncaixe lugar={lugar} />}
+      {rascunho.quando === "encaixa" && <ResultadoDoEncaixe lugar={lugar} />}
+      {seDerTempo && <ExplicacaoDoSeDerTempo />}
 
-      <div className="grid gap-3 sm:grid-cols-2">
-        {escolhendoODia && (
-          <CampoDia
-            dias={diasParaEscolher}
-            valor={rascunho.data}
-            aoMudar={(data) => mudar("data", data)}
-          />
-        )}
-        <CampoHorario valor={rascunho.horario} aoMudar={mudarHorario} erro={erros.horario} />
-      </div>
+      {/* Quem fica no Se der tempo não tem dia, e sem dia um horário não diz nada. */}
+      {!seDerTempo && (
+        <div className="grid gap-3 sm:grid-cols-2">
+          {escolhendoODia && (
+            <CampoDia
+              dias={diasParaEscolher}
+              valor={rascunho.data}
+              aoMudar={(data) => mudar("data", data)}
+            />
+          )}
+          <CampoHorario valor={rascunho.horario} aoMudar={mudarHorario} erro={erros.horario} />
+        </div>
+      )}
 
       <Segmentos
         titulo="Quanto tempo leva?"
@@ -225,6 +239,16 @@ function CamposDaAtividade({
           opcoes={OPCOES_TURNO}
           valor={rascunho.turno}
           aoMudar={(turno) => mudar("turno", turno)}
+        />
+      )}
+
+      {seDerTempo && !diaTodo && (
+        <Segmentos
+          titulo="Turno preferido"
+          nome="turno-preferido"
+          opcoes={OPCOES_TURNO_PREFERIDO}
+          valor={rascunho.turnoPreferido ?? QUALQUER_TURNO}
+          aoMudar={(turno) => mudar("turnoPreferido", turno === QUALQUER_TURNO ? null : turno)}
         />
       )}
 
@@ -262,9 +286,18 @@ function ResultadoDoEncaixe({ lugar }: { lugar: LugarDaAtividade }) {
   );
 }
 
+/** No "Se der tempo", diz para onde a atividade vai e quando ela volta a aparecer. */
+function ExplicacaoDoSeDerTempo() {
+  return (
+    <p role="status" className="-mt-3 rounded-cartao bg-chip px-4 py-3 font-semibold text-texto">
+      Fica guardada sem dia. Quando sobrar um turno livre, ela aparece nas Sugestões para você, no Início.
+    </p>
+  );
+}
+
 /** "A manhã, a tarde e a noite de terça ficam reservadas.", como na prancha 08. */
 function textoDoDiaTodo(lugar: LugarDaAtividade): string {
-  const doDia = lugar ? `de ${nomeDoDia(lugar.data).replace("-feira", "")}` : "do dia";
+  const doDia = lugar ? `de ${nomeDoDia(lugar.data).replace("-feira", "")}` : "do dia em que ela entrar";
   return `A manhã, a tarde e a noite ${doDia} ficam reservadas. Não precisa escolher turno.`;
 }
 

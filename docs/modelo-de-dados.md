@@ -224,6 +224,7 @@ Uma atividade vira "Ficou para trás" quando o dia dela termina e ninguém marco
 ### "Se der tempo"
 
 - É a lista de atividades com data vazia. Cada uma pode ter um turno preferido (o chip "Tarde").
+- Entra nela quem a pessoa manda para lá, com "Se der tempo" em "Quando?" na gaveta Nova atividade (com o turno preferido, ou Qualquer), e quem o "O Partiu encaixa" não acha onde pôr.
 - Nada sai dessa lista sozinho. No MVP, sem assistente, o item aparece em dois lugares, sempre com Adicionar e Agora não: no cronograma, ao lado de um turno livre de hoje ou amanhã que combina com o turno preferido; e em "Sugestões para você", no Início, já no turno livre que o encaixe escolher, em qualquer dia das férias (`src/dominio/sugestoes.ts`; decidido pelo Lucas em 11/12/2026). O que ficou para trás também entra nas sugestões, antes do Se der tempo.
 - Sem conta funciona igual, porque nada disso depende do assistente. Na etapa 3, as Sugestões para você ganham também programas novos, vindos do assistente.
 

@@ -4,8 +4,8 @@ import { TURNO_NA_FRASE, type Categoria, type Duracao, type Turno } from "@/domi
 import { horarioCurto, turnoDeAgora, turnoDoHorario } from "@/dominio/turnos";
 import type { AtividadeEntrada } from "@/esquemas/atividade";
 
-/** "Eu escolho o dia" ou "O Partiu encaixa". */
-export type ModoQuando = "escolho" | "encaixa";
+/** "Eu escolho o dia", "O Partiu encaixa" ou "Se der tempo" (sem dia, até sobrar um turno livre). */
+export type ModoQuando = "escolho" | "encaixa" | "se_der_tempo";
 
 /** O que a pessoa está preenchendo na gaveta Nova atividade (pranchas 07 e 08). */
 export type RascunhoAtividade = {
@@ -13,11 +13,13 @@ export type RascunhoAtividade = {
   quando: ModoQuando;
   /** Só vale em "Eu escolho o dia". */
   data: string;
-  /** "" quando a pessoa não deu horário. */
+  /** "" quando a pessoa não deu horário. Não vale em "Se der tempo". */
   horario: string;
   duracao: Duracao;
   /** Só vale em "Eu escolho o dia" e fora do dia todo. */
   turno: Turno;
+  /** Só vale em "Se der tempo" e fora do dia todo. null: qualquer turno serve. */
+  turnoPreferido: Turno | null;
   local: string;
   categoria: Categoria | null;
   prioridadeAlta: boolean;
@@ -31,7 +33,7 @@ export type ErrosAtividade = { titulo?: string; horario?: string };
  * primeiro que der (`diasParaEscolher`, de diasQueAindaDaoParaMarcar). À 1h da manhã a lista
  * ainda tem ontem (regra das 4h), mas quem vem de um dia passado quer começar em hoje. Num dia que é hoje, vem marcado
  * o turno de agora; em outro dia, a manhã. Com as férias acabadas, não há dia para escolher
- * e a gaveta começa no "O Partiu encaixa", que manda para Se der tempo.
+ * e a gaveta começa no "Se der tempo".
  */
 export function rascunhoInicial(
   dia: string,
@@ -43,11 +45,12 @@ export function rascunhoInicial(
   const data = [dia, hoje, diasParaEscolher[0]].find((opcao) => diasParaEscolher.includes(opcao)) ?? dia;
   return {
     titulo: "",
-    quando: diasParaEscolher.length > 0 ? "escolho" : "encaixa",
+    quando: diasParaEscolher.length > 0 ? "escolho" : "se_der_tempo",
     data,
     horario: "",
     duracao: "turno_todo",
     turno: data === hoje ? turnoDeAgora(agora, fuso) : "manha",
+    turnoPreferido: null,
     local: "",
     categoria: null,
     prioridadeAlta: false,
@@ -55,8 +58,12 @@ export function rascunhoInicial(
   };
 }
 
-/** Onde a atividade vai entrar. null quer dizer "Se der tempo" (só no "O Partiu encaixa"). */
+/**
+ * Onde a atividade vai entrar. null quer dizer "Se der tempo": escolhido pela pessoa, ou quando
+ * o "O Partiu encaixa" não acha turno livre.
+ */
 export function ondeVaiEntrar(rascunho: RascunhoAtividade, contexto: ContextoEncaixe): LugarDaAtividade {
+  if (rascunho.quando === "se_der_tempo") return null;
   if (rascunho.quando === "encaixa") {
     return encaixar(
       { duracao: rascunho.duracao, categoria: rascunho.categoria, horario: rascunho.horario || null },
@@ -94,15 +101,14 @@ export function montarAtividade(
   lugar: LugarDaAtividade,
   identificacao: { id: string; viagemId: string; ordem: number },
 ): AtividadeEntrada {
-  const horario = rascunho.horario || null;
+  const horario = rascunho.quando === "se_der_tempo" ? null : rascunho.horario || null;
   return {
     id: identificacao.id,
     viagem_id: identificacao.viagemId,
     titulo: rascunho.titulo.trim(),
     data: lugar?.data ?? null,
     turno: lugar?.turno ?? null,
-    // Em Se der tempo, o horário dado vira o turno preferido (o chip "Tarde" da lista).
-    turno_preferido: !lugar && horario && rascunho.duracao !== "dia_todo" ? turnoDoHorario(horario) : null,
+    turno_preferido: turnoPreferido(rascunho, lugar, horario),
     duracao: rascunho.duracao,
     horario,
     local: rascunho.local.trim() || null,
@@ -116,4 +122,15 @@ export function montarAtividade(
     ordem: identificacao.ordem,
     estado: "planejada",
   };
+}
+
+/**
+ * O turno preferido de quem fica no Se der tempo (o chip "Tarde" da lista): o que a pessoa
+ * marcou em "Se der tempo", ou o do horário, quando o "O Partiu encaixa" não achou lugar.
+ * Quem já tem lugar, ou ocupa o dia todo, não tem turno preferido.
+ */
+function turnoPreferido(rascunho: RascunhoAtividade, lugar: LugarDaAtividade, horario: string | null): Turno | null {
+  if (lugar || rascunho.duracao === "dia_todo") return null;
+  if (rascunho.quando === "se_der_tempo") return rascunho.turnoPreferido;
+  return horario ? turnoDoHorario(horario) : null;
 }

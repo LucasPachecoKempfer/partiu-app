@@ -86,8 +86,12 @@ describe("rascunho inicial", () => {
     expect(rascunhoInicial("2026-12-21", dias, "2026-12-24", madrugada, FUSO).data).toBe("2026-12-24");
   });
 
-  it("depois das férias, começa no O Partiu encaixa", () => {
-    expect(rascunhoInicial("2027-01-03", [], "2027-01-10", AGORA, FUSO).quando).toBe("encaixa");
+  it("depois das férias, começa no Se der tempo", () => {
+    expect(rascunhoInicial("2027-01-03", [], "2027-01-10", AGORA, FUSO).quando).toBe("se_der_tempo");
+  });
+
+  it("começa sem turno preferido", () => {
+    expect(rascunho().turnoPreferido).toBeNull();
   });
 });
 
@@ -110,6 +114,10 @@ describe("onde a atividade nova vai entrar", () => {
   it("em O Partiu encaixa sem lugar nenhum, devolve null (Se der tempo)", () => {
     const ultimoDia = new Date("2027-01-03T23:30:00Z"); // 20h30 do último dia: nada mais começa
     expect(ondeVaiEntrar(rascunho({ quando: "encaixa" }), { ...contexto, agora: ultimoDia })).toBeNull();
+  });
+
+  it("em Se der tempo, fica sem lugar, mesmo com turno livre", () => {
+    expect(ondeVaiEntrar(rascunho({ quando: "se_der_tempo" }), contexto)).toBeNull();
   });
 });
 
@@ -164,6 +172,28 @@ describe("montar a atividade para gravar", () => {
   it("sem lugar vai para Se der tempo, e o horário vira o turno preferido", () => {
     const pronta = montarAtividade(rascunho({ horario: "20:00" }), null, identificacao);
     expect(pronta).toMatchObject({ data: null, turno: null, turno_preferido: "noite" });
+  });
+
+  it("em Se der tempo, leva o turno preferido marcado e deixa o horário de fora", () => {
+    const marcada = rascunho({ quando: "se_der_tempo", turnoPreferido: "tarde", horario: "09:00" });
+    expect(montarAtividade(marcada, null, identificacao)).toMatchObject({
+      data: null,
+      turno: null,
+      turno_preferido: "tarde",
+      horario: null,
+    });
+  });
+
+  it("em Se der tempo, Qualquer um e o dia todo ficam sem turno preferido", () => {
+    const qualquer = rascunho({ quando: "se_der_tempo", turnoPreferido: null });
+    const diaTodo = rascunho({ quando: "se_der_tempo", turnoPreferido: "noite", duracao: "dia_todo" });
+    expect(montarAtividade(qualquer, null, identificacao).turno_preferido).toBeNull();
+    expect(montarAtividade(diaTodo, null, identificacao).turno_preferido).toBeNull();
+  });
+
+  it("o turno preferido não vale para quem tem lugar", () => {
+    const pronta = montarAtividade(rascunho({ turnoPreferido: "noite" }), { data: "2026-12-24", turno: "manha" }, identificacao);
+    expect(pronta.turno_preferido).toBeNull();
   });
 });
 
