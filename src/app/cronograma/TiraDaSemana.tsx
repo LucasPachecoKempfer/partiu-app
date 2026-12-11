@@ -71,10 +71,11 @@ export function TiraDaSemana({
   );
 }
 
+// O hover acende a borda em mar, a cor do dia escolhido; no hoje, que já tem borda mar, clareia o fundo.
 const ESTILO_DO_DIA: Record<SituacaoDoDia, { cartao: string; nome: string }> = {
-  passou: { cartao: "border-passou bg-passou text-passou-texto", nome: "text-passou-texto" },
-  hoje: { cartao: "border-mar bg-cartao text-texto", nome: "font-bold text-mar" },
-  por_vir: { cartao: "border-borda bg-cartao text-texto", nome: "text-texto-suave" },
+  passou: { cartao: "border-passou bg-passou text-passou-texto hover:border-mar", nome: "text-passou-texto" },
+  hoje: { cartao: "border-mar bg-cartao text-texto hover:bg-branco", nome: "font-bold text-mar" },
+  por_vir: { cartao: "border-borda bg-cartao text-texto hover:border-mar", nome: "text-texto-suave" },
   fora_das_ferias: { cartao: "border-dashed border-borda text-texto-suave", nome: "text-texto-suave" },
 };
 
