@@ -11,7 +11,7 @@ export default function PaginaFerias() {
   return (
     <>
       <Navbar ativo="/" />
-      <main className="mx-auto w-full max-w-pagina flex-1 px-12 pb-10 pt-6">
+      <main className="largura-da-pagina flex-1 pb-10 pt-6">
         <ConfigurarFerias />
       </main>
     </>

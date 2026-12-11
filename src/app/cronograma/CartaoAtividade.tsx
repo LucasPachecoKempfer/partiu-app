@@ -26,7 +26,7 @@ export function CartaoAtividade({
 
   return (
     <div
-      className={`flex items-center gap-4 rounded-[18px] border px-[22px] py-[18px] ${
+      className={`flex items-center gap-3 rounded-[18px] border px-4 py-4 sm:gap-4 sm:px-[22px] sm:py-[18px] ${
         destaque ? "border-mar bg-mar text-branco" : feita ? "border-borda" : "border-borda bg-cartao"
       }`}
     >
@@ -65,7 +65,7 @@ export type Previa = { titulo: string; categoria: Categoria | null; turno: Turno
 /** Cartão tracejado "Vai entrar aqui" das pranchas 07 e 08, atrás da gaveta aberta. */
 export function CartaoPrevia({ previa }: { previa: Previa }) {
   return (
-    <div className="flex items-center gap-4 rounded-[18px] border-2 border-dashed border-mar bg-cartao px-[22px] py-[18px]">
+    <div className="flex items-center gap-3 rounded-[18px] border-2 border-dashed border-mar bg-cartao px-4 py-4 sm:gap-4 sm:px-[22px] sm:py-[18px]">
       {previa.categoria ? (
         <BolinhaCategoria categoria={previa.categoria} />
       ) : (

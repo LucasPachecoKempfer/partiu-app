@@ -35,6 +35,17 @@
 
   /* Tamanho do texto (botão Aa): 100%, 115% ou 130% */
   --escala-texto: 1;
+
+  /* Os dois títulos maiores encolhem no celular (abaixo), para caber sem quebrar demais. */
+  --tamanho-titulo-pagina: 42px;
+  --tamanho-titulo-secao: 26px;
+}
+
+@media (width < 640px) {
+  :root {
+    --tamanho-titulo-pagina: 32px;
+    --tamanho-titulo-secao: 22px;
+  }
 }
 
 :root[data-texto="115"] {

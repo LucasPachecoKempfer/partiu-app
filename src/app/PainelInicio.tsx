@@ -29,7 +29,7 @@ function ComViagem({ viagem }: { viagem: Viagem }) {
         {periodoDaViagem(viagem.data_inicio, viagem.data_fim)}. Ritmo{" "}
         {ROTULO_RITMO[viagem.ritmo].nome.toLowerCase()}.
       </p>
-      <div className="mt-6 flex gap-3">
+      <div className="mt-6 flex flex-wrap gap-3">
         <BotaoLink href="/cronograma">Ver o cronograma</BotaoLink>
         <BotaoLink href="/ferias" variante="secundario">
           Editar férias

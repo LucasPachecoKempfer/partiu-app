@@ -63,14 +63,21 @@ export function Gaveta({
       aria-label={titulo}
       // open:flex e não flex: uma classe de display sempre ligada venceria o display:none
       // que o navegador dá ao dialog fechado, e a gaveta ficaria na tela.
-      className="fixed inset-y-0 right-0 left-auto m-0 h-full max-h-none w-[min(540px,100vw)] max-w-none flex-col bg-cartao p-0 text-texto shadow-2xl backdrop:bg-texto/30 open:flex"
+      // 100% e não 100vw: o vw conta a faixa da barra de rolagem (scrollbar-gutter no html)
+      // e, em tela estreita, a gaveta passaria da borda esquerda.
+      className="fixed inset-y-0 right-0 left-auto m-0 h-full max-h-none w-[min(540px,100%)] max-w-none flex-col bg-cartao p-0 text-texto shadow-2xl backdrop:bg-texto/30 open:flex"
     >
-      <div className="flex items-center justify-between px-8 pb-2 pt-6">
+      <div className="flex items-center justify-between px-5 pb-1 pt-5 sm:px-8">
         <h2 className="text-titulo-secao">{titulo}</h2>
         <BotaoIcone icone="x" rotulo="Fechar" onClick={aoFechar} disabled={travada} />
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto px-8 py-4">{children}</div>
-      {rodape && <div className="flex justify-end gap-3 border-t border-borda px-8 py-5">{rodape}</div>}
+      <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-4 pt-3 sm:px-8">{children}</div>
+      {/* No celular os botões ficam um sobre o outro, com a ação principal em cima. */}
+      {rodape && (
+        <div className="flex flex-col-reverse gap-3 border-t border-borda px-5 py-4 sm:flex-row sm:justify-end sm:px-8">
+          {rodape}
+        </div>
+      )}
     </dialog>
   );
 }

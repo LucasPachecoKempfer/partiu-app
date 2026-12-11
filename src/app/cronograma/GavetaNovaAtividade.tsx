@@ -27,7 +27,7 @@ const ID_TITULO = "nova-atividade-titulo";
 const ID_HORARIO = "nova-atividade-horario";
 
 const ESTILO_CAMPO =
-  "h-[52px] w-full rounded-botao border-[1.5px] border-borda bg-cartao px-4 placeholder:text-texto-suave/60";
+  "h-12 w-full rounded-botao border-[1.5px] border-borda bg-cartao px-4 placeholder:text-texto-suave/60";
 
 const OPCOES_QUANDO: OpcaoSegmento<ModoQuando>[] = [
   { valor: "escolho", rotulo: "Eu escolho o dia" },
@@ -113,7 +113,7 @@ export function GavetaNovaAtividade({
       }
     >
       {rascunho && (
-        <form id={ID_FORMULARIO} onSubmit={salvar} noValidate className="flex flex-col gap-6">
+        <form id={ID_FORMULARIO} onSubmit={salvar} noValidate className="flex flex-col gap-5">
           <CamposDaAtividade
             rascunho={rascunho}
             lugar={lugar}
@@ -198,7 +198,7 @@ function CamposDaAtividade({
 
       {!escolhendoODia && <ResultadoDoEncaixe lugar={lugar} />}
 
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid gap-3 sm:grid-cols-2">
         {escolhendoODia && (
           <CampoDia
             dias={diasParaEscolher}

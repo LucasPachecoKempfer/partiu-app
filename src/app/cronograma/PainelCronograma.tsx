@@ -113,10 +113,14 @@ function Cronograma({
   }
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)_380px] gap-11">
+    // A partir de 1280 px, as colunas do protótipo (920 e 380 px em 1440) crescem juntas, na
+    // mesma proporção, quando a página fica mais larga; a lateral nunca fica abaixo de 380 px.
+    // De 1024 a 1279 px, a lateral fica com 320 px. Abaixo disso, uma coluna só, com a lateral
+    // embaixo do dia.
+    <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-8 xl:grid-cols-[minmax(0,920fr)_minmax(380px,380fr)] xl:gap-11">
       <div>
         {/* Como na prancha 05, o botão fica alinhado embaixo, com a linha do destino. */}
-        <header className="mb-[26px] flex items-end justify-between gap-6">
+        <header className="mb-[26px] flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
           <div>
             <h1 className="text-titulo-pagina">Cronograma</h1>
             <p className="mt-1 text-corpo text-texto-suave">

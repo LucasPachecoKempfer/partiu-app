@@ -27,28 +27,47 @@ export function TiraDaSemana({
   const dias = diasDaSemana(diaEscolhido);
   const hojeNasFerias = situacaoDoDia(hoje, hoje, viagem) === "hoje";
 
+  const semanaAnterior = (
+    <BotaoIcone
+      icone="voltar"
+      rotulo="Semana anterior"
+      onClick={() => aoEscolher(outraSemana(diaEscolhido, -1, viagem))}
+      disabled={!temSemanaAntes(diaEscolhido, viagem)}
+    />
+  );
+  const proximaSemana = (
+    <BotaoIcone
+      icone="avancar"
+      rotulo="Próxima semana"
+      onClick={() => aoEscolher(outraSemana(diaEscolhido, 1, viagem))}
+      disabled={!temSemanaDepois(diaEscolhido, viagem)}
+    />
+  );
+
+  // No celular, as setas sobem para perto do Hoje e os 7 dias ganham a largura toda;
+  // a partir de 640 px, elas ficam dos lados da tira, como no protótipo.
+  // Cada seta aparece em um lugar só por vez: a escondida (display none) não recebe foco.
   return (
     <section aria-label="Semana">
-      <div className="mb-3 flex items-center justify-between">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-titulo-cartao">{intervaloDeDatas(dias[0], dias[6])}</h2>
-        <Botao
-          variante="secundario"
-          compacto
-          onClick={() => aoEscolher(diaInicial(viagem, hoje))}
-          disabled={!hojeNasFerias}
-        >
-          Hoje
-        </Botao>
+        <div className="flex items-center gap-2">
+          <span className="contents sm:hidden">{semanaAnterior}</span>
+          <Botao
+            variante="secundario"
+            compacto
+            onClick={() => aoEscolher(diaInicial(viagem, hoje))}
+            disabled={!hojeNasFerias}
+          >
+            Hoje
+          </Botao>
+          <span className="contents sm:hidden">{proximaSemana}</span>
+        </div>
       </div>
 
       <div className="flex items-center gap-2.5">
-        <BotaoIcone
-          icone="voltar"
-          rotulo="Semana anterior"
-          onClick={() => aoEscolher(outraSemana(diaEscolhido, -1, viagem))}
-          disabled={!temSemanaAntes(diaEscolhido, viagem)}
-        />
-        <ul className="grid flex-1 grid-cols-7 gap-2">
+        <span className="hidden sm:contents">{semanaAnterior}</span>
+        <ul className="grid flex-1 grid-cols-7 gap-1 sm:gap-2">
           {dias.map((dia) => (
             <li key={dia}>
               <BotaoDoDia
@@ -60,12 +79,7 @@ export function TiraDaSemana({
             </li>
           ))}
         </ul>
-        <BotaoIcone
-          icone="avancar"
-          rotulo="Próxima semana"
-          onClick={() => aoEscolher(outraSemana(diaEscolhido, 1, viagem))}
-          disabled={!temSemanaDepois(diaEscolhido, viagem)}
-        />
+        <span className="hidden sm:contents">{proximaSemana}</span>
       </div>
     </section>
   );
@@ -103,7 +117,7 @@ function BotaoDoDia({
       aria-pressed={escolhido}
       aria-current={ehHoje ? "date" : undefined}
       aria-label={rotuloDoDia(dia, situacao)}
-      className={`flex h-[92px] w-full flex-col items-center justify-center gap-1 rounded-[18px] border-[1.5px] leading-tight transition disabled:opacity-60 ${estilo.cartao}`}
+      className={`flex h-[72px] w-full flex-col items-center justify-center gap-0.5 rounded-[14px] border-[1.5px] leading-tight transition disabled:opacity-60 sm:h-[92px] sm:gap-1 sm:rounded-[18px] ${estilo.cartao}`}
     >
       <span className={`text-menor font-semibold ${estilo.nome}`}>{ehHoje ? "hoje" : nomeCurtoDoDia(dia)}</span>
       <span className="font-titulo text-titulo-secao font-bold">{numeroDoDia(dia)}</span>

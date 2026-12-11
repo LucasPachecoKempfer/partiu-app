@@ -27,7 +27,9 @@ export function ColunaLateral({
 }) {
   const { viagem, atividades } = plano;
   return (
-    <aside aria-label="Resumo das férias" className="flex flex-col gap-4">
+    // Ao lado do dia, em pilha. Embaixo dele (tablet), a foto na largura toda e os dois cartões
+    // lado a lado, para a coluna não ficar comprida.
+    <aside aria-label="Resumo das férias" className="grid content-start gap-4 md:grid-cols-2 lg:grid-cols-1">
       <CartaoDestino nome={viagem.nome_destino} contagem={contagemDasFerias(viagem, hoje)} />
       <CartaoFicouParaTras plano={plano} agora={agora} aoRemarcar={aoRemarcar} />
       <CartaoSeDerTempo atividades={listaSeDerTempo(atividades)} />
@@ -37,13 +39,16 @@ export function ColunaLateral({
 
 function CartaoDestino({ nome, contagem }: { nome: string; contagem: string }) {
   return (
-    <section className="relative h-[240px] overflow-hidden rounded-[24px] text-branco">
-      {/* Em tela grande a página cresce até 1,25x (globals.css), e o cartão junto. */}
+    // A partir de 1280 px a coluna cresce com a página, e a foto mantém o formato do
+    // protótipo (380 x 240) em vez de ficar baixinha.
+    <section className="relative h-[240px] overflow-hidden rounded-[24px] text-branco md:col-span-2 lg:col-span-1 xl:h-auto xl:aspect-[380/240]">
+      {/* Largura do cartão na tela: a coluna lateral no desktop (até uns 560 px com a página
+          mais larga e o zoom de tela grande, globals.css) e a página toda no tablet e no celular. */}
       <Image
         src={fotoProvisoria}
         alt=""
         fill
-        sizes="(min-width: 1680px) 475px, 380px"
+        sizes="(min-width: 1280px) 560px, (min-width: 1024px) 320px, 100vw"
         placeholder="blur"
         className="object-cover"
       />
@@ -70,7 +75,7 @@ function CartaoFicouParaTras({
   // Vazio, o cartão fica no lugar com um texto calmo; o coral é só para quando há algo pendente.
   if (atrasadas.length === 0) {
     return (
-      <section className="grid gap-2.5 rounded-[22px] border border-borda bg-cartao px-[22px] py-5">
+      <section className="grid content-start gap-2.5 rounded-[22px] border border-borda bg-cartao px-[22px] py-5">
         <h2 className={ESTILO_TITULO_DO_CARTAO}>Ficou para trás</h2>
         <p className="text-menor text-texto-suave">
           Nada pendente. O que passar do dia sem ser marcado como feito aparece aqui.
@@ -84,7 +89,7 @@ function CartaoFicouParaTras({
   const hoje = diaCorrente(agora, plano.viagem.fuso);
 
   return (
-    <section className="grid gap-3 rounded-[22px] bg-coral-claro px-[22px] py-5">
+    <section className="grid content-start gap-3 rounded-[22px] bg-coral-claro px-[22px] py-5">
       <h2 className={`${ESTILO_TITULO_DO_CARTAO} text-coral-texto`}>Ficou para trás</h2>
       <ul className="grid gap-4">
         {atrasadas.map((atividade) => {
@@ -116,7 +121,7 @@ function textoDoBotao(atividade: Atividade, destino: Remarcacao | null): string 
 
 function CartaoSeDerTempo({ atividades }: { atividades: Atividade[] }) {
   return (
-    <section className="grid gap-2.5 rounded-[22px] border border-borda bg-cartao px-[22px] py-5">
+    <section className="grid content-start gap-2.5 rounded-[22px] border border-borda bg-cartao px-[22px] py-5">
       <h2 className={ESTILO_TITULO_DO_CARTAO}>Se der tempo</h2>
       <p className="text-menor text-texto-suave">
         {atividades.length > 0

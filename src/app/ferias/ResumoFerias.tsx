@@ -31,20 +31,21 @@ export function ResumoFerias({
   ];
 
   return (
-    <aside className="sticky top-6 overflow-hidden rounded-[28px] border border-borda bg-cartao">
-      <div className="px-7 pb-6 pt-6">
+    <aside className="overflow-hidden rounded-[28px] border border-borda bg-cartao lg:sticky lg:top-6">
+      <div className="px-5 pb-6 pt-6 sm:px-7">
         <h2 className="text-titulo-secao">{rascunho.nome_destino.trim() || "Suas férias"}</h2>
-        <dl className="mt-5 grid grid-cols-[max-content_1fr] gap-x-8 gap-y-3">
+        {/* No celular cada rótulo fica em cima do valor; a partir de 640 px, lado a lado. */}
+        <dl className="mt-5 grid gap-y-3 sm:grid-cols-[max-content_1fr] sm:gap-x-8">
           {linhas.map((linha) => (
-            <div key={linha.rotulo} className="contents">
-              <dt className="text-texto-suave">{linha.rotulo}</dt>
+            <div key={linha.rotulo} className="sm:contents">
+              <dt className="text-menor text-texto-suave sm:text-corpo">{linha.rotulo}</dt>
               <dd>{linha.valor}</dd>
             </div>
           ))}
         </dl>
       </div>
 
-      <div className="flex items-center justify-between gap-4 border-t border-borda px-7 py-5">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-t border-borda px-5 py-5 sm:px-7">
         <p className="text-menor text-texto-suave">Sem conta, o plano fica salvo neste navegador.</p>
         <Botao type="submit" disabled={salvando}>
           {salvando ? "Salvando…" : "Salvar férias"}
@@ -52,7 +53,7 @@ export function ResumoFerias({
       </div>
 
       {falhouAoSalvar && (
-        <p role="alert" className="px-7 pb-5 text-menor font-semibold text-coral-texto">
+        <p role="alert" className="px-5 pb-5 text-menor sm:px-7 font-semibold text-coral-texto">
           Não deu para salvar. Tente de novo.
         </p>
       )}
