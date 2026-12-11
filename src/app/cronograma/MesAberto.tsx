@@ -233,7 +233,7 @@ function DiaDoCalendario({ dia, aoEscolher }: { dia: DiaNoMes; aoEscolher: () =>
 
 /** A célula inteira: a faixa das férias e o contorno da semana aberta. */
 function classesDaCelula(dia: DiaNoMes): string {
-  const classes = ["grid h-11 w-full place-items-center font-semibold"];
+  const classes = ["relative grid h-11 w-full place-items-center font-semibold"];
   if (dia.situacao === "passou") classes.push("bg-passou text-passou-texto");
   else if (dia.situacao !== "fora_das_ferias") classes.push("bg-mar-claro");
   classes.push(arredondamento(dia), contornoDaSemana(dia));
@@ -241,25 +241,33 @@ function classesDaCelula(dia: DiaNoMes): string {
 }
 
 // Cada lado recebe um arredondamento só: duas classes de raio no mesmo lado empatam.
-// O contorno da semana (14 px) vale mais que a ponta da faixa (22 px), como no protótipo.
+// Na ponta da semana aberta, o contorno (14 px) vale mais que a ponta da faixa (22 px), como no
+// protótipo. No meio da semana, a faixa pode começar ou acabar arredondada: o contorno fica numa
+// camada à parte (before), que não segue esse arredondamento, e a linha não se quebra.
 function arredondamento(dia: DiaNoMes): string {
   const esquerda = dia.comecoDaSemanaAberta ? "rounded-l-[14px]" : dia.comecoDaFaixa ? "rounded-l-[22px]" : "";
   const direita = dia.fimDaSemanaAberta ? "rounded-r-[14px]" : dia.fimDaFaixa ? "rounded-r-[22px]" : "";
   return `${esquerda} ${direita}`;
 }
 
-// O contorno é uma sombra por dentro (2,5 px): em cima e embaixo, e nas pontas da semana.
+// O contorno é uma sombra por dentro (2,5 px) numa camada por cima da célula: em cima e embaixo,
+// e nas pontas da semana, com o canto de 14 px.
+const CAMADA_DO_CONTORNO = "before:pointer-events-none before:absolute before:inset-0 before:content-['']";
 const CONTORNO_DA_SEMANA = {
-  meio: "shadow-[inset_0_2.5px_0_var(--cor-texto),inset_0_-2.5px_0_var(--cor-texto)]",
+  meio: "before:shadow-[inset_0_2.5px_0_var(--cor-texto),inset_0_-2.5px_0_var(--cor-texto)]",
   comeco:
-    "shadow-[inset_0_2.5px_0_var(--cor-texto),inset_0_-2.5px_0_var(--cor-texto),inset_2.5px_0_0_var(--cor-texto)]",
-  fim: "shadow-[inset_0_2.5px_0_var(--cor-texto),inset_0_-2.5px_0_var(--cor-texto),inset_-2.5px_0_0_var(--cor-texto)]",
+    "before:rounded-l-[14px] before:shadow-[inset_0_2.5px_0_var(--cor-texto),inset_0_-2.5px_0_var(--cor-texto),inset_2.5px_0_0_var(--cor-texto)]",
+  fim: "before:rounded-r-[14px] before:shadow-[inset_0_2.5px_0_var(--cor-texto),inset_0_-2.5px_0_var(--cor-texto),inset_-2.5px_0_0_var(--cor-texto)]",
   // Mês que começa num domingo: a primeira semana tem um dia só.
-  sozinho: "shadow-[inset_0_0_0_2.5px_var(--cor-texto)]",
+  sozinho: "before:rounded-[14px] before:shadow-[inset_0_0_0_2.5px_var(--cor-texto)]",
 };
 
 function contornoDaSemana(dia: DiaNoMes): string {
   if (!dia.naSemanaAberta) return "";
+  return `${CAMADA_DO_CONTORNO} ${ladosDoContorno(dia)}`;
+}
+
+function ladosDoContorno(dia: DiaNoMes): string {
   if (dia.comecoDaSemanaAberta && dia.fimDaSemanaAberta) return CONTORNO_DA_SEMANA.sozinho;
   if (dia.comecoDaSemanaAberta) return CONTORNO_DA_SEMANA.comeco;
   if (dia.fimDaSemanaAberta) return CONTORNO_DA_SEMANA.fim;
