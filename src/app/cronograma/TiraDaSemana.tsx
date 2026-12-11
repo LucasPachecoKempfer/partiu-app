@@ -1,4 +1,5 @@
 import { Botao, BotaoIcone } from "@/componentes/Botao";
+import { Icone } from "@/componentes/Icone";
 import { dataPorExtenso, intervaloDeDatas, nomeCurtoDoDia, nomeDoDia, numeroDoDia } from "@/dominio/datas";
 import {
   diaInicial,
@@ -9,20 +10,25 @@ import {
   temSemanaDepois,
   type SituacaoDoDia,
 } from "@/dominio/semana";
+import { ID_MES_ABERTO } from "./MesAberto";
 
 type DatasDaViagem = { data_inicio: string; data_fim: string };
 
-/** "21 a 27 de dezembro", o botão Hoje e a tira de segunda a domingo com as setas. */
+/** "21 a 27 de dezembro", os botões Hoje e Ver mês e a tira de segunda a domingo com as setas. */
 export function TiraDaSemana({
   viagem,
   hoje,
   diaEscolhido,
   aoEscolher,
+  mesAberto,
+  aoAlternarMes,
 }: {
   viagem: DatasDaViagem;
   hoje: string;
   diaEscolhido: string;
   aoEscolher: (dia: string) => void;
+  mesAberto: boolean;
+  aoAlternarMes: () => void;
 }) {
   const dias = diasDaSemana(diaEscolhido);
   const hojeNasFerias = situacaoDoDia(hoje, hoje, viagem) === "hoje";
@@ -62,6 +68,16 @@ export function TiraDaSemana({
             Hoje
           </Botao>
           <span className="contents sm:hidden">{proximaSemana}</span>
+          <Botao
+            variante={mesAberto ? "selecionado" : "secundario"}
+            compacto
+            onClick={aoAlternarMes}
+            aria-expanded={mesAberto}
+            aria-controls={ID_MES_ABERTO}
+          >
+            {mesAberto ? "Fechar mês" : "Ver mês"}
+            <Icone nome={mesAberto ? "cima" : "baixo"} tamanho={18} />
+          </Botao>
         </div>
       </div>
 

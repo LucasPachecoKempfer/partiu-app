@@ -25,6 +25,7 @@
   --cor-chip: #efe7db;
   --cor-passou: #d9e3df;
   --cor-passou-texto: #56645f;
+  --cor-fora-do-mes: #b8b0a4; /* dias dos meses vizinhos no mês aberto (prancha 06) */
   --cor-foco: #2d6cdf;
 
   /* Categorias de atividade (bolinha) */
