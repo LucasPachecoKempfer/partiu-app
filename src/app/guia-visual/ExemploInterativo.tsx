@@ -20,7 +20,7 @@ export function ExemploInterativo() {
       </Botao>
 
       <Gaveta aberta={gavetaAberta} aoFechar={() => setGavetaAberta(false)} titulo="Nova atividade">
-        <p className="text-texto-suave">O formulário de atividade chega na etapa 1.</p>
+        <p className="text-texto-suave">O formulário de verdade abre no Cronograma, no botão Nova atividade.</p>
       </Gaveta>
 
       {aviso && <AvisoDesfazer mensagem="Atividade adicionada." aoDesfazer={esconderAviso} aoSumir={esconderAviso} />}
