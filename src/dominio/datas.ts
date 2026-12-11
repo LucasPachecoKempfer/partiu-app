@@ -95,6 +95,16 @@ export function dataPorExtenso(data: string): string {
   return formatar(data, { day: "numeric", month: "long" });
 }
 
+/** "dezembro", o nome do mês desta data. */
+export function nomeDoMes(data: string): string {
+  return formatar(data, { month: "long" });
+}
+
+/** "dezembro de 2026", o título de um mês no calendário. */
+export function mesPorExtenso(data: string): string {
+  return formatar(data, { month: "long", year: "numeric" });
+}
+
 /**
  * "21 a 27 de dezembro" no mesmo mês, "29 de dezembro a 4 de janeiro" entre meses.
  * Sem o ano, como no protótipo: as férias nunca passam de um ano (dominio/periodo).

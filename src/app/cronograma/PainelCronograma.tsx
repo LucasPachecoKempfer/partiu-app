@@ -9,6 +9,7 @@ import { SemFerias } from "@/componentes/SemFerias";
 import { semanaEstaVazia, type Remarcacao } from "@/dominio/cronograma";
 import { dataNoFuso, intervaloDeDatas } from "@/dominio/datas";
 import { diasQueAindaDaoParaMarcar, fraseDoLugar, proximaOrdem } from "@/dominio/lugar-da-atividade";
+import { limitarMes, mesQueMostraODia, primeiroDoMes } from "@/dominio/mes";
 import { diaInicial, diasDaSemana } from "@/dominio/semana";
 import type { AtividadeEntrada } from "@/esquemas/atividade";
 import { useAgora } from "@/ganchos/useAgora";
@@ -19,6 +20,7 @@ import { ColunaLateral } from "./ColunaLateral";
 import { montarAtividade, ondeVaiEntrar, rascunhoInicial, type RascunhoAtividade } from "./dados-atividade";
 import { DiaEscolhido } from "./DiaEscolhido";
 import { GavetaNovaAtividade } from "./GavetaNovaAtividade";
+import { MesAberto } from "./MesAberto";
 import { SemanaVazia } from "./SemanaVazia";
 import { TiraDaSemana } from "./TiraDaSemana";
 
@@ -65,6 +67,8 @@ function Cronograma({
   const { viagem, atividades, bloqueados } = plano;
   const hoje = dataNoFuso(agora, viagem.fuso);
   const [diaEscolhido, setDiaEscolhido] = useState(() => diaInicial(viagem, hoje));
+  // O mês aberto (prancha 06), guardado pelo primeiro mês mostrado; null com o mês fechado.
+  const [mesAberto, setMesAberto] = useState<string | null>(null);
   // O rascunho da gaveta Nova atividade; null com a gaveta fechada.
   const [rascunho, setRascunho] = useState<RascunhoAtividade | null>(null);
   // Cada abertura monta a gaveta do zero, sem os erros da vez anterior.
@@ -81,6 +85,22 @@ function Cronograma({
   const diaMostrado = previa && lugar ? lugar.data : diaEscolhido;
   const vazia = !previa && semanaEstaVazia(diasDaSemana(diaMostrado), atividades, bloqueados);
   const diasParaEscolher = diasQueAindaDaoParaMarcar(viagem, agora);
+
+  // Hoje e as setas da semana levam o calendário junto, se o dia sair dos meses mostrados.
+  function escolherNaTira(dia: string) {
+    setDiaEscolhido(dia);
+    if (mesAberto) setMesAberto(mesQueMostraODia(mesAberto, dia, viagem));
+  }
+
+  // Escolher no calendário abre a semana do dia e fecha o mês: o dia aparece logo embaixo.
+  function escolherNoMes(dia: string) {
+    setDiaEscolhido(dia);
+    setMesAberto(null);
+  }
+
+  function alternarMes() {
+    setMesAberto(mesAberto ? null : limitarMes(primeiroDoMes(diaMostrado), viagem));
+  }
 
   function abrirGaveta() {
     // O aviso da anterior ficaria atrás da gaveta, com o Desfazer fora de alcance.
@@ -133,7 +153,25 @@ function Cronograma({
           </Botao>
         </header>
 
-        <TiraDaSemana viagem={viagem} hoje={hoje} diaEscolhido={diaMostrado} aoEscolher={setDiaEscolhido} />
+        <TiraDaSemana
+          viagem={viagem}
+          hoje={hoje}
+          diaEscolhido={diaMostrado}
+          aoEscolher={escolherNaTira}
+          mesAberto={mesAberto !== null}
+          aoAlternarMes={alternarMes}
+        />
+
+        {mesAberto && (
+          <MesAberto
+            mes={mesAberto}
+            aoMudarMes={setMesAberto}
+            viagem={viagem}
+            hoje={hoje}
+            diaAberto={diaMostrado}
+            aoEscolher={escolherNoMes}
+          />
+        )}
 
         {erroAoSalvar && (
           <p role="alert" className="mt-6 rounded-cartao bg-coral-claro px-4 py-3 font-semibold text-coral-texto">
