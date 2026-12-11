@@ -64,7 +64,8 @@ export function useCronograma(agora: Date) {
     };
   }, [idsPendentes]);
 
-  const salvar = useCallback(async (mudanca: AtividadeEntrada) => {
+  /** Grava a mudança e devolve a atividade salva; se falhar, mostra o erro e devolve null. */
+  const salvar = useCallback(async (mudanca: AtividadeEntrada): Promise<Atividade | null> => {
     try {
       const salva = await repositorio().salvarAtividade(mudanca);
       setErroAoSalvar(null);
@@ -73,9 +74,11 @@ export function useCronograma(agora: Date) {
           ? { ...anterior, atividades: trocarAtividade(anterior.atividades, salva) }
           : anterior,
       );
+      return salva;
     } catch (erro) {
       console.error("Não deu para salvar a atividade", erro);
       setErroAoSalvar(ERRO_AO_SALVAR);
+      return null;
     }
   }, []);
 
@@ -95,7 +98,10 @@ export function useCronograma(agora: Date) {
     [salvar, fuso],
   );
 
-  /** Remarca para onde o cartão Ficou para trás achou lugar; sem lugar (null), vai para Se der tempo. */
+  /**
+   * Leva a atividade para um dia e turno: o lugar que o cartão Ficou para trás achou, ou o turno
+   * livre sugerido para um item do Se der tempo. Sem lugar (null), vai para Se der tempo.
+   */
   const remarcar = useCallback(
     (atividade: Atividade, destino: Remarcacao | null) =>
       salvar({

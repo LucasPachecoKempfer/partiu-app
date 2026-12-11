@@ -2,11 +2,21 @@ import type { ReactNode } from "react";
 import { Etiqueta } from "@/componentes/Etiqueta";
 import { Icone, type NomeIcone } from "@/componentes/Icone";
 import { atividadesDoDia, progressoDoDia } from "@/dominio/cronograma";
+import type { AvisoTurnoLivre } from "@/dominio/se-der-tempo";
 import { tituloDoDia } from "@/dominio/semana";
 import { ROTULO_TURNO, TURNOS, type Turno } from "@/dominio/tipos";
 import { FAIXA_TURNO, turnoDeAgora } from "@/dominio/turnos";
 import type { Atividade, TurnoBloqueado } from "@/repositorio/tipos";
-import { CartaoAtividade, CartaoPrevia, type Previa } from "./CartaoAtividade";
+import { CartaoAtividade, CartaoPrevia, CartaoSugestao, type Previa } from "./CartaoAtividade";
+
+type LugarDaSugestao = { data: string; turno: Turno };
+
+/** Os turnos livres de hoje e amanhã com itens do Se der tempo, e o que fazer com eles. */
+export type SugestoesDeTurnoLivre = {
+  avisos: AvisoTurnoLivre<Atividade>[];
+  aoAdicionar: (atividade: Atividade, lugar: LugarDaSugestao) => void;
+  aoDispensar: (atividade: Atividade, lugar: LugarDaSugestao) => void;
+};
 
 /** "Hoje, quarta-feira", o progresso do dia e as atividades de Manhã, Tarde e Noite. */
 export function DiaEscolhido({
@@ -17,6 +27,7 @@ export function DiaEscolhido({
   atividades,
   bloqueados,
   previa,
+  sugestoes,
   aoMarcarFeita,
 }: {
   data: string;
@@ -27,6 +38,7 @@ export function DiaEscolhido({
   bloqueados: TurnoBloqueado[];
   /** A atividade da gaveta aberta, se ela vai entrar neste dia. */
   previa: Previa | null;
+  sugestoes: SugestoesDeTurnoLivre;
   aoMarcarFeita: (atividade: Atividade, feita: boolean) => void;
 }) {
   const dia = atividadesDoDia(atividades, data);
@@ -69,6 +81,7 @@ export function DiaEscolhido({
             bloqueio={bloqueados.find((bloqueio) => bloqueio.data === data && bloqueio.turno === turno)}
             emAndamento={turno === turnoEmAndamento}
             mostrarLivre={!ocupadoODiaTodo}
+            sugestao={sugestaoDoTurno(sugestoes, { data, turno })}
             aoMarcarFeita={aoMarcarFeita}
           />
         ))}
@@ -94,6 +107,7 @@ function TurnoDoDia({
   bloqueio,
   emAndamento,
   mostrarLivre,
+  sugestao,
   aoMarcarFeita,
 }: {
   turno: Turno;
@@ -103,6 +117,8 @@ function TurnoDoDia({
   emAndamento: boolean;
   /** Num dia com atividade de dia todo, turno vazio não está livre. */
   mostrarLivre: boolean;
+  /** Um item do Se der tempo para este turno, que está livre. */
+  sugestao: SugestaoDoTurno | null;
   aoMarcarFeita: (atividade: Atividade, feita: boolean) => void;
 }) {
   const vazio = atividades.length === 0 && !bloqueio && !previa;
@@ -131,9 +147,30 @@ function TurnoDoDia({
           <CartaoPrevia previa={previa} />
         </li>
       )}
-      {vazio && <li className="px-1 text-menor text-texto-suave">Nada marcado.</li>}
+      {vazio &&
+        (sugestao ? (
+          <li>
+            <CartaoSugestao {...sugestao} />
+          </li>
+        ) : (
+          <li className="px-1 text-menor text-texto-suave">Nada marcado.</li>
+        ))}
     </GrupoDoDia>
   );
+}
+
+type SugestaoDoTurno = { atividade: Atividade; aoAdicionar: () => void; aoDispensar: () => void };
+
+/** O primeiro item que quer este turno; com "Agora não", o próximo da fila aparece. */
+function sugestaoDoTurno(sugestoes: SugestoesDeTurnoLivre, lugar: LugarDaSugestao): SugestaoDoTurno | null {
+  const aviso = sugestoes.avisos.find((cada) => cada.data === lugar.data && cada.turno === lugar.turno);
+  const atividade = aviso?.atividades[0];
+  if (!atividade) return null;
+  return {
+    atividade,
+    aoAdicionar: () => sugestoes.aoAdicionar(atividade, lugar),
+    aoDispensar: () => sugestoes.aoDispensar(atividade, lugar),
+  };
 }
 
 /** Rótulo do grupo ("Tarde 13h às 18h", com o selo Agora) e a lista embaixo. */

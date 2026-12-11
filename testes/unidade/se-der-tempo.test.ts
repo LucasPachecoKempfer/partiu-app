@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AtividadeNoPlano, ViagemNoPlano } from "@/dominio/plano";
-import { avisosDeTurnoLivre, listaSeDerTempo } from "@/dominio/se-der-tempo";
+import { avisosDeTurnoLivre, chaveDaSugestao, listaSeDerTempo, semAsDispensadas } from "@/dominio/se-der-tempo";
 
 const viagem: ViagemNoPlano = {
   data_inicio: "2026-12-19",
@@ -69,6 +69,27 @@ describe("aviso de turno livre", () => {
       agora: DIA_22_AS_10H,
     });
     expect(avisos).toEqual([]);
+  });
+
+  it("Agora não dispensa o item só naquele dia e turno", () => {
+    const praia = atividade({ data: null, turno_preferido: "tarde" });
+    const museu = atividade({ data: null, turno_preferido: "tarde" });
+    const avisos = avisosDeTurnoLivre({ viagem, atividades: [praia, museu], bloqueados: [], agora: DIA_22_AS_10H });
+
+    const semPraiaHoje = semAsDispensadas(
+      avisos,
+      new Set([chaveDaSugestao(praia, { data: "2026-12-22", turno: "tarde" })]),
+    );
+    expect(semPraiaHoje).toEqual([
+      { data: "2026-12-22", turno: "tarde", atividades: [museu] },
+      { data: "2026-12-23", turno: "tarde", atividades: [praia, museu] },
+    ]);
+
+    const nenhumaHoje = new Set([
+      chaveDaSugestao(praia, { data: "2026-12-22", turno: "tarde" }),
+      chaveDaSugestao(museu, { data: "2026-12-22", turno: "tarde" }),
+    ]);
+    expect(semAsDispensadas(avisos, nenhumaHoje).map((aviso) => aviso.data)).toEqual(["2026-12-23"]);
   });
 
   it("sem turno preferido, não avisa", () => {
