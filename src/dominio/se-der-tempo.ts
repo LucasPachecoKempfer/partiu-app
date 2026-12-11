@@ -59,6 +59,24 @@ export function avisosDeTurnoLivre<T extends AtividadeNoPlano>(contexto: {
   return avisos;
 }
 
+/** Cada sugestão é um item num dia e turno: "Agora não" dispensa só aquela combinação. */
+export function chaveDaSugestao(atividade: { id: string }, lugar: { data: string; turno: Turno }): string {
+  return `${atividade.id} ${lugar.data} ${lugar.turno}`;
+}
+
+/** Tira os itens dispensados com "Agora não"; o turno que fica sem nenhum sai da lista. */
+export function semAsDispensadas<T extends AtividadeNoPlano>(
+  avisos: readonly AvisoTurnoLivre<T>[],
+  dispensadas: ReadonlySet<string>,
+): AvisoTurnoLivre<T>[] {
+  return avisos
+    .map((aviso) => ({
+      ...aviso,
+      atividades: aviso.atividades.filter((atividade) => !dispensadas.has(chaveDaSugestao(atividade, aviso))),
+    }))
+    .filter((aviso) => aviso.atividades.length > 0);
+}
+
 /** Livre = ainda não começou, sem atividade, sem bloqueio e sem estourar o ritmo do dia. */
 function turnoEstaLivre(
   dia: OcupacaoDia | undefined,

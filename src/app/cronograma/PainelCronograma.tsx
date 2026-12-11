@@ -10,6 +10,7 @@ import { semanaEstaVazia, type Remarcacao } from "@/dominio/cronograma";
 import { dataNoFuso, intervaloDeDatas } from "@/dominio/datas";
 import { diasQueAindaDaoParaMarcar, fraseDoLugar, proximaOrdem } from "@/dominio/lugar-da-atividade";
 import { limitarMes, mesQueMostraODia, primeiroDoMes } from "@/dominio/mes";
+import { avisosDeTurnoLivre, chaveDaSugestao, semAsDispensadas } from "@/dominio/se-der-tempo";
 import { diaInicial, diasDaSemana } from "@/dominio/semana";
 import type { AtividadeEntrada } from "@/esquemas/atividade";
 import { useAgora } from "@/ganchos/useAgora";
@@ -18,7 +19,7 @@ import type { Atividade } from "@/repositorio/tipos";
 import type { Previa } from "./CartaoAtividade";
 import { ColunaLateral } from "./ColunaLateral";
 import { montarAtividade, ondeVaiEntrar, rascunhoInicial, type RascunhoAtividade } from "./dados-atividade";
-import { DiaEscolhido } from "./DiaEscolhido";
+import { DiaEscolhido, type SugestoesDeTurnoLivre } from "./DiaEscolhido";
 import { GavetaNovaAtividade } from "./GavetaNovaAtividade";
 import { MesAberto } from "./MesAberto";
 import { SemanaVazia } from "./SemanaVazia";
@@ -45,7 +46,11 @@ export function PainelCronograma() {
   );
 }
 
-type AvisoDeAdicionada = { id: string; mensagem: string };
+/**
+ * O aviso com Desfazer depois de pôr algo no cronograma. Desfazer uma atividade nova apaga;
+ * desfazer uma sugestão aceita devolve o item ao Se der tempo.
+ */
+type AvisoComDesfazer = { id: string; mensagem: string; desfazer: "apagar" | "voltar_para_se_der_tempo" };
 
 function Cronograma({
   plano,
@@ -60,7 +65,7 @@ function Cronograma({
   agora: Date;
   erroAoSalvar: string | null;
   aoMarcarFeita: (atividade: Atividade, feita: boolean) => void;
-  aoRemarcar: (atividade: Atividade, destino: Remarcacao | null) => void;
+  aoRemarcar: (atividade: Atividade, destino: Remarcacao | null) => Promise<Atividade | null>;
   aoAdicionar: (nova: AtividadeEntrada) => Promise<Atividade>;
   aoDesfazerAdicionar: (id: string) => void;
 }) {
@@ -75,7 +80,9 @@ function Cronograma({
   const [aberturasDaGaveta, setAberturasDaGaveta] = useState(0);
   // A mesma contagem, lida depois de gravar: se a gaveta foi reaberta no meio, não é a mesma.
   const aberturaAtual = useRef(0);
-  const [aviso, setAviso] = useState<AvisoDeAdicionada | null>(null);
+  const [aviso, setAviso] = useState<AvisoComDesfazer | null>(null);
+  // As sugestões de turno livre dispensadas com "Agora não", até recarregar a página.
+  const [dispensadas, setDispensadas] = useState<ReadonlySet<string>>(() => new Set());
   const esconderAviso = useCallback(() => setAviso(null), []);
 
   // Com a gaveta aberta, o cronograma vai para o dia onde a atividade vai entrar e mostra a prévia.
@@ -83,7 +90,13 @@ function Cronograma({
   const previa: Previa | null =
     rascunho && lugar ? { titulo: rascunho.titulo, categoria: rascunho.categoria, turno: lugar.turno } : null;
   const diaMostrado = previa && lugar ? lugar.data : diaEscolhido;
-  const vazia = !previa && semanaEstaVazia(diasDaSemana(diaMostrado), atividades, bloqueados);
+  const avisosLivres = semAsDispensadas(avisosDeTurnoLivre({ viagem, atividades, bloqueados, agora }), dispensadas);
+  const semana = diasDaSemana(diaMostrado);
+  // Semana sem nada marcado, mas com uma sugestão de turno livre, mostra os dias para a sugestão aparecer.
+  const vazia =
+    !previa &&
+    semanaEstaVazia(semana, atividades, bloqueados) &&
+    !avisosLivres.some((avisoLivre) => semana.includes(avisoLivre.data));
   const diasParaEscolher = diasQueAindaDaoParaMarcar(viagem, agora);
 
   // Hoje e as setas da semana levam o calendário junto, se o dia sair dos meses mostrados.
@@ -124,12 +137,34 @@ function Cronograma({
     if (aberturaAtual.current !== abertura) return;
     setRascunho(null);
     if (lugar) setDiaEscolhido(lugar.data);
-    setAviso({ id: salva.id, mensagem: `${salva.titulo} entrou ${fraseDoLugar(lugar)}.` });
+    setAviso({ id: salva.id, mensagem: `${salva.titulo} entrou ${fraseDoLugar(lugar)}.`, desfazer: "apagar" });
   }
 
-  function desfazer(id: string) {
+  const sugestoes: SugestoesDeTurnoLivre = {
+    avisos: avisosLivres,
+    async aoAdicionar(atividade, lugarLivre) {
+      setAviso(null);
+      const salva = await aoRemarcar(atividade, lugarLivre);
+      if (!salva) return; // o erro já aparece no cronograma
+      setAviso({
+        id: salva.id,
+        mensagem: `${salva.titulo} entrou ${fraseDoLugar(lugarLivre)}.`,
+        desfazer: "voltar_para_se_der_tempo",
+      });
+    },
+    aoDispensar(atividade, lugarLivre) {
+      setDispensadas((anteriores) => new Set(anteriores).add(chaveDaSugestao(atividade, lugarLivre)));
+    },
+  };
+
+  function desfazer({ id, desfazer: comoDesfazer }: AvisoComDesfazer) {
     setAviso(null);
-    aoDesfazerAdicionar(id);
+    if (comoDesfazer === "apagar") {
+      aoDesfazerAdicionar(id);
+      return;
+    }
+    const atual = atividades.find((atividade) => atividade.id === id);
+    if (atual) aoRemarcar(atual, null);
   }
 
   return (
@@ -190,6 +225,7 @@ function Cronograma({
             atividades={atividades}
             bloqueados={bloqueados}
             previa={previa}
+            sugestoes={sugestoes}
             aoMarcarFeita={aoMarcarFeita}
           />
         )}
@@ -212,7 +248,7 @@ function Cronograma({
         <AvisoDesfazer
           key={aviso.id}
           mensagem={aviso.mensagem}
-          aoDesfazer={() => desfazer(aviso.id)}
+          aoDesfazer={() => desfazer(aviso)}
           aoSumir={esconderAviso}
         />
       )}
