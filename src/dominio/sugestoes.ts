@@ -5,6 +5,7 @@ import { fraseDoLugar } from "./lugar-da-atividade";
 import {
   diaEstaLivre,
   montarOcupacao,
+  respeitaRitmo,
   type AtividadeNoPlano,
   type TurnoBloqueado,
   type ViagemNoPlano,
@@ -35,7 +36,7 @@ export type Sugestao<T> = {
  * O que ficou para trás vem antes, depois o Se der tempo, com a prioridade alta na frente.
  * Cada sugestão reserva o lugar dela antes de calcular a próxima, para duas não disputarem a
  * mesma tarde. Os dispensados com "Agora não" (pelo id) ficam de fora, e quem não cabe em
- * nenhum turno das férias também.
+ * nenhum turno das férias dentro do ritmo também.
  */
 export function sugestoesDoPlano<T extends AtividadeSugerivel>(
   contexto: {
@@ -63,7 +64,7 @@ export function sugestoesDoPlano<T extends AtividadeSugerivel>(
   for (const { atividade, origem } of candidatas) {
     const noPlano = [...atividades, ...reservas];
     const lugar = encaixar(pedidoDaAtividade(atividade), { viagem, atividades: noPlano, bloqueados, agora });
-    if (!lugar) continue;
+    if (!lugar || !cabeNoRitmo(lugar, noPlano, bloqueados, viagem)) continue;
 
     sugestoes.push({ atividade, lugar, origem, livre: lugarEstaLivre(lugar, noPlano, bloqueados) });
     reservas.push({ ...atividade, data: lugar.data, turno: lugar.turno, estado: "planejada" });
@@ -102,6 +103,22 @@ function lugarEstaLivre(
 ): boolean {
   const dia = montarOcupacao(atividades, bloqueados).get(lugar.data);
   return lugar.turno ? !dia?.temAtividade[lugar.turno] : diaEstaLivre(dia);
+}
+
+/**
+ * Sem lugar dentro do ritmo, o encaixe ainda devolve um turno que estoura o teto do dia (na
+ * gaveta, a pessoa pediu e vê o aviso). Uma sugestão que ninguém pediu não passa do ritmo.
+ * O dia todo só entra em dia inteiro livre, que sempre cabe.
+ */
+function cabeNoRitmo(
+  lugar: LugarSugerido,
+  atividades: readonly AtividadeNoPlano[],
+  bloqueados: readonly TurnoBloqueado[],
+  viagem: ViagemNoPlano,
+): boolean {
+  if (!lugar.turno) return true;
+  const dia = montarOcupacao(atividades, bloqueados).get(lugar.data);
+  return respeitaRitmo(dia, lugar.turno, viagem.ritmo);
 }
 
 /** A ordem do Se der tempo, com a prioridade alta na frente (o sort mantém o resto na ordem). */

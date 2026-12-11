@@ -53,6 +53,11 @@ describe("os meses do calendário", () => {
     expect(mesQueMostraODia(JANEIRO, "2026-11-25")).toBe("2026-11-01");
     expect(mesQueMostraODia("2026-03-01", HOJE)).toBe(DEZEMBRO); // o mês tinha ido longe das férias
   });
+
+  it("no celular, com um mês só na tela, vão junto assim que o dia passa para o mês seguinte", () => {
+    expect(mesQueMostraODia(DEZEMBRO, "2027-01-02", 1)).toBe(JANEIRO);
+    expect(mesQueMostraODia(DEZEMBRO, "2026-12-28", 1)).toBe(DEZEMBRO);
+  });
 });
 
 describe("o calendário do mês", () => {

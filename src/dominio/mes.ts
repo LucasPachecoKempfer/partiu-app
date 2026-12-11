@@ -56,12 +56,14 @@ export function temMesDepois(mes: string): boolean {
 }
 
 /**
- * O calendário mostra dois meses lado a lado. Se o dia escolhido na tira (pelo Hoje ou pelas
- * setas da semana) sair deles, o calendário vai junto para o mês desse dia.
+ * O calendário mostra dois meses lado a lado (um só no celular). Se o dia escolhido na tira
+ * (pelo Hoje ou pelas setas da semana) sair dos meses na tela, o calendário vai junto para o
+ * mês desse dia.
  */
-export function mesQueMostraODia(mes: string, dia: string): string {
+export function mesQueMostraODia(mes: string, dia: string, mesesNaTela: 1 | 2 = 2): string {
   const mesDoDia = primeiroDoMes(dia);
-  if (mesDoDia === mes || mesDoDia === somarMeses(mes, 1)) return mes;
+  const segundoNaTela = mesesNaTela === 2 && mesDoDia === somarMeses(mes, 1);
+  if (mesDoDia === mes || segundoNaTela) return mes;
   return mesDoDia;
 }
 
