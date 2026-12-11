@@ -8,7 +8,12 @@ import {
   type RascunhoAtividade,
 } from "@/app/cronograma/dados-atividade";
 import { semanaEstaVazia } from "@/dominio/cronograma";
-import { avisoDoLugar, fraseDoLugar, proximaOrdem } from "@/dominio/lugar-da-atividade";
+import {
+  avisoDoLugar,
+  diasQueAindaDaoParaMarcar,
+  fraseDoLugar,
+  proximaOrdem,
+} from "@/dominio/lugar-da-atividade";
 import type { AtividadeNoPlano, TurnoBloqueado, ViagemNoPlano } from "@/dominio/plano";
 import { diasDaSemana } from "@/dominio/semana";
 
@@ -19,8 +24,10 @@ const AGORA = new Date("2026-12-23T13:00:00Z");
 
 const VIAGEM: ViagemNoPlano = { data_inicio: "2026-12-19", data_fim: "2027-01-03", ritmo: 2, fuso: FUSO };
 
+const DIAS = diasQueAindaDaoParaMarcar(VIAGEM, AGORA); // 23/12 a 03/01
+
 function rascunho(campos: Partial<RascunhoAtividade> = {}): RascunhoAtividade {
-  return { ...rascunhoInicial("2026-12-24", HOJE, AGORA, FUSO), titulo: "Almoço no Bar Urca", ...campos };
+  return { ...rascunhoInicial("2026-12-24", DIAS, HOJE, AGORA, FUSO), titulo: "Almoço no Bar Urca", ...campos };
 }
 
 function atividade(id: string, campos: Partial<AtividadeNoPlano & { ordem: number }> = {}) {
@@ -29,21 +36,58 @@ function atividade(id: string, campos: Partial<AtividadeNoPlano & { ordem: numbe
 
 const planoVazio = { viagem: VIAGEM, atividades: [] as AtividadeNoPlano[], bloqueados: [] as TurnoBloqueado[] };
 
+describe("dias que ainda dão para marcar", () => {
+  it("vai de hoje até a volta, sem os dias que já passaram", () => {
+    expect(DIAS[0]).toBe(HOJE);
+    expect(DIAS.at(-1)).toBe("2027-01-03");
+    expect(DIAS).toHaveLength(12);
+  });
+
+  it("antes das férias, começa na ida", () => {
+    const antes = new Date("2026-12-01T13:00:00Z");
+    expect(diasQueAindaDaoParaMarcar(VIAGEM, antes)[0]).toBe("2026-12-19");
+  });
+
+  it("à 1h da manhã, o dia de ontem ainda vale (regra das 4h)", () => {
+    const madrugada = new Date("2026-12-24T04:00:00Z"); // 1h do dia 24 em São Paulo
+    expect(diasQueAindaDaoParaMarcar(VIAGEM, madrugada)[0]).toBe(HOJE);
+  });
+
+  it("depois das férias, não sobra nenhum", () => {
+    const depois = new Date("2027-01-10T13:00:00Z");
+    expect(diasQueAindaDaoParaMarcar(VIAGEM, depois)).toEqual([]);
+  });
+});
+
 describe("rascunho inicial", () => {
   it("num dia que é hoje, vem com o turno de agora", () => {
-    expect(rascunhoInicial(HOJE, HOJE, AGORA, FUSO).turno).toBe("manha");
+    expect(rascunhoInicial(HOJE, DIAS, HOJE, AGORA, FUSO).turno).toBe("manha");
     const tarde = new Date("2026-12-23T17:00:00Z"); // 14h
-    expect(rascunhoInicial(HOJE, HOJE, tarde, FUSO).turno).toBe("tarde");
+    expect(rascunhoInicial(HOJE, DIAS, HOJE, tarde, FUSO).turno).toBe("tarde");
   });
 
   it("em outro dia, começa na manhã", () => {
     const noite = new Date("2026-12-23T23:00:00Z"); // 20h
-    expect(rascunhoInicial("2026-12-24", HOJE, noite, FUSO)).toMatchObject({
+    expect(rascunhoInicial("2026-12-24", DIAS, HOJE, noite, FUSO)).toMatchObject({
       data: "2026-12-24",
       turno: "manha",
       quando: "escolho",
       duracao: "turno_todo",
     });
+  });
+
+  it("vendo um dia que já passou, começa em hoje", () => {
+    expect(rascunhoInicial("2026-12-21", DIAS, HOJE, AGORA, FUSO)).toMatchObject({ data: HOJE, turno: "manha" });
+  });
+
+  it("à 1h da manhã, vindo de um dia passado, começa em hoje e não em ontem", () => {
+    const madrugada = new Date("2026-12-24T04:00:00Z"); // 1h do dia 24
+    const dias = diasQueAindaDaoParaMarcar(VIAGEM, madrugada); // ainda começa no 23
+    expect(rascunhoInicial("2026-12-21", dias, "2026-12-24", madrugada, FUSO).data).toBe("2026-12-24");
+  });
+
+  it("depois das férias, começa no O Partiu encaixa", () => {
+    expect(rascunhoInicial("2027-01-03", [], "2027-01-10", AGORA, FUSO).quando).toBe("encaixa");
   });
 });
 
@@ -71,7 +115,7 @@ describe("onde a atividade nova vai entrar", () => {
 
 describe("conferir antes de salvar", () => {
   it("pede o título", () => {
-    expect(validarRascunho(rascunho({ titulo: "   " })).titulo).toBe("Escreva o que vocês vão fazer.");
+    expect(validarRascunho(rascunho({ titulo: "   " })).titulo).toBe("Escreva o que você vai fazer.");
   });
 
   it("horário e turno precisam combinar", () => {

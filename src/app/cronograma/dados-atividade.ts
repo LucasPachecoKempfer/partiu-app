@@ -26,20 +26,28 @@ export type RascunhoAtividade = {
 
 export type ErrosAtividade = { titulo?: string; horario?: string };
 
-export const AVISO_VAI_PARA_SE_DER_TEMPO = "Não achei um turno livre. Vai para Se der tempo.";
-
 /**
- * Começa no dia que a pessoa está vendo. Num dia que é hoje, vem marcado o turno de agora;
- * em outro dia, a manhã.
+ * Começa no dia que a pessoa está vendo, se ainda der para marcar nele; senão, em hoje, ou no
+ * primeiro que der (`diasParaEscolher`, de diasQueAindaDaoParaMarcar). À 1h da manhã a lista
+ * ainda tem ontem (regra das 4h), mas quem vem de um dia passado quer começar em hoje. Num dia que é hoje, vem marcado
+ * o turno de agora; em outro dia, a manhã. Com as férias acabadas, não há dia para escolher
+ * e a gaveta começa no "O Partiu encaixa", que manda para Se der tempo.
  */
-export function rascunhoInicial(dia: string, hoje: string, agora: Date, fuso: string): RascunhoAtividade {
+export function rascunhoInicial(
+  dia: string,
+  diasParaEscolher: readonly string[],
+  hoje: string,
+  agora: Date,
+  fuso: string,
+): RascunhoAtividade {
+  const data = [dia, hoje, diasParaEscolher[0]].find((opcao) => diasParaEscolher.includes(opcao)) ?? dia;
   return {
     titulo: "",
-    quando: "escolho",
-    data: dia,
+    quando: diasParaEscolher.length > 0 ? "escolho" : "encaixa",
+    data,
     horario: "",
     duracao: "turno_todo",
-    turno: dia === hoje ? turnoDeAgora(agora, fuso) : "manha",
+    turno: data === hoje ? turnoDeAgora(agora, fuso) : "manha",
     local: "",
     categoria: null,
     prioridadeAlta: false,
@@ -64,7 +72,7 @@ export function ondeVaiEntrar(rascunho: RascunhoAtividade, contexto: ContextoEnc
  */
 export function validarRascunho(rascunho: RascunhoAtividade): ErrosAtividade {
   const erros: ErrosAtividade = {};
-  if (!rascunho.titulo.trim()) erros.titulo = "Escreva o que vocês vão fazer.";
+  if (!rascunho.titulo.trim()) erros.titulo = "Escreva o que você vai fazer.";
 
   const turnoFoiEscolhido = rascunho.quando === "escolho" && rascunho.duracao !== "dia_todo";
   if (turnoFoiEscolhido && rascunho.horario) {

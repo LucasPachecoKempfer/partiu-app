@@ -163,7 +163,7 @@ O encaixe escolhe o primeiro turno livre que respeita o ritmo da viagem, preferi
 3. Se a pessoa deu horário, só entra o turno daquele horário (ver tabela abaixo).
 4. Separa em dois grupos: dias ainda no ritmo e dias que já bateram o ritmo. Só usa o segundo grupo se o primeiro estiver vazio.
 5. Dentro do grupo, dá pontos e escolhe o maior. Em empate, ganha a data mais cedo.
-6. Se nenhum turno serve, a atividade vai para "Se der tempo" com o aviso "Não achei um turno livre. Ficou em Se der tempo."
+6. Se nenhum turno serve, a atividade vai para "Se der tempo". A gaveta avisa antes de salvar: "Não achei um turno livre. Vai para Se der tempo."
 
 ### Pontos
 

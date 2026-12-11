@@ -114,6 +114,7 @@ export function useCronograma(agora: Date) {
    */
   const adicionar = useCallback(async (nova: AtividadeEntrada) => {
     const salva = await repositorio().salvarAtividade(nova);
+    setErroAoSalvar(null);
     setEstado((anterior) =>
       anterior.situacao === "pronto" ? { ...anterior, atividades: [...anterior.atividades, salva] } : anterior,
     );

@@ -34,7 +34,8 @@ export type ContextoEncaixe = {
  */
 export type Encaixe = { data: string; turno: Turno | null } | null;
 
-export const AVISO_SEM_TURNO = "Não achei um turno livre. Ficou em Se der tempo.";
+/** Aparece na gaveta Nova atividade, antes de salvar, quando o encaixe não acha lugar. */
+export const AVISO_SEM_TURNO = "Não achei um turno livre. Vai para Se der tempo.";
 
 /** O turno que combina com cada categoria. Descanso serve em qualquer um. */
 export const TURNO_DA_CATEGORIA: Partial<Record<Categoria, Turno>> = {

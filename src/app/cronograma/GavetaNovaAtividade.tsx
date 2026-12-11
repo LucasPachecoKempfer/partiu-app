@@ -8,13 +8,13 @@ import { Gaveta } from "@/componentes/Gaveta";
 import { Icone, type NomeIcone } from "@/componentes/Icone";
 import { OpcaoPilula } from "@/componentes/Opcao";
 import { Segmentos, type OpcaoSegmento } from "@/componentes/Segmentos";
-import { dataComDiaDaSemana, diasEntre, nomeDoDia } from "@/dominio/datas";
+import { dataComDiaDaSemana, nomeDoDia } from "@/dominio/datas";
+import { AVISO_SEM_TURNO } from "@/dominio/encaixe";
 import { avisoDoLugar, fraseDoLugar, type LugarDaAtividade } from "@/dominio/lugar-da-atividade";
 import { CATEGORIAS, ROTULO_CATEGORIA, ROTULO_TURNO, TURNOS, type Duracao, type Turno } from "@/dominio/tipos";
 import { turnoDoHorario } from "@/dominio/turnos";
 import { ERRO_AO_SALVAR, type PlanoCarregado } from "@/ganchos/useCronograma";
 import {
-  AVISO_VAI_PARA_SE_DER_TEMPO,
   temErros,
   validarRascunho,
   type ErrosAtividade,
@@ -54,6 +54,7 @@ export function GavetaNovaAtividade({
   rascunho,
   lugar,
   plano,
+  diasParaEscolher,
   aoMudar,
   aoFechar,
   aoSalvar,
@@ -62,6 +63,8 @@ export function GavetaNovaAtividade({
   rascunho: RascunhoAtividade | null;
   lugar: LugarDaAtividade;
   plano: PlanoCarregado;
+  /** De hoje até a volta (diasQueAindaDaoParaMarcar). Vazio depois das férias. */
+  diasParaEscolher: string[];
   aoMudar: (rascunho: RascunhoAtividade) => void;
   aoFechar: () => void;
   /** Grava e fecha a gaveta. Se falhar, lança o erro e a gaveta continua aberta. */
@@ -97,9 +100,10 @@ export function GavetaNovaAtividade({
       aberta={rascunho !== null}
       aoFechar={aoFechar}
       titulo="Nova atividade"
+      travada={salvando}
       rodape={
         <>
-          <Botao variante="secundario" onClick={aoFechar}>
+          <Botao variante="secundario" onClick={aoFechar} disabled={salvando}>
             Cancelar
           </Botao>
           <Botao type="submit" form={ID_FORMULARIO} disabled={salvando}>
@@ -114,6 +118,7 @@ export function GavetaNovaAtividade({
             rascunho={rascunho}
             lugar={lugar}
             plano={plano}
+            diasParaEscolher={diasParaEscolher}
             erros={erros}
             aoMudar={(mudanca) => {
               aoMudar(mudanca);
@@ -136,12 +141,14 @@ function CamposDaAtividade({
   rascunho,
   lugar,
   plano,
+  diasParaEscolher,
   erros,
   aoMudar,
 }: {
   rascunho: RascunhoAtividade;
   lugar: LugarDaAtividade;
   plano: PlanoCarregado;
+  diasParaEscolher: string[];
   erros: ErrosAtividade;
   aoMudar: (rascunho: RascunhoAtividade) => void;
 }) {
@@ -178,20 +185,23 @@ function CamposDaAtividade({
         <MensagemDeErro id="erro-titulo" texto={erros.titulo} />
       </div>
 
-      <Segmentos
-        titulo="Quando?"
-        nome="quando"
-        opcoes={OPCOES_QUANDO}
-        valor={rascunho.quando}
-        aoMudar={(quando) => mudar("quando", quando)}
-      />
+      {/* Depois das férias não há dia para escolher: só sobra Se der tempo, pelo encaixe. */}
+      {diasParaEscolher.length > 0 && (
+        <Segmentos
+          titulo="Quando?"
+          nome="quando"
+          opcoes={OPCOES_QUANDO}
+          valor={rascunho.quando}
+          aoMudar={(quando) => mudar("quando", quando)}
+        />
+      )}
 
       {!escolhendoODia && <ResultadoDoEncaixe lugar={lugar} />}
 
       <div className="grid grid-cols-2 gap-3">
         {escolhendoODia && (
           <CampoDia
-            dias={diasEntre(plano.viagem.data_inicio, plano.viagem.data_fim)}
+            dias={diasParaEscolher}
             valor={rascunho.data}
             aoMudar={(data) => mudar("data", data)}
           />
@@ -247,7 +257,7 @@ function ResultadoDoEncaixe({ lugar }: { lugar: LugarDaAtividade }) {
       role="status"
       className={`-mt-3 rounded-cartao px-4 py-3 font-semibold ${lugar ? "bg-mar-claro text-mar" : "bg-chip text-texto"}`}
     >
-      {lugar ? `Vai entrar ${fraseDoLugar(lugar)}.` : AVISO_VAI_PARA_SE_DER_TEMPO}
+      {lugar ? `Vai entrar ${fraseDoLugar(lugar)}.` : AVISO_SEM_TURNO}
     </p>
   );
 }

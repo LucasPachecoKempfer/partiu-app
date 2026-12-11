@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { AvisoDesfazer } from "@/componentes/AvisoDesfazer";
 import { Botao } from "@/componentes/Botao";
 import { ErroAoAbrirPlano } from "@/componentes/ErroAoAbrirPlano";
@@ -8,7 +8,7 @@ import { Icone } from "@/componentes/Icone";
 import { SemFerias } from "@/componentes/SemFerias";
 import { semanaEstaVazia, type Remarcacao } from "@/dominio/cronograma";
 import { dataNoFuso, intervaloDeDatas } from "@/dominio/datas";
-import { fraseDoLugar, proximaOrdem } from "@/dominio/lugar-da-atividade";
+import { diasQueAindaDaoParaMarcar, fraseDoLugar, proximaOrdem } from "@/dominio/lugar-da-atividade";
 import { diaInicial, diasDaSemana } from "@/dominio/semana";
 import type { AtividadeEntrada } from "@/esquemas/atividade";
 import { useAgora } from "@/ganchos/useAgora";
@@ -69,6 +69,8 @@ function Cronograma({
   const [rascunho, setRascunho] = useState<RascunhoAtividade | null>(null);
   // Cada abertura monta a gaveta do zero, sem os erros da vez anterior.
   const [aberturasDaGaveta, setAberturasDaGaveta] = useState(0);
+  // A mesma contagem, lida depois de gravar: se a gaveta foi reaberta no meio, não é a mesma.
+  const aberturaAtual = useRef(0);
   const [aviso, setAviso] = useState<AvisoDeAdicionada | null>(null);
   const esconderAviso = useCallback(() => setAviso(null), []);
 
@@ -78,22 +80,28 @@ function Cronograma({
     rascunho && lugar ? { titulo: rascunho.titulo, categoria: rascunho.categoria, turno: lugar.turno } : null;
   const diaMostrado = previa && lugar ? lugar.data : diaEscolhido;
   const vazia = !previa && semanaEstaVazia(diasDaSemana(diaMostrado), atividades, bloqueados);
+  const diasParaEscolher = diasQueAindaDaoParaMarcar(viagem, agora);
 
   function abrirGaveta() {
     // O aviso da anterior ficaria atrás da gaveta, com o Desfazer fora de alcance.
     setAviso(null);
-    setRascunho(rascunhoInicial(diaEscolhido, hoje, agora, viagem.fuso));
-    setAberturasDaGaveta((aberturas) => aberturas + 1);
+    setRascunho(rascunhoInicial(diaEscolhido, diasParaEscolher, hoje, agora, viagem.fuso));
+    aberturaAtual.current += 1;
+    setAberturasDaGaveta(aberturaAtual.current);
   }
 
   async function salvarNovaAtividade() {
     if (!rascunho) return;
+    const abertura = aberturaAtual.current;
     const nova = montarAtividade(rascunho, lugar, {
       id: crypto.randomUUID(),
       viagemId: viagem.id,
       ordem: proximaOrdem(atividades, lugar),
     });
     const salva = await aoAdicionar(nova);
+    // A gaveta trava enquanto grava, mas se mesmo assim fecharam e abriram outra,
+    // a nova fica como está: fechar ou trocar o dia agora apagaria o que estão digitando.
+    if (aberturaAtual.current !== abertura) return;
     setRascunho(null);
     if (lugar) setDiaEscolhido(lugar.data);
     setAviso({ id: salva.id, mensagem: `${salva.titulo} entrou ${fraseDoLugar(lugar)}.` });
@@ -151,6 +159,7 @@ function Cronograma({
         rascunho={rascunho}
         lugar={lugar}
         plano={plano}
+        diasParaEscolher={diasParaEscolher}
         aoMudar={setRascunho}
         aoFechar={() => setRascunho(null)}
         aoSalvar={salvarNovaAtividade}

@@ -1,5 +1,6 @@
-import { noDiaDaSemana, numeroDoDia } from "./datas";
+import { diasEntre, noDiaDaSemana, numeroDoDia } from "./datas";
 import type { Encaixe } from "./encaixe";
+import { diaCorrente } from "./ficou-para-tras";
 import {
   diaEstaLivre,
   montarOcupacao,
@@ -45,6 +46,21 @@ export function avisoDoLugar(
     return `Com ela, o dia passa do ritmo ${ritmo.nome.toLowerCase()} (${ritmo.descricao}). ${DA_PARA_SALVAR}`;
   }
   return null;
+}
+
+/**
+ * Os dias em que dá para pôr uma atividade nova: de hoje até a volta.
+ * Dia que já acabou fica de fora, senão a atividade viraria "Ficou para trás" na hora.
+ * "Hoje" segue a regra das 4h (diaCorrente): à 1h da manhã, a noite de ontem ainda vale.
+ * Depois da viagem, a lista fica vazia.
+ */
+export function diasQueAindaDaoParaMarcar(
+  viagem: { data_inicio: string; data_fim: string; fuso: string },
+  agora: Date,
+): string[] {
+  const hoje = diaCorrente(agora, viagem.fuso);
+  const primeiro = hoje > viagem.data_inicio ? hoje : viagem.data_inicio;
+  return primeiro > viagem.data_fim ? [] : diasEntre(primeiro, viagem.data_fim);
 }
 
 /** Entra depois das que já estão no mesmo lugar (dia e turno, ou Se der tempo). */
