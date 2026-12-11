@@ -5,6 +5,7 @@ import type { Prioridade } from "@/dominio/tipos";
 
 // Sábado, 19, a segunda, 21 de dezembro, no ritmo Equilibrado. Agora é antes das férias.
 const VIAGEM = { data_inicio: "2026-12-19", data_fim: "2026-12-21", ritmo: 2 as const, fuso: "America/Sao_Paulo" };
+const VIAGEM_DIAS = ["2026-12-19", "2026-12-20", "2026-12-21"];
 const ANTES_DA_VIAGEM = new Date("2026-12-10T15:00:00Z");
 
 type Atividade = AtividadeNoPlano & { titulo: string; prioridade?: Prioridade };
@@ -64,6 +65,21 @@ describe("Sugestões para você", () => {
   it("deixa de fora o que foi dispensado com Agora não", () => {
     const lista = sugestoes([seDerTempo("Ilha Fiscal"), seDerTempo("Museu")], new Set(["Ilha Fiscal"]));
     expect(lista.map((sugestao) => sugestao.atividade.id)).toEqual(["Museu"]);
+  });
+
+  it("não sugere um turno que estoura o ritmo do dia", () => {
+    // Equilibrado (2 turnos por dia): manhã e tarde dos três dias já estão ocupadas.
+    const ocupadas: Atividade[] = VIAGEM_DIAS.flatMap((data) =>
+      (["manha", "tarde"] as const).map((turno) => ({
+        id: `${data} ${turno}`,
+        titulo: "Ocupada",
+        duracao: "turno_todo" as const,
+        estado: "planejada" as const,
+        data,
+        turno,
+      })),
+    );
+    expect(sugestoes([...ocupadas, seDerTempo("Ilha Fiscal")])).toEqual([]);
   });
 
   it("depois das férias, não sugere nada", () => {

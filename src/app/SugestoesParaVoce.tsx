@@ -56,7 +56,12 @@ export function SugestoesParaVoce({
         <h2 id="titulo-das-sugestoes" className="text-titulo-secao">
           Sugestões para você
         </h2>
-        {sugestoes.length > 0 && <span className="text-menor text-texto-suave">1 de {sugestoes.length}</span>}
+        {/* O total, e não "1 de N": todas ficam na tela (as que sobram, no Mostrar mais). */}
+        {sugestoes.length > 0 && (
+          <span className="text-menor text-texto-suave">
+            {sugestoes.length} {sugestoes.length === 1 ? "sugestão" : "sugestões"}
+          </span>
+        )}
       </div>
 
       {primeira ? <SugestaoGrande sugestao={primeira} {...acoes} /> : <SemSugestoes />}

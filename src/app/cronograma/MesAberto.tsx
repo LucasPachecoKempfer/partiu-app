@@ -72,10 +72,13 @@ export function MesAberto({
 
       <div className="grid gap-10 sm:grid-cols-2">
         <CalendarioDoMes mes={mes} semanas={semanasDoMes(mes, marcas)} aoEscolher={aoEscolher} />
-        {/* No celular cabe um mês só; as setas andam de um em um. */}
-        <div className="hidden sm:block">
-          <CalendarioDoMes mes={proximoMes} semanas={semanasDoMes(proximoMes, marcas)} aoEscolher={aoEscolher} />
-        </div>
+        {/* No celular cabe um mês só; as setas andam de um em um. Depois de dezembro de 2100,
+            o último mês aceito nas datas da viagem, não há segundo mês para mostrar. */}
+        {proximoMes <= ULTIMO_MES && (
+          <div className="hidden sm:block">
+            <CalendarioDoMes mes={proximoMes} semanas={semanasDoMes(proximoMes, marcas)} aoEscolher={aoEscolher} />
+          </div>
+        )}
       </div>
     </section>
   );

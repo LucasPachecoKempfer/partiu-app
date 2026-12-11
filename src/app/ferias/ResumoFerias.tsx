@@ -53,7 +53,7 @@ export function ResumoFerias({
       </div>
 
       {falhouAoSalvar && (
-        <p role="alert" className="px-5 pb-5 text-menor sm:px-7 font-semibold text-coral-texto">
+        <p role="alert" className="px-5 pb-5 text-menor font-semibold text-coral-texto sm:px-7">
           Não deu para salvar. Tente de novo.
         </p>
       )}

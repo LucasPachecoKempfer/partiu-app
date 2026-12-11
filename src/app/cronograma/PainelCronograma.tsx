@@ -51,6 +51,11 @@ export function PainelCronograma() {
   );
 }
 
+/** Abaixo de 640 px (o `sm` do Tailwind) o mês aberto mostra um mês só, e não dois (MesAberto). */
+function mesesDoCalendarioNaTela(): 1 | 2 {
+  return window.matchMedia("(min-width: 640px)").matches ? 2 : 1;
+}
+
 /**
  * O aviso com Desfazer depois de mexer no plano. Desfazer uma atividade nova apaga; desfazer uma
  * sugestão aceita devolve o item ao Se der tempo; desfazer o apagar traz a atividade de volta.
@@ -118,7 +123,7 @@ function Cronograma({
   // Hoje e as setas da semana levam o calendário junto, se o dia sair dos meses mostrados.
   function escolherNaTira(dia: string) {
     setDiaEscolhido(dia);
-    if (mesAberto) setMesAberto(mesQueMostraODia(mesAberto, dia));
+    if (mesAberto) setMesAberto(mesQueMostraODia(mesAberto, dia, mesesDoCalendarioNaTela()));
   }
 
   // Escolher no calendário abre a semana do dia e fecha o mês: o dia aparece logo embaixo.
