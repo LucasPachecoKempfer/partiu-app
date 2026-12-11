@@ -5,7 +5,7 @@ export function EmBreve({ rota, titulo, etapa }: { rota: string; titulo: string;
   return (
     <>
       <Navbar ativo={rota} />
-      <main className="mx-auto w-full max-w-pagina flex-1 px-10 py-12">
+      <main className="largura-da-pagina flex-1 py-8 sm:py-12">
         <h1 className="text-titulo-pagina">{titulo}</h1>
         <p className="mt-3 text-texto-suave">Esta tela chega na {etapa}.</p>
       </main>

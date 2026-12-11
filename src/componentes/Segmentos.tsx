@@ -34,7 +34,7 @@ export function Segmentos<Valor extends string>({
           return (
             <label
               key={opcao.valor}
-              className={`flex h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-[11px] font-semibold transition ${
+              className={`flex min-h-10 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-[11px] px-1.5 py-1.5 text-center text-menor font-semibold leading-tight sm:gap-2 sm:text-corpo transition ${
                 marcada ? "bg-cartao text-texto shadow-sm" : "text-texto-suave hover:text-texto"
               }`}
             >

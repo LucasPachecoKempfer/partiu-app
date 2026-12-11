@@ -13,16 +13,17 @@ const LINKS = [
 export function Navbar({ ativo }: { ativo?: string }) {
   return (
     <header className="border-b border-borda bg-cartao">
-      {/* Três colunas como no protótipo (1fr auto 1fr): as abas ficam no centro da página,
-          não importa a largura da logo ou dos botões da direita. */}
+      {/* A partir de 768 px, três colunas como no protótipo (1fr auto 1fr): as abas ficam no
+          centro da página, não importa a largura da logo ou dos botões da direita.
+          No celular não cabe tudo numa linha: logo e botões em cima, abas numa linha embaixo. */}
       <nav
         aria-label="Principal"
-        className="mx-auto grid h-[76px] max-w-pagina grid-cols-[1fr_auto_1fr] items-center gap-6 px-12"
+        className="largura-da-pagina grid grid-cols-[1fr_auto] items-center gap-x-6 gap-y-2 py-3 md:h-[76px] md:grid-cols-[1fr_auto_1fr] md:py-0"
       >
         <Link href="/" aria-label="Partiu, ir para o Início" className="justify-self-start">
           <Logo tamanho={40} />
         </Link>
-        <ul className="flex items-center gap-1.5">
+        <ul className="col-span-2 row-start-2 flex items-center justify-center gap-1.5 md:col-span-1 md:col-start-2 md:row-start-1">
           {LINKS.map((link) => {
             const eAtiva = ativo === link.href;
             return (
@@ -30,7 +31,7 @@ export function Navbar({ ativo }: { ativo?: string }) {
                 <Link
                   href={link.href}
                   aria-current={eAtiva ? "page" : undefined}
-                  className={`relative isolate inline-block rounded-full px-5 py-2.5 font-semibold ${
+                  className={`relative isolate inline-block rounded-full px-4 py-2 font-semibold sm:px-5 sm:py-2.5 ${
                     eAtiva ? "text-mar" : "text-texto-suave hover:text-texto"
                   }`}
                 >
@@ -52,7 +53,7 @@ export function Navbar({ ativo }: { ativo?: string }) {
             );
           })}
         </ul>
-        <div className="flex items-center gap-3 justify-self-end">
+        <div className="col-start-2 row-start-1 flex items-center gap-3 justify-self-end md:col-start-3">
           <SeletorTamanhoTexto />
           <span
             aria-label="Sem conta"

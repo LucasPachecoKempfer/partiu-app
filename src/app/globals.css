@@ -29,8 +29,8 @@
   --text-menor: calc(15px * var(--escala-texto));
   --text-corpo: calc(17px * var(--escala-texto));
   --text-titulo-cartao: calc(21px * var(--escala-texto));
-  --text-titulo-secao: calc(26px * var(--escala-texto));
-  --text-titulo-pagina: calc(42px * var(--escala-texto));
+  --text-titulo-secao: calc(var(--tamanho-titulo-secao) * var(--escala-texto));
+  --text-titulo-pagina: calc(var(--tamanho-titulo-pagina) * var(--escala-texto));
 
   --radius-botao: 14px;
   --radius-cartao: 16px;
@@ -39,6 +39,25 @@
   /* Largura máxima das páginas e da navbar (classe max-w-pagina). O protótipo tem 1440;
      telas maiores ganham um pouco mais de largura (ver o zoom, mais abaixo). */
   --container-pagina: 1680px;
+}
+
+/*
+ * Largura e margens de todas as páginas e da navbar, num lugar só.
+ * Margem de 20 px no celular, 32 px no tablet e 48 px (a do protótipo) a partir de 1024 px.
+ */
+@utility largura-da-pagina {
+  margin-inline: auto;
+  width: 100%;
+  max-width: var(--container-pagina);
+  padding-inline: 20px;
+
+  @media (width >= 640px) {
+    padding-inline: 32px;
+  }
+
+  @media (width >= 1024px) {
+    padding-inline: 48px;
+  }
 }
 
 html {
@@ -65,12 +84,18 @@ body {
 }
 
 /*
- * Telas maiores que o protótipo (1440 px). Decidido pelo Lucas em 11/12/2026.
- * Duas coisas crescem juntas, para não sobrar uma borda enorme nem ficar tudo grande demais:
+ * Tamanho da página conforme a janela. Decidido pelo Lucas em 11/12/2026.
+ *
+ * Pela largura (telas maiores que o protótipo de 1440 px), duas coisas crescem juntas,
+ * para não sobrar uma borda enorme nem ficar tudo grande demais:
  * - a página fica mais larga, até 1680 px (max-w-pagina, no @theme acima);
  * - texto, botões, cartões e espaços crescem devagar com o zoom: 1,1x em 1920 px,
  *   1,2x em 2400 px, até 1,25x. Crescer na proporção cheia (1,5x) ficou grande demais.
- * Abaixo de 1440 px fica como está.
+ *
+ * Pela altura (desktop, a partir de 1024 px de largura): a semana com um programa em cada
+ * turno e a gaveta Nova atividade precisam de uns 960 px de altura. Em janela mais baixa
+ * (notebook com escala de 125% no Windows fica perto de 730 px), tudo encolhe junto para
+ * caber sem rolar, até 0,75x. No celular a página rola, como de costume.
  *
  * zoom refaz o layout (não é um "esticar" da imagem), então o texto continua nítido.
  * Primeiro em degraus, que funcionam em qualquer navegador; onde o navegador sabe dividir
@@ -106,10 +131,49 @@ body {
   }
 }
 
-/* 0,7 + largura/4800: 1 em 1440 px, 1,1 em 1920 px, 1,2 em 2400 px. */
+/* Degraus da altura: vêm depois dos da largura e ficam abaixo de 1, então ganham deles
+   quando falta altura. Cada degrau cabe no pior caso da sua faixa (altura / 960). */
+@media (width >= 1024px) and (height < 960px) {
+  body {
+    zoom: 0.95;
+  }
+}
+
+@media (width >= 1024px) and (height < 912px) {
+  body {
+    zoom: 0.9;
+  }
+}
+
+@media (width >= 1024px) and (height < 864px) {
+  body {
+    zoom: 0.85;
+  }
+}
+
+@media (width >= 1024px) and (height < 816px) {
+  body {
+    zoom: 0.8;
+  }
+}
+
+@media (width >= 1024px) and (height < 768px) {
+  body {
+    zoom: 0.75;
+  }
+}
+
+/* Largura: 0,7 + largura/4800, que dá 1 em 1440 px, 1,1 em 1920 px, 1,2 em 2400 px. */
 @supports (zoom: calc(0.7 + 100vw / 4800px)) {
   body {
     zoom: clamp(1, calc(0.7 + 100vw / 4800px), 1.25);
+  }
+
+  /* Desktop: o menor entre o zoom da largura e o que cabe na altura (altura / 960). */
+  @media (width >= 1024px) {
+    body {
+      zoom: clamp(0.75, min(max(1, calc(0.7 + 100vw / 4800px)), calc(100vh / 960px)), 1.25);
+    }
   }
 }
 

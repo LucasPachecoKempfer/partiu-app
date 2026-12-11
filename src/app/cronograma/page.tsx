@@ -8,7 +8,7 @@ export default function Cronograma() {
   return (
     <>
       <Navbar ativo="/cronograma" />
-      <main className="mx-auto w-full max-w-pagina flex-1 px-12 pb-10 pt-[30px]">
+      <main className="largura-da-pagina flex-1 pb-10 pt-6 sm:pt-[30px]">
         <PainelCronograma />
       </main>
     </>

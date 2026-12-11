@@ -46,8 +46,10 @@ Exemplos: `feat(navbar): centraliza as abas como no protótipo`, `fix(proxy): li
 - Pastas, arquivos e identificadores em português (exceto o que o Next.js exige, como `app/` e `proxy.ts`).
 - MVP sem assistente de IA: cronograma montado à mão primeiro. IA só na etapa 3.
 - Uma pessoa pode ter várias viagens, com uma ativa por vez (índice único parcial `(dono_id) where ativa`).
-- Desktop primeiro (decidido em 10/12/2026): as telas seguem o protótipo de 1440 px, sem responsivo por enquanto. A versão de celular vem depois, provavelmente em React Native.
+- Desktop primeiro (decidido em 10/12/2026): as telas seguem o protótipo de 1440 px. O app de celular vem depois, provavelmente em React Native.
+- Site responsivo (decidido em 11/12/2026): o protótipo vale a partir de 1280 px; abaixo disso o layout se reorganiza com os breakpoints do Tailwind (`sm` 640, `md` 768, `lg` 1024, `xl` 1280) sem rolagem horizontal. Margens da página na classe `largura-da-pagina` (20, 32 e 48 px). Até 1023 px o cronograma vira uma coluna só, com o resumo embaixo; abaixo de 640 px a navbar ganha uma segunda linha com as abas e a gaveta ocupa a tela inteira. Medidas novas: escreva a do protótipo e acrescente a versão menor só onde não cabe.
 - Telas maiores que 1440 px (decidido em 11/12/2026): a página fica mais larga, até 1680 px (classe `max-w-pagina`), e tudo cresce devagar com `zoom` no body: 1,1x em 1920 px, 1,2x em 2400 px, até 1,25x (`src/app/globals.css`). Crescer na proporção cheia (até 1,5x) ficou grande demais. Escreva as medidas em px como no protótipo; o zoom cuida do resto.
+- A página cabe na altura da janela (decidido em 11/12/2026): no desktop (a partir de 1024 px de largura), o zoom é o menor entre o da largura e altura/960 px, até 0,75x. Assim, a semana com um programa em cada turno e a gaveta Nova atividade aparecem inteiras sem rolar, até em notebook com escala de 125% no Windows (uns 730 px de altura). Coisa nova nessas telas não deve passar de 960 px de altura com zoom 1.
 - Viagem de no máximo 366 dias contando a ida e a volta, com datas entre 2000 e 2100 (decidido em 10/12/2026). O app (`src/dominio/periodo.ts`) e o banco conferem o mesmo limite.
 - Nomes de uma letra proibidos, inclusive em callbacks curtos: `(bloqueio) => bloqueio.id`, não `(b) => b.id` (decidido em 10/12/2026; regra `id-length` do ESLint).
 

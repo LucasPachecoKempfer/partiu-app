@@ -37,7 +37,7 @@ export function DiaEscolhido({
 
   return (
     <section aria-labelledby="titulo-do-dia">
-      <div className="mb-4 mt-8 flex items-center justify-between">
+      <div className="mb-4 mt-8 flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
         <h2 id="titulo-do-dia" className="text-titulo-secao">
           {tituloDoDia(data, hoje)}
         </h2>
@@ -116,7 +116,7 @@ function TurnoDoDia({
       agora={emAndamento}
     >
       {bloqueio && (
-        <li className="rounded-[18px] border border-dashed border-borda px-[22px] py-4 text-texto-suave">
+        <li className="rounded-[18px] border border-dashed border-borda px-4 py-4 text-texto-suave sm:px-[22px]">
           <span className="font-semibold">Turno ocupado</span>
           {bloqueio.motivo && <span>: {bloqueio.motivo}</span>}
         </li>
@@ -152,7 +152,7 @@ function GrupoDoDia({
 }) {
   return (
     <section aria-label={agora ? `${titulo}, agora` : titulo}>
-      <h3 className="mb-2 flex h-[30px] items-center gap-2 font-sans text-corpo font-bold tracking-normal">
+      <h3 className="mb-2 flex min-h-[30px] flex-wrap items-center gap-x-2 font-sans text-corpo font-bold tracking-normal">
         <Icone nome={icone} tamanho={18} className="text-mar" />
         {titulo}
         {faixa && <span className="text-menor font-medium text-texto-suave">{faixa}</span>}

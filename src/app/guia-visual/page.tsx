@@ -38,7 +38,7 @@ export default function GuiaVisual() {
   return (
     <>
       <Navbar />
-      <main className="mx-auto grid w-full max-w-pagina flex-1 grid-cols-1 gap-14 px-10 py-12 lg:grid-cols-2">
+      <main className="largura-da-pagina grid flex-1 grid-cols-1 gap-14 py-8 sm:py-12 lg:grid-cols-2">
         <div className="flex flex-col gap-10">
           <section>
             <Rotulo>Logo</Rotulo>
@@ -129,7 +129,7 @@ export default function GuiaVisual() {
               <Etiqueta tipo="atrasada">Ficou para trás</Etiqueta>
               <Etiqueta>De graça</Etiqueta>
             </div>
-            <div className="mt-3 grid grid-cols-3 gap-3">
+            <div className="mt-3 grid gap-3 sm:grid-cols-3">
               {TURNOS.map((turno) => (
                 <CartaoTurno key={turno} turno={turno} agora={turno === "tarde"} />
               ))}

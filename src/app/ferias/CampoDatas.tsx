@@ -31,7 +31,7 @@ export function CampoDatas({
   return (
     <fieldset>
       <legend className={ESTILO_TITULO_PERGUNTA}>Quando?</legend>
-      <div className="grid grid-cols-[1fr_1fr_auto] items-center gap-2.5">
+      <div className="grid grid-cols-2 items-center gap-2.5 sm:grid-cols-[1fr_1fr_auto]">
         <input
           id={ID_CAMPO_IDA}
           type="date"
@@ -53,7 +53,7 @@ export function CampoDatas({
           className={ESTILO_CAMPO}
         />
         {/* Espaço reservado mesmo sem datas, para os campos não mudarem de largura. */}
-        <span className="min-w-[76px]">
+        <span className="col-span-2 sm:col-span-1 sm:min-w-[76px]">
           {dias && <Etiqueta tipo="turno">{dias === 1 ? "1 dia" : `${dias} dias`}</Etiqueta>}
         </span>
       </div>

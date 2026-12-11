@@ -7,7 +7,7 @@ import { Icone } from "@/componentes/Icone";
  */
 export function SemanaVazia({ aoAdicionar }: { aoAdicionar: () => void }) {
   return (
-    <section className="mt-8 flex flex-col items-center rounded-painel border border-dashed border-borda px-8 py-14 text-center">
+    <section className="mt-8 flex flex-col items-center rounded-painel border border-dashed border-borda px-5 py-10 text-center sm:px-8 sm:py-14">
       <span aria-hidden="true" className="grid size-14 place-items-center rounded-full bg-mar-claro text-mar">
         <Icone nome="cal" tamanho={24} />
       </span>

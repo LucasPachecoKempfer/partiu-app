@@ -5,7 +5,7 @@ export default function Inicio() {
   return (
     <>
       <Navbar ativo="/" />
-      <main className="mx-auto w-full max-w-pagina flex-1 px-12 py-10">
+      <main className="largura-da-pagina flex-1 py-8 sm:py-10">
         <PainelInicio />
       </main>
     </>

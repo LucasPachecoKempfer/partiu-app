@@ -26,7 +26,7 @@ export function AvisoDesfazer({
   return (
     <div
       role="status"
-      className="fixed bottom-6 left-1/2 z-50 flex max-w-[440px] -translate-x-1/2 items-center gap-4 rounded-cartao bg-texto px-5 py-3.5 text-branco shadow-xl"
+      className="fixed inset-x-4 bottom-4 z-50 flex sm:inset-x-auto sm:bottom-6 sm:left-1/2 sm:max-w-[440px] sm:-translate-x-1/2 items-center gap-4 rounded-cartao bg-texto px-5 py-3.5 text-branco shadow-xl"
     >
       <span aria-hidden="true" className="grid size-7 shrink-0 place-items-center rounded-full bg-mar">
         <Icone nome="ok" tamanho={16} />

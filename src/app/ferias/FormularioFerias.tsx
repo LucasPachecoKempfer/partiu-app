@@ -99,7 +99,7 @@ export function FormularioFerias({ viagem, bloqueados }: ViagemCarregada) {
     <form
       onSubmit={salvar}
       noValidate
-      className="grid grid-cols-[560px_minmax(0,1fr)] items-start gap-9"
+      className="grid items-start gap-8 lg:grid-cols-[minmax(0,560px)_minmax(0,1fr)] lg:gap-9"
     >
       <div className="flex flex-col gap-6">
         <Link href="/" className="inline-flex items-center gap-1 self-start font-bold text-mar">
@@ -152,7 +152,7 @@ export function FormularioFerias({ viagem, bloqueados }: ViagemCarregada) {
 
         <fieldset>
           <legend className={ESTILO_TITULO_PERGUNTA}>Qual o ritmo?</legend>
-          <div className="grid grid-cols-3 gap-2.5">
+          <div className="grid gap-2.5 sm:grid-cols-3">
             {RITMOS.map((ritmo) => (
               <OpcaoCartao
                 key={ritmo}
