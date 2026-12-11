@@ -38,7 +38,7 @@ export default function GuiaVisual() {
   return (
     <>
       <Navbar />
-      <main className="mx-auto grid w-full max-w-[1440px] flex-1 grid-cols-1 gap-14 px-10 py-12 lg:grid-cols-2">
+      <main className="mx-auto grid w-full max-w-pagina flex-1 grid-cols-1 gap-14 px-10 py-12 lg:grid-cols-2">
         <div className="flex flex-col gap-10">
           <section>
             <Rotulo>Logo</Rotulo>

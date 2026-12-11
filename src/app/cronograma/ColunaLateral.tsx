@@ -38,7 +38,15 @@ export function ColunaLateral({
 function CartaoDestino({ nome, contagem }: { nome: string; contagem: string }) {
   return (
     <section className="relative h-[240px] overflow-hidden rounded-[24px] text-branco">
-      <Image src={fotoProvisoria} alt="" fill sizes="380px" placeholder="blur" className="object-cover" />
+      {/* Em tela grande a página cresce até 1,25x (globals.css), e o cartão junto. */}
+      <Image
+        src={fotoProvisoria}
+        alt=""
+        fill
+        sizes="(min-width: 1680px) 475px, 380px"
+        placeholder="blur"
+        className="object-cover"
+      />
       {/* Véu escuro embaixo para o texto branco ler bem sobre qualquer foto. */}
       <div aria-hidden="true" className="absolute inset-0 bg-linear-to-b from-transparent from-35% to-texto/70" />
       <div className="absolute inset-x-6 bottom-[18px]">
@@ -59,7 +67,17 @@ function CartaoFicouParaTras({
   aoRemarcar: (atividade: Atividade, destino: Remarcacao | null) => void;
 }) {
   const atrasadas = cartaoFicouParaTras(plano.atividades, plano.viagem, agora);
-  if (atrasadas.length === 0) return null;
+  // Vazio, o cartão fica no lugar com um texto calmo; o coral é só para quando há algo pendente.
+  if (atrasadas.length === 0) {
+    return (
+      <section className="grid gap-2.5 rounded-[22px] border border-borda bg-cartao px-[22px] py-5">
+        <h2 className={ESTILO_TITULO_DO_CARTAO}>Ficou para trás</h2>
+        <p className="text-menor text-texto-suave">
+          Nada pendente. O que passar do dia sem ser marcado como feito aparece aqui.
+        </p>
+      </section>
+    );
+  }
 
   // O dia da regra das 4h, o mesmo que decide o que ficou para trás: à 1h da manhã
   // "ontem" e "amanhã" ainda contam a partir do dia que acabou de terminar.

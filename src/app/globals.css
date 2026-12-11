@@ -35,6 +35,10 @@
   --radius-botao: 14px;
   --radius-cartao: 16px;
   --radius-painel: 24px;
+
+  /* Largura máxima das páginas e da navbar (classe max-w-pagina). O protótipo tem 1440;
+     telas maiores ganham um pouco mais de largura (ver o zoom, mais abaixo). */
+  --container-pagina: 1680px;
 }
 
 html {
@@ -58,6 +62,55 @@ html {
 body {
   font-family: var(--font-sans);
   font-size: var(--text-corpo);
+}
+
+/*
+ * Telas maiores que o protótipo (1440 px). Decidido pelo Lucas em 11/12/2026.
+ * Duas coisas crescem juntas, para não sobrar uma borda enorme nem ficar tudo grande demais:
+ * - a página fica mais larga, até 1680 px (max-w-pagina, no @theme acima);
+ * - texto, botões, cartões e espaços crescem devagar com o zoom: 1,1x em 1920 px,
+ *   1,2x em 2400 px, até 1,25x. Crescer na proporção cheia (1,5x) ficou grande demais.
+ * Abaixo de 1440 px fica como está.
+ *
+ * zoom refaz o layout (não é um "esticar" da imagem), então o texto continua nítido.
+ * Primeiro em degraus, que funcionam em qualquer navegador; onde o navegador sabe dividir
+ * medidas no calc (Chrome e Edge recentes), a conta é contínua e substitui os degraus.
+ */
+@media (min-width: 1680px) {
+  body {
+    zoom: 1.05;
+  }
+}
+
+@media (min-width: 1920px) {
+  body {
+    zoom: 1.1;
+  }
+}
+
+@media (min-width: 2160px) {
+  body {
+    zoom: 1.15;
+  }
+}
+
+@media (min-width: 2400px) {
+  body {
+    zoom: 1.2;
+  }
+}
+
+@media (min-width: 2640px) {
+  body {
+    zoom: 1.25;
+  }
+}
+
+/* 0,7 + largura/4800: 1 em 1440 px, 1,1 em 1920 px, 1,2 em 2400 px. */
+@supports (zoom: calc(0.7 + 100vw / 4800px)) {
+  body {
+    zoom: clamp(1, calc(0.7 + 100vw / 4800px), 1.25);
+  }
 }
 
 h1,
