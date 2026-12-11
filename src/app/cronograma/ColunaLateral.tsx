@@ -72,12 +72,12 @@ function CartaoFicouParaTras({
   aoRemarcar: (atividade: Atividade, destino: Remarcacao | null) => void;
 }) {
   const atrasadas = cartaoFicouParaTras(plano.atividades, plano.viagem, agora);
-  // Vazio, o cartão fica no lugar com um texto calmo; o coral é só para quando há algo pendente.
+  // Vazio, o cartão continua no lugar e com as cores do protótipo, só com um texto calmo.
   if (atrasadas.length === 0) {
     return (
-      <section className="grid content-start gap-2.5 rounded-[22px] border border-borda bg-cartao px-[22px] py-5">
-        <h2 className={ESTILO_TITULO_DO_CARTAO}>Ficou para trás</h2>
-        <p className="text-menor text-texto-suave">
+      <section className="grid content-start gap-2.5 rounded-[22px] bg-coral-claro px-[22px] py-5">
+        <h2 className={`${ESTILO_TITULO_DO_CARTAO} text-coral-texto`}>Ficou para trás</h2>
+        <p className="text-menor text-texto">
           Nada pendente. O que passar do dia sem ser marcado como feito aparece aqui.
         </p>
       </section>
