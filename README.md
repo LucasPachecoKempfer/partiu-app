@@ -1,78 +1,179 @@
 # Partiu
 
-Planejador de férias: cada dia dividido em Manhã, Tarde e Noite.
+[![CI](https://github.com/LucasPachecoKempfer/partiu-app/actions/workflows/ci.yml/badge.svg)](https://github.com/LucasPachecoKempfer/partiu-app/actions/workflows/ci.yml)
 
-Stack: Next.js 16 (App Router) + TypeScript + Tailwind 4, Supabase (Postgres + Auth), Redis (Upstash) para o limite de pedidos, Vercel em produção. Docker só no ambiente local e no CI.
+Planejador de férias que divide cada dia em três turnos fixos (**Manhã**, **Tarde** e **Noite**) para a pessoa encaixar os programas sem lotar a viagem.
 
-Documentos de referência em [docs/](docs/LEIAME.md): plano do MVP, modelo de dados, arquitetura com diagramas, telas que faltam e o protótipo de telas.
+![Início do Partiu: os três turnos de hoje, o painel do assistente e as sugestões para você](docs/imagens/inicio.png)
+
+> **Em desenvolvimento.** O MVP (etapa 1) já roda inteiro no navegador, sem conta: o plano fica salvo no próprio aparelho (IndexedDB). Contas, assistente com IA e catálogo de destinos vêm nas próximas etapas ([roteiro](#roteiro)).
+
+## Sumário
+
+- [Como funciona](#como-funciona)
+- [O que já funciona](#o-que-já-funciona)
+- [Telas](#telas)
+- [Tecnologias](#tecnologias)
+- [Rodar no seu computador](#rodar-no-seu-computador)
+- [Comandos](#comandos)
+- [Estrutura do projeto](#estrutura-do-projeto)
+- [Segurança](#segurança)
+- [Roteiro](#roteiro)
+- [Como contribuir](#como-contribuir)
+- [Documentação](#documentação)
+
+## Como funciona
+
+| Conceito | Regra |
+| --- | --- |
+| **Turnos** | Manhã das 8h às 12h, Tarde das 13h às 18h, Noite das 19h em diante. O turno de agora fica em destaque, no fuso da viagem. |
+| **Ritmo** | Quantos turnos ocupar por dia: Tranquilo (1), Equilibrado (2) ou Intenso (3). |
+| **Duração** | Rapidinho (um terço do turno), o turno todo ou o dia todo (ocupa os três turnos). |
+| **O Partiu encaixa** | Escolhe o primeiro turno livre que respeita o ritmo, preferindo o turno que combina com a categoria. Só propõe: nada é gravado antes de Salvar. |
+| **Se der tempo** | Lista de programas sem dia. Quando sobra um turno livre, eles voltam como sugestão. |
+| **Ficou para trás** | O que estava planejado e não foi marcado como feito até as 4h do dia seguinte. Dá para remarcar com um toque. |
+
+## O que já funciona
+
+- **Férias:** destino, datas de ida e volta (até 366 dias), quem vai, ritmo, gostos e turnos já ocupados.
+- **Cronograma da semana:** tira de segunda a domingo, os três turnos do dia escolhido, marcar como feita, progresso do dia e os dias que já passaram apagados.
+- **Mês aberto:** dois meses lado a lado com as férias em faixa e a semana aberta contornada. Ele anda livre de 2000 a 2100.
+- **Nova atividade:** gaveta com três jeitos de marcar: no dia e turno escolhidos, onde o Partiu encaixar ou no Se der tempo, com turno preferido. Avisa quando o turno está ocupado, cheio ou acima do ritmo.
+- **Início:** saudação, "Dia 5 de 16 das férias", os turnos de hoje e as **Sugestões para você**, que tiram itens do Ficou para trás e do Se der tempo e já mostram o turno livre onde cada um entra.
+- **Apagar:** pede confirmação antes. Depois, um aviso com **Desfazer** traz a atividade de volta.
+- **Acessibilidade:** botão **Aa** para aumentar o texto (100, 115 e 130%), navegação por teclado e leitor de tela.
+- **Responsivo:** desenhado para 1440 px. Abaixo disso o layout se reorganiza até o celular; em telas grandes ele cresce até 1,25x.
+
+## Telas
+
+| Cronograma da semana | Nova atividade com "O Partiu encaixa" |
+| --- | --- |
+| ![Cronograma com a tira da semana, os turnos de hoje, o Ficou para trás e a lista Se der tempo](docs/imagens/cronograma.png) | ![Gaveta Nova atividade mostrando onde a atividade vai entrar antes de salvar](docs/imagens/nova-atividade.png) |
+
+O visual segue um protótipo de 12 pranchas em 1440x1024 ([docs/prototipo](docs/prototipo/LEIAME.md)). O guia visual roda em `/guia-visual`.
+
+## Tecnologias
+
+| Camada | Tecnologia |
+| --- | --- |
+| Interface | [Next.js 16](https://nextjs.org) (App Router), React 19, TypeScript e [Tailwind CSS 4](https://tailwindcss.com) |
+| Dados no MVP | IndexedDB no navegador, atrás de um repositório que depois troca para o servidor sem mexer nas telas |
+| Validação | [Zod](https://zod.dev), com os mesmos esquemas no navegador e no servidor |
+| Contas e banco (etapa 2) | [Supabase](https://supabase.com): Postgres com RLS e Auth |
+| Limite de pedidos | Redis ([Upstash](https://upstash.com) em produção) |
+| Testes | [Vitest](https://vitest.dev): testes de unidade e de segurança contra o Supabase local |
+| Hospedagem | [Vercel](https://vercel.com). Docker só no ambiente local e no CI |
 
 ## Rodar no seu computador
 
-Precisa de Node 22 e Docker Desktop.
+**Requisitos:** Node 22 ou mais novo. Docker Desktop só é preciso para os testes de segurança e para as contas.
+
+O MVP não depende de servidor nem de chave. Para abrir o app, bastam dois comandos:
 
 ```bash
 npm install
-cp .env.example .env.local      # preencha depois do passo seguinte
-
-npx supabase start              # sobe Postgres e Auth em containers e mostra as chaves
-                                 # copie "Publishable" para SUPABASE_PUBLISHABLE_KEY
-                                 # e "Secret" para SUPABASE_SECRET_KEY no .env.local
-
-docker compose up redis redis-http -d   # Redis local do limite de pedidos
-npm run dev                              # http://localhost:3000
+npm run dev                     # http://localhost:3000
 ```
 
-Ou tudo em container: `docker compose up` (depois do `npx supabase start`).
+Para rodar também o Supabase e o Redis locais (testes de segurança e, mais à frente, as contas):
 
-O guia visual (prancha 01 do protótipo) fica em http://localhost:3000/guia-visual.
+```bash
+cp .env.example .env.local
+npx supabase start              # sobe Postgres e Auth em containers e mostra as chaves:
+                                # "Publishable" vai em SUPABASE_PUBLISHABLE_KEY
+                                # e "Secret" vai em SUPABASE_SECRET_KEY, no .env.local
+docker compose up -d redis redis-http
+npm run test:seguranca
+```
+
+Os comandos funcionam no bash e no PowerShell. Para rodar o app também em container, use `docker compose up`, depois do `npx supabase start`.
 
 ## Comandos
 
 | Comando | O que faz |
 | --- | --- |
-| `npm run dev` | Servidor de desenvolvimento |
+| `npm run dev` | Servidor de desenvolvimento em http://localhost:3000 |
+| `npm run build` e `npm start` | Monta e roda a versão de produção |
 | `npm run lint` | ESLint |
-| `npm run typecheck` | Tipos do TypeScript |
-| `npm test` | Testes de unidade (Vitest) |
-| `npm run test:seguranca` | Testes de acesso entre usuários e de limite de pedidos, contra o Supabase e o Redis locais |
+| `npm run typecheck` | Tipos do TypeScript, com os tipos das rotas gerados pelo Next.js |
+| `npm test` | Testes de unidade |
+| `npm run test:seguranca` | Tenta ler e alterar dados de outra pessoa e estourar o limite de pedidos, contra o Supabase e o Redis locais. Tudo tem que falhar. |
+| `npm run db:iniciar` e `npm run db:parar` | Liga e desliga o Supabase local |
 | `npm run db:resetar` | Recria o banco local a partir de `supabase/migrations` |
 
-## Pastas
+## Estrutura do projeto
+
+Pastas, arquivos e nomes no código estão em português, menos o que o Next.js exige (`app/`, `proxy.ts`).
 
 ```
 src/
-  app/            rotas do Next.js
-  componentes/    botões, etiquetas, cartão de turno, gaveta, aviso com Desfazer, navbar
-  estilos/        tokens do guia visual (cores, fontes, Aa 100/115/130%)
-  dominio/        regras puras: turnos, valores fixos (depois: encaixe, estados, ritmo)
-  esquemas/       esquemas Zod usados no navegador e no servidor
-  repositorio/    interface única que as telas usam (local = IndexedDB, remoto = servidor)
-  servidor/       só roda no servidor (server-only): Supabase, Redis, segurança, ações
-  proxy.ts        CSP com nonce e renovação da sessão (o antigo middleware.ts no Next 16)
+  app/            rotas: Início (/), /cronograma, /ferias, /destinos e /guia-visual
+  componentes/    peças da interface: botões, gaveta, aviso com Desfazer, navbar, confirmação
+  dominio/        regras puras e testadas: turnos, datas, encaixe, ritmo, sugestões, mês
+  esquemas/       esquemas Zod da viagem, da atividade e do turno ocupado
+  ganchos/        hooks do React que abrem e gravam o plano
+  repositorio/    a interface que as telas usam: local (IndexedDB) hoje, remoto depois
+  servidor/       só roda no servidor: Supabase, Redis, ações protegidas e segurança
+  estilos/        tokens do guia visual: cores, fontes e escala do texto
+  imagens/        fotos provisórias até o catálogo de destinos
+  proxy.ts        CSP com nonce por pedido e renovação da sessão
 supabase/
-  migrations/     tabelas, enums, índices e políticas RLS
-docs/             plano, modelo de dados, arquitetura, telas e protótipo
+  migrations/     tabelas, índices e políticas RLS
 testes/
-  unidade/        Vitest
-  seguranca/      tenta ler e alterar dados de outra pessoa; tem que falhar
+  unidade/        regras do domínio, esquemas, repositório local e formulários
+  seguranca/      acesso entre usuários (RLS) e limite de pedidos
+docs/             plano, modelo de dados, arquitetura, telas que faltam e protótipo
 ```
 
-## Segurança desde a etapa 0
+As regras de negócio ficam em `src/dominio`, como funções puras que não importam nada de fora dessa pasta. Por isso dá para testá-las sem navegador e reaproveitá-las no servidor quando chegarem as contas.
 
-- **Segredos**: `.env*` fora do Git (só `.env.example` entra), fora da imagem Docker (`.dockerignore`) e varredura com Gitleaks no CI. Em produção, variáveis no painel da Vercel.
-- **Navegador nunca grava no banco**: nenhuma variável `NEXT_PUBLIC_`; tudo passa por ações de servidor.
-- **Ações de servidor** seguem o molde `src/servidor/acoes/protegida.ts`: origem → sessão → limite de pedidos → Zod → posse → banco com RLS.
-- **XSS**: React escapa texto, HTML cru é proibido, CSP com nonce por pedido em `src/proxy.ts`.
-- **CSRF**: ações só por POST, Next.js confere Origin, `exigirMesmaOrigem()` confere contra `SITE_URL`, cookies SameSite=Lax.
-- **IDOR e escalada**: dono vem da sessão, nunca do corpo; esquemas `.strict()` recusam campos a mais; RLS `dono_id = auth.uid()` em todas as tabelas; testes em `testes/seguranca`.
-- **Força bruta**: limite de pedidos no Redis + limite por IP e CAPTCHA do Supabase Auth. Sem bloqueio de conta.
-- **DoS**: limite de pedidos e de tamanho do corpo (1 MB) nas ações; firewall da Vercel.
-- **TLS**: HSTS e `upgrade-insecure-requests`; Supabase com TLS em trânsito e AES-256 em repouso.
-- **Senhas**: só no Supabase Auth (bcrypt com sal), mínimo de 10 caracteres com letras e números.
-- **Dependências**: Dependabot semanal e `npm audit` no CI.
+## Segurança
+
+O projeto nasceu com segurança desde a etapa 0, antes de existir qualquer dado no servidor:
+
+- **O navegador nunca grava no banco.** Toda gravação passa por uma ação de servidor no molde de [`acaoProtegida`](src/servidor/acoes/protegida.ts): confere a origem, a sessão, o limite de pedidos, o Zod e a posse. Depois disso ainda vem o RLS do banco.
+- **O dono do dado vem da sessão**, nunca do corpo do pedido. Os esquemas Zod de entrada são `.strict()` e recusam campos a mais.
+- **RLS em todas as tabelas**, com testes que tentam ler e alterar dados de outra pessoa.
+- **XSS e CSRF:** o React escapa texto e HTML cru é proibido; CSP com nonce por pedido; ações só por POST, com a origem conferida e cookies SameSite=Lax.
+- **Força bruta e DoS:** limite de pedidos no Redis, mais o limite por IP e o CAPTCHA do Supabase Auth; o corpo das ações vai até 1 MB.
+- **Segredos:** `.env*` fica fora do Git e da imagem Docker. Nenhuma variável `NEXT_PUBLIC_`, e o CI faz varredura com Gitleaks.
+- **Dependências:** Dependabot toda semana e `npm audit` no CI.
+
+Os detalhes, com diagramas, estão em [docs/arquitetura.md](docs/arquitetura.md).
+
+## Roteiro
+
+| Etapa | O que entra | Situação |
+| --- | --- | --- |
+| 0. Fundação | Estrutura, guia visual, componentes base, segurança e CI | Feita |
+| 1. MVP | Cronograma montado à mão, sem conta, salvo no navegador | Em andamento: falta "Repetir todo dia" |
+| 2. Contas | Entrar e criar conta, plano no banco e migração do plano local com os mesmos ids | A fazer |
+| 3. Assistente | IA que sugere programas para os turnos livres; nada entra sem um toque | A fazer |
+| 4. Destinos | Catálogo de lugares e rascunho automático das férias | A fazer |
+| 5. Refinamentos | Voz, app de celular e modo escuro | A fazer |
+
+O plano completo, com o que entra em cada etapa e as decisões em aberto, está em [docs/plano-mvp.md](docs/plano-mvp.md).
+
+## Como contribuir
+
+- A `main` é protegida. Cada mudança vai num branch novo, criado a partir da `main` atualizada, e entra por pull request com os três checks do CI verdes: lint, tipos, testes e build; testes de segurança; e varredura de segredos.
+- Os pull requests entram com **Squash and merge**, e o título vira a mensagem do commit na `main`.
+- Commits e títulos seguem o [Conventional Commits](https://www.conventionalcommits.org/pt-br/), em português: `feat(cronograma): mostra o mês aberto ao lado da semana`.
+- Antes de abrir o pull request, rode `npm run lint`, `npm run typecheck` e `npm test`.
+- Tabela nova no banco precisa de RLS, das políticas e de um teste em `testes/seguranca`.
+
+## Documentação
+
+| Documento | O que tem |
+| --- | --- |
+| [plano-mvp.md](docs/plano-mvp.md) | Etapas, o que entra no MVP, segurança por etapa e decisões em aberto |
+| [modelo-de-dados.md](docs/modelo-de-dados.md) | Entidades e as regras do encaixe, do Ficou para trás, do Se der tempo e da migração |
+| [arquitetura.md](docs/arquitetura.md) | Diagramas de camadas, banco, login, criar atividade e migração |
+| [telas-que-faltam.md](docs/telas-que-faltam.md) | Telas que ainda não estão no protótipo |
+| [prototipo/](docs/prototipo/LEIAME.md) | Uma imagem por prancha do protótipo e o HTML original |
 
 ## Publicar na Vercel
 
-1. Importe o repositório na Vercel (detecta Next.js sozinha).
-2. Cadastre `SITE_URL`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `UPSTASH_REDIS_REST_URL` e `UPSTASH_REDIS_REST_TOKEN`. Não cadastre `SUPABASE_SECRET_KEY`.
-3. No GitHub, proteja a branch `main` exigindo o CI verde antes do merge.
+1. Importe o repositório na Vercel, que detecta o Next.js sozinha.
+2. Cadastre `SITE_URL`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `UPSTASH_REDIS_REST_URL` e `UPSTASH_REDIS_REST_TOKEN`. Não cadastre a `SUPABASE_SECRET_KEY`, que serve só para os testes.
+3. No GitHub, proteja a `main` exigindo o CI verde antes do merge.
