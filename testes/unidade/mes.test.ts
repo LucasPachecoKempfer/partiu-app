@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { mesPorExtenso, nomeDoMes } from "@/dominio/datas";
 import {
-  limitarMes,
   mesQueMostraODia,
   primeiroDoMes,
   semanasDoMes,
@@ -39,20 +38,20 @@ describe("os meses do calendário", () => {
     expect(nomeDoMes("2027-03-01")).toBe("março");
   });
 
-  it("só abrem do mês da ida ao mês da volta", () => {
-    expect(limitarMes("2026-11-01", RIO)).toBe(DEZEMBRO);
-    expect(limitarMes("2027-02-01", RIO)).toBe(JANEIRO);
-    expect(limitarMes(JANEIRO, RIO)).toBe(JANEIRO);
-    expect(temMesAntes(DEZEMBRO, RIO)).toBe(false);
-    expect(temMesDepois(DEZEMBRO, RIO)).toBe(true);
-    expect(temMesDepois(JANEIRO, RIO)).toBe(false);
+  it("andam livres, fora das férias também, de janeiro de 2000 a dezembro de 2100", () => {
+    expect(temMesAntes(DEZEMBRO)).toBe(true);
+    expect(temMesDepois(JANEIRO)).toBe(true);
+    expect(temMesAntes("2000-01-01")).toBe(false);
+    expect(temMesAntes("2000-02-01")).toBe(true);
+    expect(temMesDepois("2100-12-01")).toBe(false);
+    expect(temMesDepois("2100-11-01")).toBe(true);
   });
 
   it("vão junto quando o dia escolhido sai dos dois meses mostrados", () => {
-    const longa = { data_inicio: "2026-11-20", data_fim: "2027-02-10" };
-    expect(mesQueMostraODia("2026-11-01", "2026-12-28", longa)).toBe("2026-11-01"); // dezembro já aparece
-    expect(mesQueMostraODia("2026-11-01", "2027-01-05", longa)).toBe(JANEIRO);
-    expect(mesQueMostraODia(JANEIRO, "2026-11-25", longa)).toBe("2026-11-01");
+    expect(mesQueMostraODia("2026-11-01", "2026-12-28")).toBe("2026-11-01"); // dezembro já aparece
+    expect(mesQueMostraODia("2026-11-01", "2027-01-05")).toBe(JANEIRO);
+    expect(mesQueMostraODia(JANEIRO, "2026-11-25")).toBe("2026-11-01");
+    expect(mesQueMostraODia("2026-03-01", HOJE)).toBe(DEZEMBRO); // o mês tinha ido longe das férias
   });
 });
 

@@ -9,7 +9,7 @@ import { SemFerias } from "@/componentes/SemFerias";
 import { semanaEstaVazia, type Remarcacao } from "@/dominio/cronograma";
 import { dataNoFuso, intervaloDeDatas } from "@/dominio/datas";
 import { diasQueAindaDaoParaMarcar, fraseDoLugar, proximaOrdem } from "@/dominio/lugar-da-atividade";
-import { limitarMes, mesQueMostraODia, primeiroDoMes } from "@/dominio/mes";
+import { mesQueMostraODia, primeiroDoMes } from "@/dominio/mes";
 import { avisosDeTurnoLivre, chaveDaSugestao, semAsDispensadas } from "@/dominio/se-der-tempo";
 import { diaInicial, diasDaSemana } from "@/dominio/semana";
 import type { AtividadeEntrada } from "@/esquemas/atividade";
@@ -102,7 +102,7 @@ function Cronograma({
   // Hoje e as setas da semana levam o calendário junto, se o dia sair dos meses mostrados.
   function escolherNaTira(dia: string) {
     setDiaEscolhido(dia);
-    if (mesAberto) setMesAberto(mesQueMostraODia(mesAberto, dia, viagem));
+    if (mesAberto) setMesAberto(mesQueMostraODia(mesAberto, dia));
   }
 
   // Escolher no calendário abre a semana do dia e fecha o mês: o dia aparece logo embaixo.
@@ -112,7 +112,7 @@ function Cronograma({
   }
 
   function alternarMes() {
-    setMesAberto(mesAberto ? null : limitarMes(primeiroDoMes(diaMostrado), viagem));
+    setMesAberto(mesAberto ? null : primeiroDoMes(diaMostrado));
   }
 
   function abrirGaveta() {

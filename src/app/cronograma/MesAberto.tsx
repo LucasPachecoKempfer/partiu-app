@@ -3,11 +3,12 @@ import { BotaoIcone } from "@/componentes/Botao";
 import { Icone } from "@/componentes/Icone";
 import { dataPorExtenso, mesPorExtenso, nomeDoDia, nomeDoMes, numeroDoDia } from "@/dominio/datas";
 import {
-  limitarMes,
+  PRIMEIRO_MES,
   semanasDoMes,
   somarMeses,
   temMesAntes,
   temMesDepois,
+  ULTIMO_MES,
   type DiaNoMes,
 } from "@/dominio/mes";
 
@@ -52,18 +53,18 @@ export function MesAberto({
             icone="voltar"
             rotulo="Mês anterior"
             onClick={() => aoMudarMes(somarMeses(mes, -1))}
-            disabled={!temMesAntes(mes, viagem)}
+            disabled={!temMesAntes(mes)}
           />
           <BotaoIcone
             icone="avancar"
             rotulo="Próximo mês"
             onClick={() => aoMudarMes(somarMeses(mes, 1))}
-            disabled={!temMesDepois(mes, viagem)}
+            disabled={!temMesDepois(mes)}
           />
           {/* No celular os seletores não cabem ao lado das setas; o título do mês já diz qual é. */}
           <div className="hidden items-center gap-2 sm:flex">
-            <SeletorDoMes mes={mes} viagem={viagem} aoMudarMes={aoMudarMes} />
-            <SeletorDoAno mes={mes} viagem={viagem} aoMudarMes={aoMudarMes} />
+            <SeletorDoMes mes={mes} aoMudarMes={aoMudarMes} />
+            <SeletorDoAno mes={mes} aoMudarMes={aoMudarMes} />
           </div>
         </div>
         <Legenda />
@@ -83,16 +84,8 @@ export function MesAberto({
 const ESTILO_SELETOR =
   "h-11 cursor-pointer appearance-none rounded-[12px] border-[1.5px] border-borda bg-cartao pl-4 pr-10 font-semibold hover:border-mar";
 
-/** "dezembro", com os meses sem férias desligados. */
-function SeletorDoMes({
-  mes,
-  viagem,
-  aoMudarMes,
-}: {
-  mes: string;
-  viagem: DatasDaViagem;
-  aoMudarMes: (mes: string) => void;
-}) {
+/** "dezembro": os 12 meses do ano mostrado. */
+function SeletorDoMes({ mes, aoMudarMes }: { mes: string; aoMudarMes: (mes: string) => void }) {
   const ano = mes.slice(0, 4);
   const meses = Array.from({ length: 12 }, (_vazio, posicao) => `${ano}-${String(posicao + 1).padStart(2, "0")}-01`);
   return (
@@ -104,7 +97,7 @@ function SeletorDoMes({
         className={ESTILO_SELETOR}
       >
         {meses.map((opcao) => (
-          <option key={opcao} value={opcao} disabled={limitarMes(opcao, viagem) !== opcao}>
+          <option key={opcao} value={opcao}>
             {nomeDoMes(opcao)}
           </option>
         ))}
@@ -113,25 +106,17 @@ function SeletorDoMes({
   );
 }
 
-/** "2026": os anos das férias. Trocar o ano mantém o mês, se ele tiver férias. */
-function SeletorDoAno({
-  mes,
-  viagem,
-  aoMudarMes,
-}: {
-  mes: string;
-  viagem: DatasDaViagem;
-  aoMudarMes: (mes: string) => void;
-}) {
-  const primeiroAno = Number(viagem.data_inicio.slice(0, 4));
-  const ultimoAno = Number(viagem.data_fim.slice(0, 4));
+/** "2026": de 2000 a 2100, como as datas da viagem. Trocar o ano mantém o mês. */
+function SeletorDoAno({ mes, aoMudarMes }: { mes: string; aoMudarMes: (mes: string) => void }) {
+  const primeiroAno = Number(PRIMEIRO_MES.slice(0, 4));
+  const ultimoAno = Number(ULTIMO_MES.slice(0, 4));
   const anos = Array.from({ length: ultimoAno - primeiroAno + 1 }, (_vazio, posicao) => String(primeiroAno + posicao));
   return (
     <ComSetinha>
       <select
         aria-label="Ano"
         value={mes.slice(0, 4)}
-        onChange={(evento) => aoMudarMes(limitarMes(`${evento.target.value}${mes.slice(4)}`, viagem))}
+        onChange={(evento) => aoMudarMes(`${evento.target.value}${mes.slice(4)}`)}
         className={ESTILO_SELETOR}
       >
         {anos.map((ano) => (

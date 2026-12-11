@@ -1,4 +1,5 @@
 import { somarDias } from "./datas";
+import { PRIMEIRA_DATA_ACEITA, ULTIMA_DATA_ACEITA } from "./periodo";
 import { diasDaSemana, segundaDaSemana, situacaoDoDia, type SituacaoDoDia } from "./semana";
 
 /**
@@ -39,31 +40,29 @@ export function somarMeses(mes: string, quantidade: number): string {
   return `${ano}-${numero}-01`;
 }
 
-/** Dá para abrir do mês da ida ao mês da volta; fora disso, fica no mais perto. */
-export function limitarMes(mes: string, viagem: DatasDaViagem): string {
-  const primeiro = primeiroDoMes(viagem.data_inicio);
-  const ultimo = primeiroDoMes(viagem.data_fim);
-  if (mes < primeiro) return primeiro;
-  if (mes > ultimo) return ultimo;
-  return mes;
+/**
+ * O calendário anda livre, mesmo fora das férias (para ver quanto falta, por exemplo), dentro
+ * da mesma faixa de anos aceita nas datas da viagem.
+ */
+export const PRIMEIRO_MES = primeiroDoMes(PRIMEIRA_DATA_ACEITA);
+export const ULTIMO_MES = primeiroDoMes(ULTIMA_DATA_ACEITA);
+
+export function temMesAntes(mes: string): boolean {
+  return mes > PRIMEIRO_MES;
 }
 
-export function temMesAntes(mes: string, viagem: DatasDaViagem): boolean {
-  return mes > primeiroDoMes(viagem.data_inicio);
-}
-
-export function temMesDepois(mes: string, viagem: DatasDaViagem): boolean {
-  return mes < primeiroDoMes(viagem.data_fim);
+export function temMesDepois(mes: string): boolean {
+  return mes < ULTIMO_MES;
 }
 
 /**
  * O calendário mostra dois meses lado a lado. Se o dia escolhido na tira (pelo Hoje ou pelas
  * setas da semana) sair deles, o calendário vai junto para o mês desse dia.
  */
-export function mesQueMostraODia(mes: string, dia: string, viagem: DatasDaViagem): string {
+export function mesQueMostraODia(mes: string, dia: string): string {
   const mesDoDia = primeiroDoMes(dia);
   if (mesDoDia === mes || mesDoDia === somarMeses(mes, 1)) return mes;
-  return limitarMes(mesDoDia, viagem);
+  return mesDoDia;
 }
 
 /** As semanas do calendário do mês, de segunda a domingo, cada dia já com as suas marcas. */
