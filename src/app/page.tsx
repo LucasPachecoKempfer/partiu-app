@@ -5,7 +5,8 @@ export default function Inicio() {
   return (
     <>
       <Navbar ativo="/" />
-      <main className="largura-da-pagina flex-1 py-8 sm:py-10">
+      {/* Flex em coluna: no desktop, o Início estica até o fim da janela, com o Assistente crescendo. */}
+      <main className="largura-da-pagina flex flex-1 flex-col pb-10 pt-6 sm:pt-[30px]">
         <PainelInicio />
       </main>
     </>

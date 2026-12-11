@@ -14,11 +14,16 @@ import {
 import { turnoDoHorario } from "./turnos";
 import { TURNOS, type Categoria, type Duracao, type Turno } from "./tipos";
 
-/** O que a pessoa preencheu na gaveta de Nova atividade. */
+/** O que a pessoa preencheu na gaveta de Nova atividade, ou o que um item do Se der tempo já tem. */
 export type PedidoEncaixe = {
   duracao: Duracao;
   categoria?: Categoria | null;
   horario?: string | null;
+  /**
+   * O turno que a pessoa já tinha escolhido: o turno preferido de um item do Se der tempo, ou o
+   * turno onde estava o que ficou para trás. Ganha pontos, mas não obriga, como o horário.
+   */
+  turnoPreferido?: Turno | null;
 };
 
 export type ContextoEncaixe = {
@@ -46,6 +51,7 @@ export const TURNO_DA_CATEGORIA: Partial<Record<Categoria, Turno>> = {
 
 /** Pesos do modelo v1 [Suposição: ponto de partida, ajustar com uso real]. */
 export const PONTOS = {
+  turnoPreferido: 4,
   combinaComCategoria: 3,
   turnoVazio: 2,
   diaAbaixoDaMedia: 1,
@@ -150,9 +156,10 @@ function pontosDoDia(plano: Plano, data: string): number {
   return pontos;
 }
 
-/** Prefere o turno da categoria e o turno que ainda está vazio. */
+/** Prefere o turno que a pessoa escolheu, o da categoria e o turno que ainda está vazio. */
 function pontosDoTurno(pedido: PedidoEncaixe, dia: OcupacaoDia | undefined, turno: Turno): number {
   let pontos = 0;
+  if (pedido.turnoPreferido === turno) pontos += PONTOS.turnoPreferido;
   if (pedido.categoria && TURNO_DA_CATEGORIA[pedido.categoria] === turno) {
     pontos += PONTOS.combinaComCategoria;
   }

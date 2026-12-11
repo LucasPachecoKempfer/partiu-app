@@ -97,7 +97,7 @@ Gaveta lateral à direita, a mesma das pranchas 07 e 08.
 - Se veio do assistente: "Sugerida pelo assistente" com a dica original.
 - Ações: "Marcar como feita" / "Desmarcar", "Editar", "Mover", "Pedir alternativa ao assistente" e "Excluir" em coral para texto.
 
-**Fluxo:** "Editar" vira o formulário da prancha 07 preenchido. Excluir mostra o toast com "Desfazer" por 6 segundos, sem confirmação. Atividade não feita num turno que passou ganha "Ficou para trás" e "Remarcar".
+**Fluxo:** "Editar" vira o formulário da prancha 07 preenchido. Excluir pergunta antes ("Apagar “Museu do Amanhã”?", com Cancelar e Apagar; pedido do Lucas em 11/12/2026) e depois mostra o toast com "Desfazer" por 6 segundos. Atividade não feita num turno que passou ganha "Ficou para trás" e "Remarcar".
 
 **Suposições:** gaveta, não página; anexar ingresso; sem conta, o botão do assistente some.
 

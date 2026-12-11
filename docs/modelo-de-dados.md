@@ -169,6 +169,7 @@ O encaixe escolhe o primeiro turno livre que respeita o ritmo da viagem, preferi
 
 | Critério | Pontos | Exemplo |
 |---|---|---|
+| Turno que a pessoa já tinha escolhido | +4 | O turno preferido de um item do Se der tempo, ou onde estava o que ficou para trás (Sugestões para você, no Início) |
 | Turno combina com a categoria | +3 | Ao ar livre na manhã, Comida e festa na noite, Cultura na tarde |
 | Turno está vazio | +2 | Prefere não amontoar rapidinhos |
 | Dia tem menos atividades que a média da viagem | +1 | Espalha ao longo das férias |
@@ -223,8 +224,8 @@ Uma atividade vira "Ficou para trás" quando o dia dela termina e ninguém marco
 ### "Se der tempo"
 
 - É a lista de atividades com data vazia. Cada uma pode ter um turno preferido (o chip "Tarde").
-- Nada sai dessa lista sozinho. Quando sobra um turno livre hoje ou amanhã que combina com o turno preferido, o item aparece em "Sugestões para você", com Adicionar e Agora não. No MVP, sem assistente, esse aviso aparece no próprio cronograma, ao lado do turno livre.
-- Sem conta, a lista existe igual, mas o aviso de turno livre aparece só no cronograma, já que não há assistente. **[Suposição]**
+- Nada sai dessa lista sozinho. No MVP, sem assistente, o item aparece em dois lugares, sempre com Adicionar e Agora não: no cronograma, ao lado de um turno livre de hoje ou amanhã que combina com o turno preferido; e em "Sugestões para você", no Início, já no turno livre que o encaixe escolher, em qualquer dia das férias (`src/dominio/sugestoes.ts`; decidido pelo Lucas em 11/12/2026). O que ficou para trás também entra nas sugestões, antes do Se der tempo.
+- Sem conta funciona igual, porque nada disso depende do assistente. Na etapa 3, as Sugestões para você ganham também programas novos, vindos do assistente.
 
 ## Regra: migração do plano sem conta para a conta
 

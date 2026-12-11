@@ -83,7 +83,7 @@ Exemplos: `feat(navbar): centraliza as abas como no protótipo`, `fix(proxy): li
 
 ## Visual (guia visual, prancha 01)
 
-Tokens em `src/estilos/tokens.css` e `src/app/globals.css`. Regra 60-30-10: areia `#F2EBE1` no fundo (cartões e navbar `#FCFAF7`, borda `#E2DACE`, chip `#EFE7DB`), mar `#1F6F6B` nos botões e no turno de agora, coral `#F06B4F` no destaque. Títulos em Bricolage Grotesque, texto em Plus Jakarta Sans. Tamanhos 15 a 42 px, multiplicados pelo botão Aa (100/115/130%). Classes de tamanho: `text-menor`, `text-corpo`, `text-titulo-cartao`, `text-titulo-secao`, `text-titulo-pagina`. Página de referência: `/guia-visual`.
+Tokens em `src/estilos/tokens.css` e `src/app/globals.css`. Regra 60-30-10: areia `#F2EBE1` no fundo (cartões e navbar `#FCFAF7`, borda `#E2DACE`, chip `#EFE7DB`), mar `#1F6F6B` nos botões e no turno de agora, coral `#F06B4F` no destaque. Títulos em Bricolage Grotesque, texto em Plus Jakarta Sans. Tamanhos 15 a 42 px, multiplicados pelo botão Aa (100/115/130%). Classes de tamanho: `text-menor`, `text-corpo`, `text-corpo-grande` (19 px, programa nos turnos do Início), `text-titulo-cartao`, `text-titulo-secao`, `text-titulo-pagina`. Página de referência: `/guia-visual`.
 
 Fundo: areia, decidido pelo Lucas em 10/12/2026 (o off-white `#F3F3F0` dos docs ficou para trás). Ícone e logo pretos (`#1F2A2E`), decidido pelo Lucas em 10/12/2026: o desenho está em `src/componentes/Logo.tsx` e `src/app/icon.svg`. Ainda em teste no protótipo: balão verde ou cinza, botão + ao lado ou embaixo.
 

@@ -73,6 +73,13 @@ export function nomeCurtoDoDia(data: string): string {
   return formatar(data, { weekday: "short" });
 }
 
+const DIA_DA_SEMANA = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
+
+/** "Sexta", "Sábado": o dia da semana sem o "-feira", para começar uma linha. */
+export function diaDaSemanaCurto(data: string): string {
+  return DIA_DA_SEMANA[diaDaSemana(data)];
+}
+
 const NO_DIA_DA_SEMANA = ["no domingo", "na segunda", "na terça", "na quarta", "na quinta", "na sexta", "no sábado"];
 
 /** "na quinta", "no sábado": o dia da semana como entra numa frase. */

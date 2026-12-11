@@ -29,6 +29,7 @@ export function DiaEscolhido({
   previa,
   sugestoes,
   aoMarcarFeita,
+  aoApagar,
 }: {
   data: string;
   hoje: string;
@@ -40,6 +41,7 @@ export function DiaEscolhido({
   previa: Previa | null;
   sugestoes: SugestoesDeTurnoLivre;
   aoMarcarFeita: (atividade: Atividade, feita: boolean) => void;
+  aoApagar: (atividade: Atividade) => void;
 }) {
   const dia = atividadesDoDia(atividades, data);
   const { feitas, total } = progressoDoDia(dia);
@@ -61,7 +63,12 @@ export function DiaEscolhido({
           <GrupoDoDia icone="cal" titulo="O dia todo">
             {dia.diaTodo.map((atividade) => (
               <li key={atividade.id}>
-                <CartaoAtividade atividade={atividade} emAndamento={data === hoje} aoMarcarFeita={aoMarcarFeita} />
+                <CartaoAtividade
+                  atividade={atividade}
+                  emAndamento={data === hoje}
+                  aoMarcarFeita={aoMarcarFeita}
+                  aoApagar={aoApagar}
+                />
               </li>
             ))}
             {previaDoDiaTodo && (
@@ -83,6 +90,7 @@ export function DiaEscolhido({
             mostrarLivre={!ocupadoODiaTodo}
             sugestao={sugestaoDoTurno(sugestoes, { data, turno })}
             aoMarcarFeita={aoMarcarFeita}
+            aoApagar={aoApagar}
           />
         ))}
 
@@ -90,7 +98,12 @@ export function DiaEscolhido({
           <GrupoDoDia icone="cal" titulo="Sem turno">
             {dia.semTurno.map((atividade) => (
               <li key={atividade.id}>
-                <CartaoAtividade atividade={atividade} emAndamento={false} aoMarcarFeita={aoMarcarFeita} />
+                <CartaoAtividade
+                  atividade={atividade}
+                  emAndamento={false}
+                  aoMarcarFeita={aoMarcarFeita}
+                  aoApagar={aoApagar}
+                />
               </li>
             ))}
           </GrupoDoDia>
@@ -109,6 +122,7 @@ function TurnoDoDia({
   mostrarLivre,
   sugestao,
   aoMarcarFeita,
+  aoApagar,
 }: {
   turno: Turno;
   atividades: Atividade[];
@@ -120,6 +134,7 @@ function TurnoDoDia({
   /** Um item do Se der tempo para este turno, que está livre. */
   sugestao: SugestaoDoTurno | null;
   aoMarcarFeita: (atividade: Atividade, feita: boolean) => void;
+  aoApagar: (atividade: Atividade) => void;
 }) {
   const vazio = atividades.length === 0 && !bloqueio && !previa;
   if (vazio && !mostrarLivre) return null;
@@ -139,7 +154,12 @@ function TurnoDoDia({
       )}
       {atividades.map((atividade) => (
         <li key={atividade.id}>
-          <CartaoAtividade atividade={atividade} emAndamento={emAndamento} aoMarcarFeita={aoMarcarFeita} />
+          <CartaoAtividade
+            atividade={atividade}
+            emAndamento={emAndamento}
+            aoMarcarFeita={aoMarcarFeita}
+            aoApagar={aoApagar}
+          />
         </li>
       ))}
       {previa && (

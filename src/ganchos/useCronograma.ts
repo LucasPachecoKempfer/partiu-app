@@ -16,7 +16,9 @@ export type EstadoDoCronograma =
   | ({ situacao: "pronto" } & PlanoCarregado);
 
 export const ERRO_AO_SALVAR = "Não deu para salvar agora. Tente de novo.";
-const ERRO_AO_DESFAZER = "Não deu para desfazer. A atividade continua no cronograma.";
+const ERRO_AO_DESFAZER_ADICIONAR = "Não deu para desfazer. A atividade continua no cronograma.";
+const ERRO_AO_APAGAR = "Não deu para apagar agora. Tente de novo.";
+const ERRO_AO_RESTAURAR = "Não deu para desfazer. A atividade continua apagada.";
 
 /**
  * O plano da viagem ativa para o cronograma, com as ações que a tela oferece.
@@ -115,6 +117,15 @@ export function useCronograma(agora: Date) {
   );
 
   /**
+   * O Desfazer de uma sugestão aceita no Início: grava de novo a versão de antes, então o item
+   * volta para onde estava (Se der tempo ou Ficou para trás), com o mesmo turno preferido.
+   */
+  const voltarComoEstava = useCallback(
+    (anterior: Atividade) => salvar(entradaDaAtividade(anterior)),
+    [salvar],
+  );
+
+  /**
    * Grava uma atividade nova e põe no plano. Se falhar, o erro sobe para a gaveta,
    * que mostra a mensagem e continua aberta com o que a pessoa digitou.
    */
@@ -127,8 +138,8 @@ export function useCronograma(agora: Date) {
     return salva;
   }, []);
 
-  /** O Desfazer do aviso: apaga a que acabou de entrar. */
-  const desfazerAdicionar = useCallback(async (id: string) => {
+  /** Apaga (marca apagado_em, para o Desfazer) e tira do plano. Devolve se deu certo. */
+  const apagarDoPlano = useCallback(async (id: string, mensagemDeErro: string): Promise<boolean> => {
     try {
       await repositorio().apagarAtividade(id);
       setErroAoSalvar(null);
@@ -137,13 +148,53 @@ export function useCronograma(agora: Date) {
           ? { ...anterior, atividades: anterior.atividades.filter((atividade) => atividade.id !== id) }
           : anterior,
       );
+      return true;
     } catch (erro) {
-      console.error("Não deu para desfazer", erro);
-      setErroAoSalvar(ERRO_AO_DESFAZER);
+      console.error("Não deu para apagar a atividade", id, erro);
+      setErroAoSalvar(mensagemDeErro);
+      return false;
     }
   }, []);
 
-  return { estado, erroAoSalvar, marcarFeita, remarcar, adicionar, desfazerAdicionar };
+  /** O Desfazer do aviso: apaga a que acabou de entrar. */
+  const desfazerAdicionar = useCallback(
+    (id: string) => apagarDoPlano(id, ERRO_AO_DESFAZER_ADICIONAR),
+    [apagarDoPlano],
+  );
+
+  /** O botão de apagar da atividade. Depois dele vem o aviso com Desfazer, que chama restaurar. */
+  const apagar = useCallback(
+    (atividade: Atividade) => apagarDoPlano(atividade.id, ERRO_AO_APAGAR),
+    [apagarDoPlano],
+  );
+
+  /** O Desfazer do apagar: a atividade volta para o plano como estava. */
+  const restaurar = useCallback(async (atividade: Atividade) => {
+    try {
+      await repositorio().desfazerApagar(atividade.id);
+      setErroAoSalvar(null);
+      setEstado((anterior) =>
+        anterior.situacao === "pronto"
+          ? { ...anterior, atividades: [...anterior.atividades, { ...atividade, apagado_em: null }] }
+          : anterior,
+      );
+    } catch (erro) {
+      console.error("Não deu para desfazer o apagar", atividade.id, erro);
+      setErroAoSalvar(ERRO_AO_RESTAURAR);
+    }
+  }, []);
+
+  return {
+    estado,
+    erroAoSalvar,
+    marcarFeita,
+    remarcar,
+    voltarComoEstava,
+    adicionar,
+    desfazerAdicionar,
+    apagar,
+    restaurar,
+  };
 }
 
 async function carregarPlano(agora: Date): Promise<PlanoCarregado | null> {

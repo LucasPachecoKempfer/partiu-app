@@ -25,7 +25,8 @@ const TIPOGRAFIA = [
   ["text-titulo-pagina font-titulo font-semibold", "Para onde você vai?", "42 px, título da página"],
   ["text-titulo-secao font-titulo font-semibold", "Sugestões para você", "26 px, seção"],
   ["text-titulo-cartao font-titulo font-semibold", "Pôr do sol no Arpoador", "21 px, cartão"],
-  ["text-corpo", "Chegue uns 30 minutos antes para pegar lugar na pedra.", "17 px, texto"],
+  ["text-corpo-grande font-bold", "Museu do Amanhã", "19 px, programa nos turnos do Início"],
+  ["text-corpo","Chegue uns 30 minutos antes para pegar lugar na pedra.", "17 px, texto"],
   ["text-menor text-texto-suave", "Terça, 22, à tarde", "15 px, o menor do site"],
 ] as const;
 

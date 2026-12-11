@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ButtonHTMLAttributes, ComponentProps, ReactNode } from "react";
 import { Icone, type NomeIcone } from "./Icone";
 
-type Variante = "principal" | "secundario" | "selecionado" | "sobreCor" | "texto";
+type Variante = "principal" | "secundario" | "selecionado" | "sobreCor" | "texto" | "perigo";
 
 // not-disabled:hover: botão desativado não acende. Vale também no BotaoLink, que é um <a>.
 const ESTILO: Record<Variante, string> = {
@@ -12,7 +12,9 @@ const ESTILO: Record<Variante, string> = {
   selecionado: "bg-mar-claro text-mar border-[1.5px] border-mar not-disabled:hover:bg-branco",
   // Claro e sem borda, para ficar sobre um cartão colorido ("Remarcar para amanhã" no coral).
   sobreCor: "bg-cartao text-texto not-disabled:hover:bg-branco",
-  texto: "bg-transparent text-mar hover:underline",
+  texto: "bg-transparent text-mar not-disabled:hover:underline",
+  // O "Apagar" da confirmação: o vermelho do texto coral, que dá contraste com o branco.
+  perigo: "bg-coral-texto text-branco not-disabled:hover:brightness-110",
 };
 
 /**
