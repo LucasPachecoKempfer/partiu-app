@@ -47,6 +47,7 @@ Exemplos: `feat(navbar): centraliza as abas como no protótipo`, `fix(proxy): li
 - MVP sem assistente de IA: cronograma montado à mão primeiro. IA só na etapa 3.
 - Uma pessoa pode ter várias viagens, com uma ativa por vez (índice único parcial `(dono_id) where ativa`).
 - Desktop primeiro (decidido em 10/12/2026): as telas seguem o protótipo de 1440 px, sem responsivo por enquanto. A versão de celular vem depois, provavelmente em React Native.
+- Telas maiores que 1440 px (decidido em 11/12/2026): a página fica mais larga, até 1680 px (classe `max-w-pagina`), e tudo cresce devagar com `zoom` no body: 1,1x em 1920 px, 1,2x em 2400 px, até 1,25x (`src/app/globals.css`). Crescer na proporção cheia (até 1,5x) ficou grande demais. Escreva as medidas em px como no protótipo; o zoom cuida do resto.
 - Viagem de no máximo 366 dias contando a ida e a volta, com datas entre 2000 e 2100 (decidido em 10/12/2026). O app (`src/dominio/periodo.ts`) e o banco conferem o mesmo limite.
 - Nomes de uma letra proibidos, inclusive em callbacks curtos: `(bloqueio) => bloqueio.id`, não `(b) => b.id` (decidido em 10/12/2026; regra `id-length` do ESLint).
 

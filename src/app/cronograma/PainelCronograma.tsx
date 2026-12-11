@@ -115,14 +115,15 @@ function Cronograma({
   return (
     <div className="grid grid-cols-[minmax(0,1fr)_380px] gap-11">
       <div>
-        <header className="mb-[26px] flex items-start justify-between gap-6">
+        {/* Como na prancha 05, o botão fica alinhado embaixo, com a linha do destino. */}
+        <header className="mb-[26px] flex items-end justify-between gap-6">
           <div>
             <h1 className="text-titulo-pagina">Cronograma</h1>
             <p className="mt-1 text-corpo text-texto-suave">
               {viagem.nome_destino}, de {intervaloDeDatas(viagem.data_inicio, viagem.data_fim)}
             </p>
           </div>
-          <Botao onClick={abrirGaveta} className="mt-1">
+          <Botao onClick={abrirGaveta}>
             <Icone nome="mais" tamanho={18} />
             Nova atividade
           </Botao>

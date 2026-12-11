@@ -17,7 +17,7 @@ export function Navbar({ ativo }: { ativo?: string }) {
           não importa a largura da logo ou dos botões da direita. */}
       <nav
         aria-label="Principal"
-        className="mx-auto grid h-[76px] max-w-[1440px] grid-cols-[1fr_auto_1fr] items-center gap-6 px-12"
+        className="mx-auto grid h-[76px] max-w-pagina grid-cols-[1fr_auto_1fr] items-center gap-6 px-12"
       >
         <Link href="/" aria-label="Partiu, ir para o Início" className="justify-self-start">
           <Logo tamanho={40} />
