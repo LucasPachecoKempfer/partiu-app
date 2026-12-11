@@ -88,11 +88,11 @@ flowchart LR
 ### 1. MVP: cronograma à mão, sem conta
 
 - Criar férias com destino digitado, datas, quem vai, ritmo, gostos e turnos ocupados (versão simples da prancha 10, sem o catálogo de destinos nem o rascunho). Feito em `/ferias`.
-- Cronograma semanal com no máximo 7 dias, dias passados apagados, e o mês aberto (pranchas 05 e 06). A semana está feita em `/cronograma`: tira de segunda a domingo, dia escolhido com Manhã, Tarde e Noite, selo Agora, marcar feita, Ficou para trás com Remarcar e Se der tempo. Faltam o mês aberto, o botão Nova atividade e o aviso de turno livre ao lado do turno (`avisosDeTurnoLivre`, já pronto no domínio). O cartão do destino usa a praia do protótipo como foto provisória (`src/imagens/praia-provisoria.jpg`) até o catálogo da etapa 4.
-- Nova atividade na gaveta, com "Quanto tempo leva?" antes de Turno e o caso "O dia todo" (07 e 08).
-- "O Partiu encaixa" por regra simples, sem IA.
+- Cronograma semanal com no máximo 7 dias, dias passados apagados, e o mês aberto (pranchas 05 e 06). A semana está feita em `/cronograma`: tira de segunda a domingo, dia escolhido com Manhã, Tarde e Noite, selo Agora, marcar feita, Ficou para trás com Remarcar e Se der tempo. Faltam o mês aberto e o aviso de turno livre ao lado do turno (`avisosDeTurnoLivre`, já pronto no domínio). O cartão do destino usa a praia do protótipo como foto provisória (`src/imagens/praia-provisoria.jpg`) até o catálogo da etapa 4.
+- Nova atividade na gaveta, com "Quanto tempo leva?" antes de Turno e o caso "O dia todo" (07 e 08). Feita no `/cronograma`: o cronograma vai para o dia escolhido e mostra "Vai entrar aqui" enquanto a pessoa preenche; o horário leva o turno junto; turno ocupado, cheio ou acima do ritmo mostra um aviso, mas deixa salvar; depois de salvar, aviso com Desfazer (11). Mais opções tem categoria, prioridade e ao ar livre. **Falta "Repetir todo dia"**: fica para quando houver apagar atividade, porque apagar uma da série precisa perguntar "só esta ou todas".
+- "O Partiu encaixa" por regra simples, sem IA. Ligado na gaveta: mostra onde vai entrar antes de salvar, ou avisa que vai para Se der tempo.
 - Início com os três turnos do dia, turno de agora selecionado sozinho, Feito, Ficou para trás e Se der tempo (03 sem o assistente).
-- Estados: semana vazia, aviso de modo sem conta, desfazer depois de adicionar (11).
+- Estados: semana vazia, aviso de modo sem conta, desfazer depois de adicionar (11). Semana vazia e Desfazer feitos no cronograma; a semana vazia não tem "Pedir sugestões" até o assistente (etapa 3).
 - Tudo salvo no navegador (IndexedDB, `src/repositorio/local`).
 - Pronto quando: alguém planeja 16 dias de férias, fecha o navegador e volta com tudo lá.
 

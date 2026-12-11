@@ -1,4 +1,4 @@
-import { dataPorExtenso, diaDaSemana, somarDias } from "./datas";
+import { dataPorExtenso, noDiaDaSemana, somarDias } from "./datas";
 import {
   contaNoPlano,
   diaEstaLivre,
@@ -45,6 +45,19 @@ export function atividadesDoDia<Atividade extends AtividadeDoDia>(
   return { diaTodo, porTurno, semTurno: emTurnos.filter((atividade) => !atividade.turno) };
 }
 
+/** A semana não tem nenhuma atividade nem turno ocupado: o cronograma mostra o convite "Nada marcado". */
+export function semanaEstaVazia(
+  dias: readonly string[],
+  atividades: readonly AtividadeNoPlano[],
+  bloqueados: readonly TurnoBloqueado[],
+): boolean {
+  const naSemana = (data: string | null | undefined) => Boolean(data && dias.includes(data));
+  return (
+    !atividades.some((atividade) => naSemana(atividade.data) && contaNoPlano(atividade)) &&
+    !bloqueados.some((bloqueio) => naSemana(bloqueio.data))
+  );
+}
+
 /** "1 de 3 feitas": quantas do dia já foram marcadas. */
 export function progressoDoDia(dia: AtividadesDoDia<AtividadeNoPlano>): { feitas: number; total: number } {
   const todas = [dia.diaTodo, ...TURNOS.map((turno) => dia.porTurno[turno]), dia.semTurno].flat();
@@ -53,8 +66,6 @@ export function progressoDoDia(dia: AtividadesDoDia<AtividadeNoPlano>): { feitas
     total: todas.length,
   };
 }
-
-const NO_DIA_DA_SEMANA = ["no domingo", "na segunda", "na terça", "na quarta", "na quinta", "na sexta", "no sábado"];
 
 /**
  * Quando a atividade estava marcada, como o cartão Ficou para trás diz:
@@ -66,7 +77,7 @@ export function quandoEstava(data: string, turno: Turno | null | undefined, hoje
   if (data === somarDias(hoje, -1)) return `ontem${noTurno}`;
 
   const nestaSemana = data > somarDias(hoje, -7) && data < hoje;
-  if (nestaSemana) return `${NO_DIA_DA_SEMANA[diaDaSemana(data)]}${noTurno}`;
+  if (nestaSemana) return `${noDiaDaSemana(data)}${noTurno}`;
   return `em ${dataPorExtenso(data)}${noTurno}`;
 }
 

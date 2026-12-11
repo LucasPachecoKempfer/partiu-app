@@ -15,7 +15,8 @@ export type EstadoDoCronograma =
   | { situacao: "sem_viagem" }
   | ({ situacao: "pronto" } & PlanoCarregado);
 
-const ERRO_AO_SALVAR = "Não deu para salvar agora. Tente de novo.";
+export const ERRO_AO_SALVAR = "Não deu para salvar agora. Tente de novo.";
+const ERRO_AO_DESFAZER = "Não deu para desfazer. A atividade continua no cronograma.";
 
 /**
  * O plano da viagem ativa para o cronograma, com as ações que a tela oferece.
@@ -107,7 +108,35 @@ export function useCronograma(agora: Date) {
     [salvar],
   );
 
-  return { estado, erroAoSalvar, marcarFeita, remarcar };
+  /**
+   * Grava uma atividade nova e põe no plano. Se falhar, o erro sobe para a gaveta,
+   * que mostra a mensagem e continua aberta com o que a pessoa digitou.
+   */
+  const adicionar = useCallback(async (nova: AtividadeEntrada) => {
+    const salva = await repositorio().salvarAtividade(nova);
+    setEstado((anterior) =>
+      anterior.situacao === "pronto" ? { ...anterior, atividades: [...anterior.atividades, salva] } : anterior,
+    );
+    return salva;
+  }, []);
+
+  /** O Desfazer do aviso: apaga a que acabou de entrar. */
+  const desfazerAdicionar = useCallback(async (id: string) => {
+    try {
+      await repositorio().apagarAtividade(id);
+      setErroAoSalvar(null);
+      setEstado((anterior) =>
+        anterior.situacao === "pronto"
+          ? { ...anterior, atividades: anterior.atividades.filter((atividade) => atividade.id !== id) }
+          : anterior,
+      );
+    } catch (erro) {
+      console.error("Não deu para desfazer", erro);
+      setErroAoSalvar(ERRO_AO_DESFAZER);
+    }
+  }, []);
+
+  return { estado, erroAoSalvar, marcarFeita, remarcar, adicionar, desfazerAdicionar };
 }
 
 async function carregarPlano(agora: Date): Promise<PlanoCarregado | null> {

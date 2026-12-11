@@ -1,6 +1,7 @@
 import { BolinhaCategoria } from "@/componentes/BolinhaCategoria";
 import { Etiqueta } from "@/componentes/Etiqueta";
 import { Icone } from "@/componentes/Icone";
+import type { Categoria, Turno } from "@/dominio/tipos";
 import { horarioCurto } from "@/dominio/turnos";
 import type { Atividade } from "@/repositorio/tipos";
 
@@ -54,6 +55,28 @@ export function CartaoAtividade({
       >
         {feita && <Icone nome="ok" tamanho={16} />}
       </button>
+    </div>
+  );
+}
+
+/** A atividade que está sendo criada na gaveta, onde ela vai entrar. Nada foi gravado ainda. */
+export type Previa = { titulo: string; categoria: Categoria | null; turno: Turno | null };
+
+/** Cartão tracejado "Vai entrar aqui" das pranchas 07 e 08, atrás da gaveta aberta. */
+export function CartaoPrevia({ previa }: { previa: Previa }) {
+  return (
+    <div className="flex items-center gap-4 rounded-[18px] border-2 border-dashed border-mar bg-cartao px-[22px] py-[18px]">
+      {previa.categoria ? (
+        <BolinhaCategoria categoria={previa.categoria} />
+      ) : (
+        <span aria-hidden="true" className="size-3 shrink-0 rounded-full bg-mar" />
+      )}
+      <div className="min-w-0 flex-1">
+        <p className="font-bold">{previa.titulo.trim() || "Nova atividade"}</p>
+        <p className="text-menor font-semibold text-mar">
+          {previa.turno ? "Vai entrar aqui" : "Vai ocupar a manhã, a tarde e a noite"}
+        </p>
+      </div>
     </div>
   );
 }

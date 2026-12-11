@@ -6,7 +6,7 @@ import { tituloDoDia } from "@/dominio/semana";
 import { ROTULO_TURNO, TURNOS, type Turno } from "@/dominio/tipos";
 import { FAIXA_TURNO, turnoDeAgora } from "@/dominio/turnos";
 import type { Atividade, TurnoBloqueado } from "@/repositorio/tipos";
-import { CartaoAtividade } from "./CartaoAtividade";
+import { CartaoAtividade, CartaoPrevia, type Previa } from "./CartaoAtividade";
 
 /** "Hoje, quarta-feira", o progresso do dia e as atividades de Manhã, Tarde e Noite. */
 export function DiaEscolhido({
@@ -16,6 +16,7 @@ export function DiaEscolhido({
   viagem,
   atividades,
   bloqueados,
+  previa,
   aoMarcarFeita,
 }: {
   data: string;
@@ -24,12 +25,15 @@ export function DiaEscolhido({
   viagem: { fuso: string };
   atividades: Atividade[];
   bloqueados: TurnoBloqueado[];
+  /** A atividade da gaveta aberta, se ela vai entrar neste dia. */
+  previa: Previa | null;
   aoMarcarFeita: (atividade: Atividade, feita: boolean) => void;
 }) {
   const dia = atividadesDoDia(atividades, data);
   const { feitas, total } = progressoDoDia(dia);
   const turnoEmAndamento = data === hoje ? turnoDeAgora(agora, viagem.fuso) : null;
-  const ocupadoODiaTodo = dia.diaTodo.length > 0;
+  const previaDoDiaTodo = previa && !previa.turno ? previa : null;
+  const ocupadoODiaTodo = dia.diaTodo.length > 0 || previaDoDiaTodo !== null;
 
   return (
     <section aria-labelledby="titulo-do-dia">
@@ -48,6 +52,11 @@ export function DiaEscolhido({
                 <CartaoAtividade atividade={atividade} emAndamento={data === hoje} aoMarcarFeita={aoMarcarFeita} />
               </li>
             ))}
+            {previaDoDiaTodo && (
+              <li>
+                <CartaoPrevia previa={previaDoDiaTodo} />
+              </li>
+            )}
           </GrupoDoDia>
         )}
 
@@ -56,6 +65,7 @@ export function DiaEscolhido({
             key={turno}
             turno={turno}
             atividades={dia.porTurno[turno]}
+            previa={previa?.turno === turno ? previa : null}
             bloqueio={bloqueados.find((bloqueio) => bloqueio.data === data && bloqueio.turno === turno)}
             emAndamento={turno === turnoEmAndamento}
             mostrarLivre={!ocupadoODiaTodo}
@@ -80,6 +90,7 @@ export function DiaEscolhido({
 function TurnoDoDia({
   turno,
   atividades,
+  previa,
   bloqueio,
   emAndamento,
   mostrarLivre,
@@ -87,13 +98,14 @@ function TurnoDoDia({
 }: {
   turno: Turno;
   atividades: Atividade[];
+  previa: Previa | null;
   bloqueio: TurnoBloqueado | undefined;
   emAndamento: boolean;
   /** Num dia com atividade de dia todo, turno vazio não está livre. */
   mostrarLivre: boolean;
   aoMarcarFeita: (atividade: Atividade, feita: boolean) => void;
 }) {
-  const vazio = atividades.length === 0 && !bloqueio;
+  const vazio = atividades.length === 0 && !bloqueio && !previa;
   if (vazio && !mostrarLivre) return null;
 
   return (
@@ -114,6 +126,11 @@ function TurnoDoDia({
           <CartaoAtividade atividade={atividade} emAndamento={emAndamento} aoMarcarFeita={aoMarcarFeita} />
         </li>
       ))}
+      {previa && (
+        <li>
+          <CartaoPrevia previa={previa} />
+        </li>
+      )}
       {vazio && <li className="px-1 text-menor text-texto-suave">Nada marcado.</li>}
     </GrupoDoDia>
   );
