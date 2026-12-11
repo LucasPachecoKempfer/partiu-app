@@ -1,4 +1,5 @@
 import { BolinhaCategoria } from "@/componentes/BolinhaCategoria";
+import { BotaoApagar } from "@/componentes/BotaoApagar";
 import { Botao } from "@/componentes/Botao";
 import { Etiqueta } from "@/componentes/Etiqueta";
 import { Icone } from "@/componentes/Icone";
@@ -7,17 +8,19 @@ import { horarioCurto } from "@/dominio/turnos";
 import type { Atividade } from "@/repositorio/tipos";
 
 /**
- * Uma atividade no cronograma: bolinha da categoria, título, horário e local, e o círculo de feita.
+ * Uma atividade no cronograma: bolinha da categoria, título, horário e local, a lixeira e o círculo de feita.
  * A do turno de agora fica em destaque (fundo mar); a feita fica riscada e sem fundo.
  */
 export function CartaoAtividade({
   atividade,
   emAndamento,
   aoMarcarFeita,
+  aoApagar,
 }: {
   atividade: Atividade;
   emAndamento: boolean;
   aoMarcarFeita: (atividade: Atividade, feita: boolean) => void;
+  aoApagar: (atividade: Atividade) => void;
 }) {
   const feita = atividade.estado === "feita";
   const destaque = emAndamento && !feita;
@@ -45,6 +48,7 @@ export function CartaoAtividade({
         )}
       </div>
 
+      <BotaoApagar titulo={atividade.titulo} sobreMar={destaque} aoApagar={() => aoApagar(atividade)} />
       <button
         type="button"
         onClick={() => aoMarcarFeita(atividade, !feita)}

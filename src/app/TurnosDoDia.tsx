@@ -9,8 +9,9 @@ import type { Atividade, TurnoBloqueado } from "@/repositorio/tipos";
 type AoMarcarFeita = (atividade: Atividade, feita: boolean) => void;
 
 /**
- * Os três cartões de turno do Início (prancha 03): o que tem em cada turno, o de agora em
- * destaque (fundo mar) e o "Feito" quando tudo do turno foi feito.
+ * Os três cartões de turno do Início (prancha 03), compactos para o Assistente ter espaço: o que
+ * tem em cada turno, o de agora em destaque (fundo mar) e o "Feito" quando tudo nele foi feito.
+ * Apagar e mudar de lugar ficam no Cronograma, que mostra o dia inteiro.
  */
 export function TurnosDoDia({
   data,
@@ -59,52 +60,60 @@ function CartaoDoTurno({
   aoMarcarFeita: AoMarcarFeita;
 }) {
   const feito = turnoFeito(atividades);
+  // Mostra o que vem a seguir no turno: a primeira ainda por fazer (ou a primeira, se tudo foi feito).
+  const principal = atividades.find((atividade) => atividade.estado !== "feita") ?? atividades[0];
+  const outras = atividades.length - 1;
+  const corSuave = agora ? "text-mar-claro" : "text-texto-suave";
+
   return (
     <section
       aria-label={agora ? `${ROTULO_TURNO[turno]}, agora` : ROTULO_TURNO[turno]}
       aria-current={agora ? "time" : undefined}
-      className={`flex flex-col gap-2 rounded-[22px] border-[1.5px] px-[18px] pb-[18px] pt-3.5 ${
+      className={`grid content-start gap-1 rounded-[20px] border px-[18px] pb-4 pt-3.5 ${
         agora ? "border-mar bg-mar text-branco" : "border-borda bg-cartao text-texto"
       }`}
     >
-      <header className="flex min-h-[34px] items-center justify-between gap-2">
-        <h3 className="flex items-center gap-2 font-sans text-corpo font-semibold tracking-normal">
-          <Icone nome={turno} tamanho={18} />
-          {ROTULO_TURNO[turno]}
-        </h3>
-        {feito ? (
-          <span className={`flex items-center gap-1 text-menor font-semibold ${agora ? "text-branco" : "text-mar"}`}>
-            <Icone nome="ok" tamanho={16} />
-            Feito
-          </span>
-        ) : (
-          agora && <Etiqueta tipo="agoraSobreMar">Agora</Etiqueta>
-        )}
+      <header className={`flex h-7 items-center gap-2 text-menor font-bold ${corSuave}`}>
+        <Icone nome={turno} tamanho={18} />
+        <h3 className="font-sans text-menor font-bold tracking-normal">{ROTULO_TURNO[turno]}</h3>
+        <span className="ml-auto">
+          <SituacaoDoTurno feito={feito} agora={agora} />
+        </span>
       </header>
 
-      {bloqueio && <TurnoOcupado motivo={bloqueio.motivo} agora={agora} />}
-      {atividades.length > 0 && (
-        <ul className="grid gap-3">
-          {atividades.map((atividade) => (
-            <li key={atividade.id}>
-              <AtividadeDoTurno atividade={atividade} agora={agora} aoMarcarFeita={aoMarcarFeita} />
-            </li>
-          ))}
-        </ul>
+      {principal ? (
+        <AtividadeDoTurno atividade={principal} agora={agora} aoMarcarFeita={aoMarcarFeita} />
+      ) : (
+        <p className={`text-corpo-grande font-bold leading-snug ${corSuave}`}>
+          {bloqueio ? "Turno ocupado" : "Livre"}
+        </p>
       )}
-      {!bloqueio && atividades.length === 0 && (
-        <p className={agora ? "text-mar-claro" : "text-texto-suave"}>Nada marcado.</p>
+
+      {!principal && bloqueio?.motivo && <p className={`text-menor ${corSuave}`}>{bloqueio.motivo}</p>}
+      {outras > 0 && (
+        <p className={`text-menor font-semibold ${corSuave}`}>
+          e mais {outras} {outras === 1 ? "programa" : "programas"}
+        </p>
       )}
     </section>
   );
 }
 
-function TurnoOcupado({ motivo, agora }: { motivo: string | null | undefined; agora: boolean }) {
+/** "✓ Feito" quando tudo do turno foi feito; senão, o selo Agora no turno de agora. */
+function SituacaoDoTurno({ feito, agora }: { feito: boolean; agora: boolean }) {
+  if (feito) {
+    return (
+      <span className={`flex items-center gap-1 ${agora ? "text-branco" : "text-mar"}`}>
+        <Icone nome="ok" tamanho={18} />
+        Feito
+      </span>
+    );
+  }
+  if (!agora) return null;
   return (
-    <p className={agora ? "text-mar-claro" : "text-texto-suave"}>
-      <span className="font-semibold">Turno ocupado</span>
-      {motivo && <span>: {motivo}</span>}
-    </p>
+    <Etiqueta tipo="agoraSobreMar" compacta>
+      Agora
+    </Etiqueta>
   );
 }
 
@@ -114,7 +123,7 @@ const ESTILO_DO_CIRCULO = {
   sobreMar: { feita: "border-branco bg-branco text-mar", aFazer: "border-branco/55 hover:border-branco" },
 };
 
-/** Título, "15h, ingresso já comprado" e o círculo de feita, como no cartão do cronograma. */
+/** Título e "15h, ingresso já comprado", com o círculo de feita na linha do título. */
 function AtividadeDoTurno({
   atividade,
   agora,
@@ -126,30 +135,31 @@ function AtividadeDoTurno({
 }) {
   const feita = atividade.estado === "feita";
   const corSuave = agora ? "text-mar-claro" : "text-texto-suave";
+  const estiloDoTitulo = feita ? `line-through ${corSuave}` : "";
   const detalhe =
     atividade.duracao === "dia_todo"
       ? "O dia todo"
       : [atividade.horario && horarioCurto(atividade.horario), atividade.local].filter(Boolean).join(", ");
 
   return (
-    <div className="flex items-start gap-3">
-      <div className="min-w-0 flex-1">
-        <p className={`text-titulo-cartao font-bold leading-tight ${feita ? `line-through ${corSuave}` : ""}`}>
+    <>
+      <div className="flex items-start gap-2">
+        <p className={`min-w-0 flex-1 text-corpo-grande font-bold leading-snug ${estiloDoTitulo}`}>
           {atividade.titulo}
         </p>
-        {detalhe && <p className={`mt-1 text-menor ${corSuave}`}>{detalhe}</p>}
+        <button
+          type="button"
+          onClick={() => aoMarcarFeita(atividade, !feita)}
+          aria-pressed={feita}
+          aria-label={`Feita: ${atividade.titulo}`}
+          className={`mt-px grid size-[26px] shrink-0 place-items-center rounded-full border-2 transition ${
+            ESTILO_DO_CIRCULO[agora ? "sobreMar" : "sobreCartao"][feita ? "feita" : "aFazer"]
+          }`}
+        >
+          {feita && <Icone nome="ok" tamanho={14} />}
+        </button>
       </div>
-      <button
-        type="button"
-        onClick={() => aoMarcarFeita(atividade, !feita)}
-        aria-pressed={feita}
-        aria-label={`Feita: ${atividade.titulo}`}
-        className={`grid size-8 shrink-0 place-items-center rounded-full border-2 transition ${
-          ESTILO_DO_CIRCULO[agora ? "sobreMar" : "sobreCartao"][feita ? "feita" : "aFazer"]
-        }`}
-      >
-        {feita && <Icone nome="ok" tamanho={16} />}
-      </button>
-    </div>
+      {detalhe && <p className={`text-menor ${corSuave}`}>{detalhe}</p>}
+    </>
   );
 }

@@ -3,6 +3,7 @@
 import { useCallback, useRef, useState } from "react";
 import { AvisoDesfazer } from "@/componentes/AvisoDesfazer";
 import { Botao } from "@/componentes/Botao";
+import { ConfirmarApagar } from "@/componentes/ConfirmarApagar";
 import { ErroAoAbrirPlano } from "@/componentes/ErroAoAbrirPlano";
 import { GradeComLateral } from "@/componentes/GradeComLateral";
 import { Icone } from "@/componentes/Icone";
@@ -29,7 +30,8 @@ import { TiraDaSemana } from "./TiraDaSemana";
 /** Abre o plano salvo e mostra o cronograma, ou o convite para planejar. */
 export function PainelCronograma() {
   const agora = useAgora();
-  const { estado, erroAoSalvar, marcarFeita, remarcar, adicionar, desfazerAdicionar } = useCronograma(agora);
+  const { estado, erroAoSalvar, marcarFeita, remarcar, adicionar, desfazerAdicionar, apagar, restaurar } =
+    useCronograma(agora);
 
   if (estado.situacao === "carregando") return null;
   if (estado.situacao === "erro") return <ErroAoAbrirPlano />;
@@ -43,15 +45,22 @@ export function PainelCronograma() {
       aoRemarcar={remarcar}
       aoAdicionar={adicionar}
       aoDesfazerAdicionar={desfazerAdicionar}
+      aoApagar={apagar}
+      aoRestaurar={restaurar}
     />
   );
 }
 
 /**
- * O aviso com Desfazer depois de pôr algo no cronograma. Desfazer uma atividade nova apaga;
- * desfazer uma sugestão aceita devolve o item ao Se der tempo.
+ * O aviso com Desfazer depois de mexer no plano. Desfazer uma atividade nova apaga; desfazer uma
+ * sugestão aceita devolve o item ao Se der tempo; desfazer o apagar traz a atividade de volta.
+ * Guarda a atividade inteira: depois de apagada, ela não está mais na lista do plano.
  */
-type AvisoComDesfazer = { id: string; mensagem: string; desfazer: "apagar" | "voltar_para_se_der_tempo" };
+type AvisoComDesfazer = {
+  atividade: Atividade;
+  mensagem: string;
+  desfazer: "apagar" | "voltar_para_se_der_tempo" | "restaurar";
+};
 
 function Cronograma({
   plano,
@@ -61,6 +70,8 @@ function Cronograma({
   aoRemarcar,
   aoAdicionar,
   aoDesfazerAdicionar,
+  aoApagar,
+  aoRestaurar,
 }: {
   plano: PlanoCarregado;
   agora: Date;
@@ -69,6 +80,8 @@ function Cronograma({
   aoRemarcar: (atividade: Atividade, destino: Remarcacao | null) => Promise<Atividade | null>;
   aoAdicionar: (nova: AtividadeEntrada) => Promise<Atividade>;
   aoDesfazerAdicionar: (id: string) => void;
+  aoApagar: (atividade: Atividade) => Promise<boolean>;
+  aoRestaurar: (atividade: Atividade) => void;
 }) {
   const { viagem, atividades, bloqueados } = plano;
   const hoje = dataNoFuso(agora, viagem.fuso);
@@ -82,6 +95,8 @@ function Cronograma({
   // A mesma contagem, lida depois de gravar: se a gaveta foi reaberta no meio, não é a mesma.
   const aberturaAtual = useRef(0);
   const [aviso, setAviso] = useState<AvisoComDesfazer | null>(null);
+  // A atividade da lixeira, esperando a confirmação; null com a pergunta fechada.
+  const [paraApagar, setParaApagar] = useState<Atividade | null>(null);
   // As sugestões de turno livre dispensadas com "Agora não", até recarregar a página.
   const [dispensadas, setDispensadas] = useState<ReadonlySet<string>>(() => new Set());
   const esconderAviso = useCallback(() => setAviso(null), []);
@@ -138,7 +153,7 @@ function Cronograma({
     if (aberturaAtual.current !== abertura) return;
     setRascunho(null);
     if (lugar) setDiaEscolhido(lugar.data);
-    setAviso({ id: salva.id, mensagem: `${salva.titulo} entrou ${fraseDoLugar(lugar)}.`, desfazer: "apagar" });
+    setAviso({ atividade: salva, mensagem: `${salva.titulo} entrou ${fraseDoLugar(lugar)}.`, desfazer: "apagar" });
   }
 
   const sugestoes: SugestoesDeTurnoLivre = {
@@ -148,7 +163,7 @@ function Cronograma({
       const salva = await aoRemarcar(atividade, lugarLivre);
       if (!salva) return; // o erro já aparece no cronograma
       setAviso({
-        id: salva.id,
+        atividade: salva,
         mensagem: `${salva.titulo} entrou ${fraseDoLugar(lugarLivre)}.`,
         desfazer: "voltar_para_se_der_tempo",
       });
@@ -158,18 +173,33 @@ function Cronograma({
     },
   };
 
-  function desfazer({ id, desfazer: comoDesfazer }: AvisoComDesfazer) {
+  // A lixeira só abre a pergunta; apaga quem confirma.
+  async function apagarConfirmada() {
+    if (!paraApagar) return;
+    const atividade = paraApagar;
+    setParaApagar(null);
+    setAviso(null);
+    const apagou = await aoApagar(atividade);
+    if (apagou) setAviso({ atividade, mensagem: `${atividade.titulo} saiu do plano.`, desfazer: "restaurar" });
+  }
+
+  function desfazer({ atividade, desfazer: comoDesfazer }: AvisoComDesfazer) {
     setAviso(null);
     if (comoDesfazer === "apagar") {
-      aoDesfazerAdicionar(id);
+      aoDesfazerAdicionar(atividade.id);
       return;
     }
-    const atual = atividades.find((atividade) => atividade.id === id);
+    if (comoDesfazer === "restaurar") {
+      aoRestaurar(atividade);
+      return;
+    }
+    // A versão de agora, que pode ter mudado depois do aviso (marcada como feita, por exemplo).
+    const atual = atividades.find((cada) => cada.id === atividade.id);
     if (atual) aoRemarcar(atual, null);
   }
 
   return (
-    <GradeComLateral>
+    <GradeComLateral colunas="cronograma">
       <div>
         {/* Como na prancha 05, o botão fica alinhado embaixo, com a linha do destino. */}
         <header className="mb-[26px] flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
@@ -224,11 +254,18 @@ function Cronograma({
             previa={previa}
             sugestoes={sugestoes}
             aoMarcarFeita={aoMarcarFeita}
+            aoApagar={setParaApagar}
           />
         )}
       </div>
 
-      <ColunaLateral plano={plano} hoje={hoje} agora={agora} aoRemarcar={aoRemarcar} />
+      <ColunaLateral plano={plano} hoje={hoje} agora={agora} aoRemarcar={aoRemarcar} aoApagar={setParaApagar} />
+
+      <ConfirmarApagar
+        titulo={paraApagar?.titulo ?? null}
+        aoConfirmar={apagarConfirmada}
+        aoCancelar={() => setParaApagar(null)}
+      />
 
       <GavetaNovaAtividade
         key={aberturasDaGaveta}
@@ -243,7 +280,8 @@ function Cronograma({
 
       {aviso && (
         <AvisoDesfazer
-          key={aviso.id}
+          // Um aviso novo recomeça a contagem, mesmo sendo da mesma atividade (apagar e adicionar).
+          key={`${aviso.desfazer} ${aviso.atividade.id}`}
           mensagem={aviso.mensagem}
           aoDesfazer={() => desfazer(aviso)}
           aoSumir={esconderAviso}

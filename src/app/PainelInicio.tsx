@@ -1,5 +1,7 @@
 "use client";
 
+import { useCallback, useState } from "react";
+import { AvisoDesfazer } from "@/componentes/AvisoDesfazer";
 import { BotaoLink } from "@/componentes/Botao";
 import { ErroAoAbrirPlano } from "@/componentes/ErroAoAbrirPlano";
 import { GradeComLateral } from "@/componentes/GradeComLateral";
@@ -7,19 +9,21 @@ import { SemFerias } from "@/componentes/SemFerias";
 import type { Remarcacao } from "@/dominio/cronograma";
 import { dataNoFuso } from "@/dominio/datas";
 import { emQueDiaDasFerias, saudacao } from "@/dominio/inicio";
+import { fraseDoLugar } from "@/dominio/lugar-da-atividade";
 import { diaInicial, tituloDoDia } from "@/dominio/semana";
+import { sugestoesDoPlano, type Sugestao } from "@/dominio/sugestoes";
 import { turnoDeAgora } from "@/dominio/turnos";
 import { useAgora } from "@/ganchos/useAgora";
 import { useCronograma, type PlanoCarregado } from "@/ganchos/useCronograma";
 import type { Atividade } from "@/repositorio/tipos";
-import { ColunaLateral } from "./cronograma/ColunaLateral";
 import { PainelAssistente } from "./PainelAssistente";
+import { SugestoesParaVoce } from "./SugestoesParaVoce";
 import { TurnosDoDia } from "./TurnosDoDia";
 
 /** Abre o plano salvo e mostra o dia de hoje, ou o convite para planejar. */
 export function PainelInicio() {
   const agora = useAgora();
-  const { estado, erroAoSalvar, marcarFeita, remarcar } = useCronograma(agora);
+  const { estado, erroAoSalvar, marcarFeita, remarcar, voltarComoEstava } = useCronograma(agora);
 
   if (estado.situacao === "carregando") return null;
   if (estado.situacao === "erro") return <ErroAoAbrirPlano />;
@@ -31,14 +35,18 @@ export function PainelInicio() {
       erroAoSalvar={erroAoSalvar}
       aoMarcarFeita={marcarFeita}
       aoRemarcar={remarcar}
+      aoVoltarComoEstava={voltarComoEstava}
     />
   );
 }
 
+/** O aviso com Desfazer depois de aceitar uma sugestão. Guarda a versão de antes, para voltar a ela. */
+type SugestaoAceita = { anterior: Atividade; mensagem: string };
+
 /**
- * O Início (prancha 03): a saudação, os três turnos do dia com o de agora em destaque, o lugar
- * do Assistente (desligado até a etapa 3) e, na lateral, o destino, o Ficou para trás e o Se der
- * tempo, como no cronograma. As Sugestões para você do protótipo também chegam com o assistente.
+ * O Início (prancha 03): a saudação, os três turnos do dia com o de agora em destaque, o
+ * Assistente (desligado até a etapa 3) e, na lateral, as Sugestões para você, que por enquanto
+ * vêm do Ficou para trás e do Se der tempo (src/dominio/sugestoes.ts).
  */
 function Inicio({
   plano,
@@ -46,12 +54,14 @@ function Inicio({
   erroAoSalvar,
   aoMarcarFeita,
   aoRemarcar,
+  aoVoltarComoEstava,
 }: {
   plano: PlanoCarregado;
   agora: Date;
   erroAoSalvar: string | null;
   aoMarcarFeita: (atividade: Atividade, feita: boolean) => void;
-  aoRemarcar: (atividade: Atividade, destino: Remarcacao | null) => void;
+  aoRemarcar: (atividade: Atividade, destino: Remarcacao | null) => Promise<Atividade | null>;
+  aoVoltarComoEstava: (anterior: Atividade) => void;
 }) {
   const { viagem, atividades, bloqueados } = plano;
   const hoje = dataNoFuso(agora, viagem.fuso);
@@ -59,9 +69,31 @@ function Inicio({
   const diaMostrado = diaInicial(viagem, hoje);
   const ehHoje = diaMostrado === hoje;
 
+  // As sugestões dispensadas com "Agora não", pelo id da atividade, até recarregar a página.
+  const [dispensadas, setDispensadas] = useState<ReadonlySet<string>>(() => new Set());
+  const [aviso, setAviso] = useState<SugestaoAceita | null>(null);
+  const esconderAviso = useCallback(() => setAviso(null), []);
+  const sugestoes = sugestoesDoPlano({ viagem, atividades, bloqueados, agora }, dispensadas);
+
+  async function adicionar({ atividade, lugar }: Sugestao<Atividade>) {
+    setAviso(null);
+    const salva = await aoRemarcar(atividade, lugar);
+    if (!salva) return; // o erro já aparece na tela
+    setAviso({ anterior: atividade, mensagem: `${salva.titulo} entrou ${fraseDoLugar(lugar)}.` });
+  }
+
+  function dispensar({ atividade }: Sugestao<Atividade>) {
+    setDispensadas((anteriores) => new Set(anteriores).add(atividade.id));
+  }
+
+  function desfazer({ anterior }: SugestaoAceita) {
+    setAviso(null);
+    aoVoltarComoEstava(anterior);
+  }
+
   return (
-    <GradeComLateral>
-      <div className="grid content-start gap-6">
+    <GradeComLateral colunas="inicio" ocupaAAltura>
+      <div className="flex flex-col gap-5">
         <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
           <div>
             <h1 className="text-titulo-pagina">{saudacao(agora, viagem.fuso)}</h1>
@@ -108,7 +140,16 @@ function Inicio({
         <PainelAssistente />
       </div>
 
-      <ColunaLateral plano={plano} hoje={hoje} agora={agora} aoRemarcar={aoRemarcar} />
+      <SugestoesParaVoce sugestoes={sugestoes} aoAdicionar={adicionar} aoDispensar={dispensar} />
+
+      {aviso && (
+        <AvisoDesfazer
+          key={aviso.anterior.id}
+          mensagem={aviso.mensagem}
+          aoDesfazer={() => desfazer(aviso)}
+          aoSumir={esconderAviso}
+        />
+      )}
     </GradeComLateral>
   );
 }

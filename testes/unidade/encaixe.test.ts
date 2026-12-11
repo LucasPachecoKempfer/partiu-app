@@ -44,6 +44,27 @@ describe("O Partiu encaixa", () => {
     });
   });
 
+  it("prefere o turno que a pessoa já tinha escolhido, mesmo contra a categoria", () => {
+    expect(encaixar({ duracao: "rapidinho", turnoPreferido: "noite" }, contexto({}))).toEqual({
+      data: "2026-12-19",
+      turno: "noite",
+    });
+    expect(
+      encaixar({ duracao: "rapidinho", categoria: "ar_livre", turnoPreferido: "tarde" }, contexto({})),
+    ).toEqual({ data: "2026-12-19", turno: "tarde" });
+  });
+
+  it("o turno preferido não obriga: cheio em todos os dias, vai para outro turno", () => {
+    const viagem = { data_inicio: "2026-12-19", data_fim: "2026-12-20" };
+    const tardesCheias = ["2026-12-19", "2026-12-20"].map((data) =>
+      atividade({ data, turno: "tarde", duracao: "turno_todo" }),
+    );
+    expect(encaixar({ duracao: "rapidinho", turnoPreferido: "tarde" }, contexto(viagem, tardesCheias))).toEqual({
+      data: "2026-12-19",
+      turno: "manha",
+    });
+  });
+
   it("pula os turnos que já começaram, no fuso da viagem", () => {
     const agora = new Date("2026-12-19T17:00:00Z"); // 14h em São Paulo: manhã e tarde já começaram
     expect(encaixar({ duracao: "rapidinho" }, contexto({}, [], [], agora))).toEqual({

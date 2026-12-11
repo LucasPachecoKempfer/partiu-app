@@ -1,26 +1,28 @@
+import { Botao } from "@/componentes/Botao";
 import { Icone } from "@/componentes/Icone";
 
 /**
  * O lugar do Assistente no Início (prancha 03), já com a cara final, mas desligado: a conversa,
  * o Falar e a caixa de texto chegam com a IA, na etapa 3 (docs/plano-mvp.md).
+ * É o maior bloco da tela: no desktop, cresce até o fim da janela (o pai é flex em coluna).
  */
 export function PainelAssistente() {
   return (
     <section
       aria-labelledby="titulo-do-assistente"
-      className="flex flex-col overflow-hidden rounded-[28px] border border-borda bg-cartao"
+      className="flex min-h-[440px] flex-col overflow-hidden rounded-[28px] border border-borda bg-cartao lg:min-h-[360px] lg:flex-1"
     >
-      <header className="flex items-center justify-between gap-4 border-b border-borda px-5 py-4 sm:px-7 sm:py-5">
+      <header className="flex items-center justify-between gap-4 border-b border-borda py-3.5 pl-5 pr-3 sm:pl-[26px] sm:pr-4">
         <h2 id="titulo-do-assistente" className="flex items-center gap-3 text-titulo-cartao">
           <Icone nome="brilho" tamanho={22} className="text-mar" />
           Assistente
         </h2>
-        <button type="button" disabled className="font-semibold text-mar disabled:opacity-50">
+        <Botao variante="texto" compacto disabled>
           Nova conversa
-        </button>
+        </Botao>
       </header>
 
-      <div className="flex min-h-[200px] flex-1 lg:min-h-[290px] flex-col items-center justify-center gap-2 px-6 py-8 text-center">
+      <div className="flex flex-1 flex-col items-center justify-center gap-2 px-6 py-8 text-center">
         <span className="mb-2 grid size-14 place-items-center rounded-full bg-mar-claro text-mar">
           <Icone nome="brilho" tamanho={26} />
         </span>
@@ -31,7 +33,7 @@ export function PainelAssistente() {
         </p>
       </div>
 
-      <footer className="flex flex-wrap items-center gap-3 px-5 pb-5 sm:flex-nowrap sm:px-[18px] sm:pb-[18px]">
+      <footer className="flex flex-wrap items-center gap-3 border-t border-borda px-5 pb-5 pt-3.5 sm:flex-nowrap sm:px-[18px] sm:pb-[18px]">
         <button
           type="button"
           disabled

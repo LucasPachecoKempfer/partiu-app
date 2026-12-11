@@ -29,6 +29,8 @@
   /* Escala do guia visual (15 a 42 px), multiplicada pelo Aa */
   --text-menor: calc(15px * var(--escala-texto));
   --text-corpo: calc(17px * var(--escala-texto));
+  /* Título dos cartões de turno do Início (prancha 03) */
+  --text-corpo-grande: calc(19px * var(--escala-texto));
   --text-titulo-cartao: calc(21px * var(--escala-texto));
   --text-titulo-secao: calc(var(--tamanho-titulo-secao) * var(--escala-texto));
   --text-titulo-pagina: calc(var(--tamanho-titulo-pagina) * var(--escala-texto));
