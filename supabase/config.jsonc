@@ -186,7 +186,9 @@
     "enabled": true,
     // The base URL of your website. Used as an allow-list for redirects and for constructing URLs used
     // in emails.
-    "site_url": "http://127.0.0.1:3000",
+    // Igual ao SITE_URL do .env.local: com 127.0.0.1, o link do e-mail abriria o site noutra
+    // origem, sem o cookie da sessão e reprovado na conferência de origem das ações.
+    "site_url": "http://localhost:3000",
     // The public URL that Auth serves on. Defaults to the API external URL with `/auth/v1` appended.
     // "external_url": "",
     // A list of *exact* URLs that auth providers are permitted to redirect to post authentication.
@@ -282,13 +284,19 @@
       //   "sender_name": "Admin"
       // },
 
-      // Uncomment to customize email template
-      // "template": {
-      //   "invite": {
-      //     "subject": "You have been invited",
-      //     "content_path": "./supabase/templates/invite.html"
-      //   }
-      // },
+      // E-mails em português. O link leva a uma página do Partiu com um botão que confirma
+      // (por POST): leitores de e-mail que abrem os links sozinhos não gastam o link.
+      // Em produção, os mesmos textos vão no painel do Supabase (Authentication > Emails).
+      "template": {
+        "confirmation": {
+          "subject": "Confirme seu e-mail no Partiu",
+          "content_path": "./supabase/templates/confirmar-cadastro.html"
+        },
+        "recovery": {
+          "subject": "Crie uma nova senha no Partiu",
+          "content_path": "./supabase/templates/nova-senha.html"
+        }
+      },
 
       // Uncomment to customize notification email template
       // "notification": {

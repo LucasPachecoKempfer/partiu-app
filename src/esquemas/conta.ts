@@ -1,0 +1,75 @@
+import { z } from "zod";
+
+/**
+ * O que as telas de conta mandam ao servidor (Entrar, Criar conta, Esqueci minha senha, Nova senha).
+ * A senha segue a mesma regra do Supabase Auth (supabase/config.jsonc): o servidor confere de novo,
+ * mas assim a pessoa fica sabendo antes de mandar.
+ */
+
+export const TAMANHO_MINIMO_DA_SENHA = 10;
+/** O bcrypt só usa os primeiros 72 bytes; acima disso a senha seria cortada sem aviso. */
+const TAMANHO_MAXIMO_DA_SENHA = 72;
+
+export const REGRA_DA_SENHA = `Pelo menos ${TAMANHO_MINIMO_DA_SENHA} caracteres, com letras e números.`;
+
+const email = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .pipe(z.email({ error: "Confira o e-mail: ele precisa ter um @ e um domínio, como bia@exemplo.com." }))
+  .pipe(z.string().max(254, { error: "Esse e-mail é longo demais." }));
+
+/** Ao entrar não conferimos a regra: senhas antigas, de antes de uma regra nova, continuam valendo. */
+const senhaParaEntrar = z.string().min(1, { error: "Escreva a sua senha." }).max(TAMANHO_MAXIMO_DA_SENHA);
+
+const senhaNova = z
+  .string()
+  .min(TAMANHO_MINIMO_DA_SENHA, { error: REGRA_DA_SENHA })
+  .max(TAMANHO_MAXIMO_DA_SENHA, { error: `Use no máximo ${TAMANHO_MAXIMO_DA_SENHA} caracteres.` })
+  .regex(/\p{L}/u, { error: REGRA_DA_SENHA })
+  .regex(/\d/, { error: REGRA_DA_SENHA });
+
+export const entradaNaConta = z.object({ email, senha: senhaParaEntrar }).strict();
+
+export const novaConta = z
+  .object({
+    /** Como o Partiu chama a pessoa ("Boa tarde, Bia"). */
+    nome: z.string().trim().min(1, { error: "Escreva como quer ser chamado." }).max(80, { error: "Use até 80 letras." }),
+    email,
+    senha: senhaNova,
+  })
+  .strict();
+
+/** Só o e-mail: "Esqueci minha senha" e o "Reenviar" do link de confirmação. */
+export const pedidoComEmail = z.object({ email }).strict();
+
+export const novaSenha = z
+  .object({ senha: senhaNova, repetir: z.string() })
+  .strict()
+  .refine((campos) => campos.senha === campos.repetir, {
+    path: ["repetir"],
+    error: "As duas senhas precisam ser iguais.",
+  });
+
+/** O link dos e-mails (supabase/templates): o tipo diz se confirma o cadastro ou abre a troca de senha. */
+export const TIPOS_DE_LINK = ["cadastro", "senha"] as const;
+export type TipoDeLink = (typeof TIPOS_DE_LINK)[number];
+
+export const confirmacaoDeLink = z
+  .object({
+    token_hash: z.string().min(10).max(200).regex(/^[\w-]+$/),
+    tipo: z.enum(TIPOS_DE_LINK),
+  })
+  .strict();
+
+/** Os campos com problema e a primeira mensagem de cada um, para mostrar embaixo do campo. */
+export type ErrosDosCampos = Partial<Record<string, string>>;
+
+export function errosDosCampos(erro: z.ZodError): ErrosDosCampos {
+  const erros: ErrosDosCampos = {};
+  for (const problema of erro.issues) {
+    const campo = String(problema.path[0] ?? "formulario");
+    erros[campo] ??= problema.message;
+  }
+  return erros;
+}

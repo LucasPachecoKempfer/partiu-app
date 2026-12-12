@@ -1,0 +1,173 @@
+"use server";
+
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { redirect } from "next/navigation";
+import {
+  confirmacaoDeLink,
+  entradaNaConta,
+  errosDosCampos,
+  novaConta,
+  novaSenha,
+  pedidoComEmail,
+  type ErrosDosCampos,
+} from "@/esquemas/conta";
+import { exigirDentroDoLimite, ipDoPedido, LimiteExcedido } from "../seguranca/limite";
+import { exigirMesmaOrigem } from "../seguranca/origem";
+import { exigirUsuario, NaoEncontrado } from "../seguranca/posse";
+import { clienteSupabase } from "../supabase";
+import { ERRO_INESPERADO_NA_CONTA, mensagemDoErroDeConta } from "./mensagens-de-conta";
+
+/**
+ * Ações das telas de conta: Entrar, Criar conta, Esqueci minha senha, o link dos e-mails,
+ * Nova senha e Sair. Quem entra ainda não tem sessão, então o limite de pedidos é por IP
+ * (10 em 5 minutos) e não passa por acaoProtegida. A senha nunca passa por aqui depois do
+ * pedido: quem guarda e confere é o Supabase Auth.
+ */
+
+/** O que o formulário mostra depois de mandar (useActionState). */
+export type EstadoDaConta = {
+  erro?: string;
+  erros?: ErrosDosCampos;
+  /** O que a pessoa digitou (nunca a senha), para o campo não esvaziar depois de um erro. */
+  valores?: { nome?: string; email?: string };
+  /** Para onde foi o e-mail com o link: a tela troca para "Confira seu e-mail". */
+  enviadoPara?: string;
+  /** Entrou com um e-mail ainda não confirmado: a tela oferece mandar o link de novo. */
+  faltaConfirmar?: boolean;
+};
+
+/** Deu certo e a pessoa muda de página: o redirect fica fora do try (ele lança para funcionar). */
+const PRONTO = "pronto";
+
+type Trabalho = (supabase: SupabaseClient) => Promise<EstadoDaConta | typeof PRONTO>;
+
+/** Origem, limite por IP e erros inesperados, iguais para todas as ações de conta. */
+async function protegerPedido(valores: EstadoDaConta["valores"], trabalho: Trabalho) {
+  try {
+    await exigirMesmaOrigem();
+    await exigirDentroDoLimite("login", await ipDoPedido());
+    return await trabalho(await clienteSupabase());
+  } catch (erro) {
+    if (erro instanceof LimiteExcedido) return { erro: erro.message, valores };
+    if (erro instanceof NaoEncontrado) return { erro: mensagemDoErroDeConta("otp_expired"), valores };
+    // Só o tipo do erro: a mensagem pode trazer o e-mail digitado.
+    console.error("Erro em ação de conta", erro instanceof Error ? erro.name : "desconhecido");
+    return { erro: ERRO_INESPERADO_NA_CONTA, valores };
+  }
+}
+
+/** Um campo do formulário como texto. Arquivo ou campo ausente viram texto vazio. */
+function campo(formulario: FormData, nome: string): string {
+  const valor = formulario.get(nome);
+  return typeof valor === "string" ? valor : "";
+}
+
+export async function entrar(_anterior: EstadoDaConta, formulario: FormData): Promise<EstadoDaConta> {
+  const campos = { email: campo(formulario, "email"), senha: campo(formulario, "senha") };
+  const valores = { email: campos.email };
+  const entrada = entradaNaConta.safeParse(campos);
+  if (!entrada.success) return { erros: errosDosCampos(entrada.error), valores };
+
+  const resultado = await protegerPedido(valores, async (supabase) => {
+    const { email, senha } = entrada.data;
+    const { error } = await supabase.auth.signInWithPassword({ email, password: senha });
+    if (!error) return PRONTO;
+    // O Supabase só responde "falta confirmar" com a senha certa: não revela quem tem conta.
+    return { erro: mensagemDoErroDeConta(error.code), valores, faltaConfirmar: error.code === "email_not_confirmed" };
+  });
+  if (resultado === PRONTO) redirect("/");
+  return resultado;
+}
+
+export async function criarConta(_anterior: EstadoDaConta, formulario: FormData): Promise<EstadoDaConta> {
+  const campos = {
+    nome: campo(formulario, "nome"),
+    email: campo(formulario, "email"),
+    senha: campo(formulario, "senha"),
+  };
+  const valores = { nome: campos.nome, email: campos.email };
+  const entrada = novaConta.safeParse(campos);
+  if (!entrada.success) return { erros: errosDosCampos(entrada.error), valores };
+
+  const resultado = await protegerPedido(valores, async (supabase) => {
+    const { nome, email, senha } = entrada.data;
+    // Com um e-mail que já tem conta, o Supabase responde igual e não manda nada:
+    // a tela não revela quem está cadastrado.
+    const { error } = await supabase.auth.signUp({ email, password: senha, options: { data: { nome } } });
+    return error ? { erro: mensagemDoErroDeConta(error.code), valores } : { enviadoPara: email };
+  });
+  return resultado === PRONTO ? {} : resultado;
+}
+
+/** "Reenviar" na tela "Confira seu e-mail" do cadastro. */
+export async function reenviarConfirmacao(_anterior: EstadoDaConta, formulario: FormData): Promise<EstadoDaConta> {
+  const entrada = pedidoComEmail.safeParse({ email: campo(formulario, "email") });
+  if (!entrada.success) return { erros: errosDosCampos(entrada.error) };
+
+  const { email } = entrada.data;
+  const resultado = await protegerPedido({ email }, async (supabase) => {
+    const { error } = await supabase.auth.resend({ type: "signup", email });
+    return error ? { erro: mensagemDoErroDeConta(error.code), enviadoPara: email } : { enviadoPara: email };
+  });
+  return resultado === PRONTO ? {} : resultado;
+}
+
+/** "Esqueci minha senha": a resposta é a mesma tenha o e-mail conta ou não. */
+export async function pedirNovaSenha(_anterior: EstadoDaConta, formulario: FormData): Promise<EstadoDaConta> {
+  const campos = { email: campo(formulario, "email") };
+  const entrada = pedidoComEmail.safeParse(campos);
+  if (!entrada.success) return { erros: errosDosCampos(entrada.error), valores: campos };
+
+  const { email } = entrada.data;
+  const resultado = await protegerPedido({ email }, async (supabase) => {
+    const { error } = await supabase.auth.resetPasswordForEmail(email);
+    return error ? { erro: mensagemDoErroDeConta(error.code), valores: { email } } : { enviadoPara: email };
+  });
+  return resultado === PRONTO ? {} : resultado;
+}
+
+/**
+ * O botão da página aberta pelo link do e-mail. Confirmar por POST, e não ao abrir o link,
+ * segue a regra "nada muda por GET" e não deixa um leitor de e-mail que abre links sozinho
+ * gastar o link antes da pessoa.
+ */
+export async function confirmarLink(_anterior: EstadoDaConta, formulario: FormData): Promise<EstadoDaConta> {
+  const entrada = confirmacaoDeLink.safeParse({
+    token_hash: campo(formulario, "token_hash"),
+    tipo: campo(formulario, "tipo"),
+  });
+  if (!entrada.success) return { erro: mensagemDoErroDeConta("otp_expired") };
+
+  const { token_hash, tipo } = entrada.data;
+  const resultado = await protegerPedido({}, async (supabase) => {
+    const { error } = await supabase.auth.verifyOtp({ token_hash, type: tipo === "senha" ? "recovery" : "email" });
+    return error ? { erro: mensagemDoErroDeConta(error.code) } : PRONTO;
+  });
+  if (resultado === PRONTO) redirect(tipo === "senha" ? "/nova-senha" : "/");
+  return resultado;
+}
+
+/**
+ * "Crie uma nova senha": só com a sessão que o link de "Esqueci minha senha" abriu. Salvou,
+ * vai para o Início: a pessoa já entrou pelo link.
+ */
+export async function salvarNovaSenha(_anterior: EstadoDaConta, formulario: FormData): Promise<EstadoDaConta> {
+  const entrada = novaSenha.safeParse({ senha: campo(formulario, "senha"), repetir: campo(formulario, "repetir") });
+  if (!entrada.success) return { erros: errosDosCampos(entrada.error) };
+
+  const resultado = await protegerPedido({}, async (supabase) => {
+    await exigirUsuario(supabase);
+    const { error } = await supabase.auth.updateUser({ password: entrada.data.senha });
+    return error ? { erro: mensagemDoErroDeConta(error.code) } : PRONTO;
+  });
+  if (resultado === PRONTO) redirect("/");
+  return resultado;
+}
+
+/** Sai só neste aparelho; as sessões abertas em outros continuam. */
+export async function sair(): Promise<void> {
+  await exigirMesmaOrigem();
+  const supabase = await clienteSupabase();
+  await supabase.auth.signOut({ scope: "local" });
+  redirect("/");
+}

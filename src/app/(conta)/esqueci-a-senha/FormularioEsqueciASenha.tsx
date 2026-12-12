@@ -1,0 +1,43 @@
+"use client";
+
+import Link from "next/link";
+import { useActionState } from "react";
+import { Botao } from "@/componentes/Botao";
+import { pedirNovaSenha } from "@/servidor/acoes/conta";
+import { ConfiraSeuEmail } from "../ConfiraSeuEmail";
+import { AvisoDeErro, CampoDaConta, TituloDaConta } from "../pecas";
+
+/** "Esqueceu a senha?" (tela 13, estados A e B). O link do e-mail abre a página /confirmar. */
+export function FormularioEsqueciASenha() {
+  const [estado, enviar, enviando] = useActionState(pedirNovaSenha, {});
+
+  if (estado.enviadoPara) return <ConfiraSeuEmail email={estado.enviadoPara} reenviar={pedirNovaSenha} />;
+
+  return (
+    <>
+      <TituloDaConta titulo="Esqueceu a senha?" subtitulo="Mandamos um link para você criar outra." />
+      <form action={enviar} noValidate className="grid gap-5">
+        <CampoDaConta
+          id="esqueci-email"
+          name="email"
+          rotulo="E-mail"
+          type="email"
+          inputMode="email"
+          autoComplete="email"
+          placeholder="bia@exemplo.com"
+          defaultValue={estado.valores?.email}
+          erro={estado.erros?.email}
+        />
+        <AvisoDeErro texto={estado.erro} />
+        <Botao type="submit" disabled={enviando} className="w-full">
+          {enviando ? "Enviando…" : "Enviar link"}
+        </Botao>
+      </form>
+      <p className="mt-6 text-center">
+        <Link href="/entrar" className="font-bold text-mar hover:underline">
+          Voltar para entrar
+        </Link>
+      </p>
+    </>
+  );
+}

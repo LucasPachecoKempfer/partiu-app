@@ -1,0 +1,80 @@
+"use client";
+
+import Link from "next/link";
+import { useActionState } from "react";
+import { Botao, BotaoLink } from "@/componentes/Botao";
+import { entrar, reenviarConfirmacao } from "@/servidor/acoes/conta";
+import { ConfiraSeuEmail } from "../ConfiraSeuEmail";
+import { AvisoDeErro, CampoDaConta, CampoSenha, Separador, TituloDaConta } from "../pecas";
+
+/** "Entrar na sua conta" (prancha 02). Deu certo, a ação leva ao Início. */
+export function FormularioEntrar() {
+  const [estado, enviar, enviando] = useActionState(entrar, {});
+  const [reenvio, reenviar, reenviando] = useActionState(reenviarConfirmacao, {});
+
+  // Pediu de novo o link de confirmação: mostra "Confira seu e-mail" para esse endereço.
+  if (reenvio.enviadoPara) return <ConfiraSeuEmail email={reenvio.enviadoPara} reenviar={reenviarConfirmacao} />;
+
+  return (
+    <>
+      <TituloDaConta titulo="Entrar na sua conta" subtitulo="Seu plano de férias está esperando por você." />
+      <form action={enviar} noValidate className="grid gap-5">
+        <CampoDaConta
+          id="entrar-email"
+          name="email"
+          rotulo="E-mail"
+          type="email"
+          inputMode="email"
+          autoComplete="email"
+          placeholder="bia@exemplo.com"
+          defaultValue={estado.valores?.email}
+          erro={estado.erros?.email}
+        />
+        <div>
+          <CampoSenha
+            id="entrar-senha"
+            name="senha"
+            rotulo="Senha"
+            autoComplete="current-password"
+            erro={estado.erros?.senha}
+          />
+          <p className="mt-2.5 text-right">
+            <Link href="/esqueci-a-senha" className="text-menor font-semibold text-mar hover:underline">
+              Esqueci minha senha
+            </Link>
+          </p>
+        </div>
+        <AvisoDeErro texto={estado.erro} />
+        <Botao type="submit" disabled={enviando} className="w-full">
+          {enviando ? "Entrando…" : "Entrar"}
+        </Botao>
+      </form>
+
+      {estado.faltaConfirmar && (
+        <form action={reenviar} className="mt-3">
+          <input type="hidden" name="email" value={estado.valores?.email ?? ""} />
+          <AvisoDeErro texto={reenvio.erro} />
+          <Botao type="submit" variante="texto" disabled={reenviando} className="w-full">
+            Mandar o link de confirmação de novo
+          </Botao>
+        </form>
+      )}
+
+      <div className="mt-6 grid gap-5">
+        <Separador />
+        <BotaoLink href="/" variante="secundario" className="w-full">
+          Usar sem conta
+        </BotaoLink>
+        <p className="text-menor text-texto-suave">
+          Sem conta, você monta o cronograma à mão e ele fica salvo só neste navegador.
+        </p>
+        <p className="text-center text-texto-suave">
+          Ainda não tem conta?{" "}
+          <Link href="/criar-conta" className="font-bold text-mar hover:underline">
+            Criar conta
+          </Link>
+        </p>
+      </div>
+    </>
+  );
+}

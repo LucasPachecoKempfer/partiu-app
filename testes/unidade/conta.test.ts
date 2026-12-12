@@ -1,0 +1,94 @@
+import { describe, expect, it } from "vitest";
+import {
+  confirmacaoDeLink,
+  entradaNaConta,
+  errosDosCampos,
+  novaConta,
+  novaSenha,
+  REGRA_DA_SENHA,
+} from "@/esquemas/conta";
+import { ERRO_INESPERADO_NA_CONTA, mensagemDoErroDeConta } from "@/servidor/acoes/mensagens-de-conta";
+
+describe("criar conta", () => {
+  const valida = { nome: "Bia", email: "bia@exemplo.com", senha: "praia2026sol" };
+
+  it("aceita nome, e-mail e uma senha com letras e números", () => {
+    expect(novaConta.parse(valida)).toEqual(valida);
+  });
+
+  it("limpa o e-mail: sem espaços nas pontas e em minúsculas", () => {
+    expect(novaConta.parse({ ...valida, email: "  Bia@Exemplo.COM " }).email).toBe("bia@exemplo.com");
+  });
+
+  it.each([
+    ["curta", "praia1"],
+    ["só letras", "praiaesolmar"],
+    ["só números", "12345678901"],
+  ])("recusa senha %s, com a regra na mensagem", (_caso, senha) => {
+    const resultado = novaConta.safeParse({ ...valida, senha });
+    expect(resultado.success).toBe(false);
+    if (!resultado.success) expect(errosDosCampos(resultado.error).senha).toBe(REGRA_DA_SENHA);
+  });
+
+  it("aceita letras com acento na regra de letras", () => {
+    expect(novaConta.safeParse({ ...valida, senha: "ãéíõúç12345" }).success).toBe(true);
+  });
+
+  it("recusa senha acima de 72 caracteres, que o bcrypt cortaria sem avisar", () => {
+    expect(novaConta.safeParse({ ...valida, senha: `a1${"x".repeat(71)}` }).success).toBe(false);
+  });
+
+  it("recusa campo a mais, como um dono forjado", () => {
+    expect(novaConta.safeParse({ ...valida, dono_id: "outra-pessoa" }).success).toBe(false);
+  });
+
+  it("mostra um erro por campo, o primeiro de cada um", () => {
+    const resultado = novaConta.safeParse({ nome: " ", email: "sem-arroba", senha: "x" });
+    expect(resultado.success).toBe(false);
+    if (resultado.success) return;
+    expect(Object.keys(errosDosCampos(resultado.error)).sort()).toEqual(["email", "nome", "senha"]);
+  });
+});
+
+describe("entrar", () => {
+  it("não confere a regra da senha: uma senha antiga, de antes de uma regra nova, continua valendo", () => {
+    expect(entradaNaConta.safeParse({ email: "bia@exemplo.com", senha: "antiga" }).success).toBe(true);
+  });
+
+  it("pede a senha", () => {
+    const resultado = entradaNaConta.safeParse({ email: "bia@exemplo.com", senha: "" });
+    expect(resultado.success).toBe(false);
+  });
+});
+
+describe("nova senha", () => {
+  it("as duas senhas precisam ser iguais, e o erro aparece no segundo campo", () => {
+    const resultado = novaSenha.safeParse({ senha: "serra2027frio", repetir: "serra2027fria" });
+    expect(resultado.success).toBe(false);
+    if (!resultado.success) expect(errosDosCampos(resultado.error)).toEqual({ repetir: "As duas senhas precisam ser iguais." });
+  });
+});
+
+describe("o link dos e-mails", () => {
+  it("aceita os dois tipos que os modelos de e-mail mandam", () => {
+    for (const tipo of ["cadastro", "senha"]) {
+      expect(confirmacaoDeLink.safeParse({ token_hash: "a1b2c3d4e5f6a7b8c9d0", tipo }).success).toBe(true);
+    }
+  });
+
+  it("recusa tipo desconhecido e token com caracteres estranhos", () => {
+    expect(confirmacaoDeLink.safeParse({ token_hash: "a1b2c3d4e5f6a7b8c9d0", tipo: "convite" }).success).toBe(false);
+    expect(confirmacaoDeLink.safeParse({ token_hash: "a1b2c3'; drop table--", tipo: "senha" }).success).toBe(false);
+  });
+});
+
+describe("mensagens dos erros do Supabase Auth", () => {
+  it("senha errada e e-mail sem conta dão a mesma mensagem", () => {
+    expect(mensagemDoErroDeConta("invalid_credentials")).toBe("E-mail ou senha incorretos.");
+  });
+
+  it("código desconhecido ou ausente vira a mensagem genérica", () => {
+    expect(mensagemDoErroDeConta("algo_novo")).toBe(ERRO_INESPERADO_NA_CONTA);
+    expect(mensagemDoErroDeConta(undefined)).toBe(ERRO_INESPERADO_NA_CONTA);
+  });
+});
