@@ -74,7 +74,7 @@ describe("o aviso de Repetir todo dia", () => {
   });
 });
 
-describe("apagar uma cópia: esta e as próximas", () => {
+describe("apagar ou renomear uma cópia: esta e as próximas", () => {
   const serie = "serie-cafe";
   const copias = ["2026-12-23", "2026-12-24", "2026-12-25", "2026-12-26"].map((data) =>
     atividade(`cafe-${data}`, { data, serie_id: serie }),

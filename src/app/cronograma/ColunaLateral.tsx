@@ -1,6 +1,6 @@
 import Image from "next/image";
 import { Botao } from "@/componentes/Botao";
-import { BotaoApagar } from "@/componentes/BotaoApagar";
+import { BotaoApagar, BotaoRenomear } from "@/componentes/BotoesDaAtividade";
 import { Etiqueta } from "@/componentes/Etiqueta";
 import { ondeRemarcar, quandoEstava, type Remarcacao } from "@/dominio/cronograma";
 import { cartaoFicouParaTras, diaCorrente } from "@/dominio/ficou-para-tras";
@@ -20,12 +20,14 @@ export function ColunaLateral({
   hoje,
   agora,
   aoRemarcar,
+  aoRenomear,
   aoApagar,
 }: {
   plano: PlanoCarregado;
   hoje: string;
   agora: Date;
   aoRemarcar: (atividade: Atividade, destino: Remarcacao | null) => void;
+  aoRenomear: (atividade: Atividade) => void;
   aoApagar: (atividade: Atividade) => void;
 }) {
   const { viagem, atividades } = plano;
@@ -35,7 +37,7 @@ export function ColunaLateral({
     <aside aria-label="Resumo das férias" className="grid content-start gap-4 md:grid-cols-2 lg:grid-cols-1">
       <CartaoDestino nome={viagem.nome_destino} contagem={contagemDasFerias(viagem, hoje)} />
       <CartaoFicouParaTras plano={plano} agora={agora} aoRemarcar={aoRemarcar} />
-      <CartaoSeDerTempo atividades={listaSeDerTempo(atividades)} aoApagar={aoApagar} />
+      <CartaoSeDerTempo atividades={listaSeDerTempo(atividades)} aoRenomear={aoRenomear} aoApagar={aoApagar} />
     </aside>
   );
 }
@@ -124,9 +126,11 @@ function textoDoBotao(atividade: Atividade, destino: Remarcacao | null): string 
 
 function CartaoSeDerTempo({
   atividades,
+  aoRenomear,
   aoApagar,
 }: {
   atividades: Atividade[];
+  aoRenomear: (atividade: Atividade) => void;
   aoApagar: (atividade: Atividade) => void;
 }) {
   return (
@@ -143,7 +147,10 @@ function CartaoSeDerTempo({
             <li key={atividade.id} className="flex items-center gap-2 border-t border-borda py-2.5 font-semibold">
               <span className="min-w-0 flex-1">{atividade.titulo}</span>
               {atividade.turno_preferido && <Etiqueta>{ROTULO_TURNO[atividade.turno_preferido]}</Etiqueta>}
-              <BotaoApagar titulo={atividade.titulo} aoApagar={() => aoApagar(atividade)} />
+              <div className="flex shrink-0 gap-1">
+                <BotaoRenomear titulo={atividade.titulo} aoClicar={() => aoRenomear(atividade)} />
+                <BotaoApagar titulo={atividade.titulo} aoClicar={() => aoApagar(atividade)} />
+              </div>
             </li>
           ))}
         </ul>

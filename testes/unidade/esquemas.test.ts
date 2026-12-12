@@ -30,17 +30,37 @@ describe("viagemEntrada", () => {
     expect(viagemEntrada.safeParse({ ...viagem, data_fim: "2062-01-03" }).success).toBe(false);
   });
 
-  it("ano fora da faixa aponta para a volta, com a mesma mensagem da tela", () => {
+  it("ano fora da faixa na ida aponta para a ida, com a mesma mensagem da tela", () => {
     const resultado = viagemEntrada.safeParse({ ...viagem, data_inicio: "1999-12-30" });
     expect(resultado.success).toBe(false);
     expect(resultado.error?.issues).toEqual([
-      expect.objectContaining({ path: ["data_fim"], message: MENSAGEM_DO_PROBLEMA.fora_do_alcance }),
+      expect.objectContaining({ path: ["data_inicio"], message: MENSAGEM_DO_PROBLEMA.fora_do_alcance }),
     ]);
+  });
+
+  it("ano fora da faixa na volta aponta para a volta", () => {
+    const resultado = viagemEntrada.safeParse({ ...viagem, data_inicio: "2100-12-30", data_fim: "2101-01-02" });
+    expect(resultado.error?.issues.map((problema) => problema.path)).toEqual([["data_fim"]]);
+  });
+
+  it("as duas datas fora da faixa: um erro em cada", () => {
+    const resultado = viagemEntrada.safeParse({ ...viagem, data_inicio: "1999-12-30", data_fim: "2101-01-02" });
+    expect(resultado.error?.issues.map((problema) => problema.path)).toEqual([["data_inicio"], ["data_fim"]]);
+  });
+
+  it("volta antes da ida aponta para a volta", () => {
+    const resultado = viagemEntrada.safeParse({ ...viagem, data_fim: "2026-12-01" });
+    expect(resultado.error?.issues.map((problema) => problema.path)).toEqual([["data_fim"]]);
   });
 
   it("data vazia dá um erro só, no próprio campo", () => {
     const resultado = viagemEntrada.safeParse({ ...viagem, data_inicio: "" });
     expect(resultado.error?.issues.map((problema) => problema.path)).toEqual([["data_inicio"]]);
+  });
+
+  it("gostos vão pela chave, não pelo rótulo da tela", () => {
+    expect(viagemEntrada.safeParse({ ...viagem, gostos: ["praia", "comer_bem"] }).success).toBe(true);
+    expect(viagemEntrada.safeParse({ ...viagem, gostos: ["Comer bem"] }).success).toBe(false);
   });
 
   it("recusa fuso inventado", () => {

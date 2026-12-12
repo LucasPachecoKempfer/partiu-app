@@ -1,3 +1,4 @@
+import { novoId } from "@/dominio/ids";
 import { MENSAGEM_DO_PROBLEMA, problemaNasDatas } from "@/dominio/periodo";
 import { FUSO_PADRAO } from "@/dominio/tipos";
 import type { ViagemEntrada } from "@/esquemas/viagem";
@@ -19,7 +20,7 @@ export function rascunhoInicial(viagem: Viagem | null): RascunhoDasFerias {
     return rascunho;
   }
   return {
-    id: crypto.randomUUID(),
+    id: novoId(),
     nome_destino: "",
     fuso: FUSO_PADRAO,
     data_inicio: "",

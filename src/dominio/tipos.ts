@@ -52,10 +52,22 @@ export const ROTULO_RITMO: Record<Ritmo, { nome: string; descricao: string }> = 
 };
 
 /**
- * "Do que vocês gostam?" da prancha 10. Ficam como texto na viagem (campo gostos).
- * Cuidado ao renomear: as viagens já salvas guardam o texto antigo, que some das opções.
+ * "Do que vocês gostam?" da prancha 10. A viagem guarda a chave (campo gostos) e a tela mostra o
+ * rótulo, então trocar um rótulo não mexe nas viagens já salvas. Chave nova pode entrar (e no
+ * check do banco, em supabase/migrations); trocar ou tirar uma chave exige migrar os dados.
  */
-export const GOSTOS = ["Praia", "Trilha", "Museus", "Comer bem", "Vida noturna", "Compras", "Parques"] as const;
+export const GOSTOS = ["praia", "trilha", "museus", "comer_bem", "vida_noturna", "compras", "parques"] as const;
+export type Gosto = (typeof GOSTOS)[number];
+
+export const ROTULO_GOSTO: Record<Gosto, string> = {
+  praia: "Praia",
+  trilha: "Trilha",
+  museus: "Museus",
+  comer_bem: "Comer bem",
+  vida_noturna: "Vida noturna",
+  compras: "Compras",
+  parques: "Parques",
+};
 
 /**
  * O formulário ainda não pergunta o fuso: toda viagem nasce no horário de Brasília.

@@ -115,6 +115,13 @@ describe.skipIf(!configurado)("RLS: uma pessoa não alcança o plano de outra", 
     expect(segunda.error).not.toBeNull();
   });
 
+  it("gostos só pela chave que o app conhece, não pelo rótulo da tela", async () => {
+    const pelaChave = await ana.cliente.from("viagem").insert(novaViagem({ gostos: ["comer_bem", "praia"] }));
+    expect(pelaChave.error).toBeNull();
+    const peloRotulo = await ana.cliente.from("viagem").insert(novaViagem({ gostos: ["Comer bem"] }));
+    expect(peloRotulo.error).not.toBeNull();
+  });
+
   it("perfil de outra pessoa é invisível", async () => {
     const { data } = await bia.cliente.from("perfil").select("*").eq("id", ana.id);
     expect(data).toEqual([]);

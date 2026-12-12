@@ -43,9 +43,9 @@ export function avisoDaRepeticao(
 }
 
 /**
- * O que sai ao apagar uma cópia de "Repetir todo dia" e escolher "esta e as próximas": ela e as
- * cópias dos dias seguintes. As dos dias que já passaram ficam, para o que foi feito continuar lá.
- * Fora de uma série, sai só ela.
+ * O que muda ao apagar ou renomear uma cópia de "Repetir todo dia" com "esta e as próximas": ela
+ * e as cópias dos dias seguintes. As dos dias que já passaram ficam como estão, para o que foi
+ * feito continuar lá do jeito que foi. Fora de uma série, muda só ela.
  */
 export function copiasDaquiParaFrente<Atividade extends AtividadeNoPlano>(
   atividade: Atividade,

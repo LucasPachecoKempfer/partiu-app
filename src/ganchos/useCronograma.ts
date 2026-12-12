@@ -16,6 +16,9 @@ export type EstadoDoCronograma =
   | { situacao: "sem_viagem" }
   | ({ situacao: "pronto" } & PlanoCarregado);
 
+/** Um nome novo para uma atividade. No Desfazer, cada cópia de uma série volta ao nome que tinha. */
+export type MudancaDeNome = { atividade: Atividade; titulo: string };
+
 export const ERRO_AO_SALVAR = "Não deu para salvar agora. Tente de novo.";
 const ERRO_AO_DESFAZER_ADICIONAR = "Não deu para desfazer. O que entrou continua no cronograma.";
 const ERRO_AO_APAGAR = "Não deu para apagar agora. Tente de novo.";
@@ -67,23 +70,32 @@ export function useCronograma(agora: Date) {
     };
   }, [idsPendentes]);
 
-  /** Grava a mudança e devolve a atividade salva; se falhar, mostra o erro e devolve null. */
-  const salvar = useCallback(async (mudanca: AtividadeEntrada): Promise<Atividade | null> => {
+  /**
+   * Grava as mudanças de uma vez (tudo ou nada) e devolve as atividades salvas; se falhar,
+   * mostra o erro e devolve null.
+   */
+  const salvarVarias = useCallback(async (mudancas: AtividadeEntrada[]): Promise<Atividade[] | null> => {
     try {
-      const salva = await repositorio().salvarAtividade(mudanca);
+      const salvas = await repositorio().salvarAtividades(mudancas);
       setErroAoSalvar(null);
       setEstado((anterior) =>
         anterior.situacao === "pronto"
-          ? { ...anterior, atividades: trocarAtividade(anterior.atividades, salva) }
+          ? { ...anterior, atividades: salvas.reduce(trocarAtividade, anterior.atividades) }
           : anterior,
       );
-      return salva;
+      return salvas;
     } catch (erro) {
-      console.error("Não deu para salvar a atividade", erro);
+      console.error("Não deu para salvar", idsDe(mudancas), erro);
       setErroAoSalvar(ERRO_AO_SALVAR);
       return null;
     }
   }, []);
+
+  /** Grava uma mudança e devolve a atividade salva; se falhar, mostra o erro e devolve null. */
+  const salvar = useCallback(
+    async (mudanca: AtividadeEntrada) => (await salvarVarias([mudanca]))?.[0] ?? null,
+    [salvarVarias],
+  );
 
   const fuso = estado.situacao === "pronto" ? estado.viagem.fuso : null;
 
@@ -115,6 +127,16 @@ export function useCronograma(agora: Date) {
         turno_preferido: destino ? atividade.turno_preferido : (atividade.turno ?? atividade.turno_preferido),
       }),
     [salvar],
+  );
+
+  /**
+   * Troca o nome de uma atividade, ou dela e das próximas cópias de "Repetir todo dia", tudo ou
+   * nada. Cada mudança traz o próprio título: no Desfazer, cada cópia volta ao nome que tinha.
+   */
+  const renomear = useCallback(
+    (mudancas: MudancaDeNome[]) =>
+      salvarVarias(mudancas.map(({ atividade, titulo }) => ({ ...entradaDaAtividade(atividade), titulo }))),
+    [salvarVarias],
   );
 
   /**
@@ -194,6 +216,7 @@ export function useCronograma(agora: Date) {
     erroAoSalvar,
     marcarFeita,
     remarcar,
+    renomear,
     voltarComoEstava,
     adicionar,
     desfazerAdicionar,
@@ -240,7 +263,7 @@ function entradaDaAtividade(atividade: Atividade): AtividadeEntrada {
   return entrada;
 }
 
-function idsDe(atividades: readonly Atividade[]): string[] {
+function idsDe(atividades: readonly { id: string }[]): string[] {
   return atividades.map((atividade) => atividade.id);
 }
 

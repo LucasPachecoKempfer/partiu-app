@@ -1,5 +1,5 @@
 import { BolinhaCategoria } from "@/componentes/BolinhaCategoria";
-import { BotaoApagar } from "@/componentes/BotaoApagar";
+import { BotaoApagar, BotaoRenomear } from "@/componentes/BotoesDaAtividade";
 import { Botao } from "@/componentes/Botao";
 import { Etiqueta } from "@/componentes/Etiqueta";
 import { Icone } from "@/componentes/Icone";
@@ -7,20 +7,25 @@ import type { Categoria, Turno } from "@/dominio/tipos";
 import { horarioCurto } from "@/dominio/turnos";
 import type { Atividade } from "@/repositorio/tipos";
 
+/** O que dá para fazer com uma atividade no cronograma. Renomear e apagar abrem uma pergunta antes. */
+export type AcoesDaAtividade = {
+  aoMarcarFeita: (atividade: Atividade, feita: boolean) => void;
+  aoRenomear: (atividade: Atividade) => void;
+  aoApagar: (atividade: Atividade) => void;
+};
+
 /**
- * Uma atividade no cronograma: bolinha da categoria, título, horário e local, a lixeira e o círculo de feita.
- * A do turno de agora fica em destaque (fundo mar); a feita fica riscada e sem fundo.
+ * Uma atividade no cronograma: bolinha da categoria, título, horário e local, o lápis, a lixeira
+ * e o círculo de feita. A do turno de agora fica em destaque (fundo mar); a feita fica riscada e sem fundo.
  */
 export function CartaoAtividade({
   atividade,
   emAndamento,
-  aoMarcarFeita,
-  aoApagar,
+  acoes,
 }: {
   atividade: Atividade;
   emAndamento: boolean;
-  aoMarcarFeita: (atividade: Atividade, feita: boolean) => void;
-  aoApagar: (atividade: Atividade) => void;
+  acoes: AcoesDaAtividade;
 }) {
   const feita = atividade.estado === "feita";
   const destaque = emAndamento && !feita;
@@ -48,10 +53,13 @@ export function CartaoAtividade({
         )}
       </div>
 
-      <BotaoApagar titulo={atividade.titulo} sobreMar={destaque} aoApagar={() => aoApagar(atividade)} />
+      <div className="flex shrink-0 gap-1">
+        <BotaoRenomear titulo={atividade.titulo} sobreMar={destaque} aoClicar={() => acoes.aoRenomear(atividade)} />
+        <BotaoApagar titulo={atividade.titulo} sobreMar={destaque} aoClicar={() => acoes.aoApagar(atividade)} />
+      </div>
       <button
         type="button"
-        onClick={() => aoMarcarFeita(atividade, !feita)}
+        onClick={() => acoes.aoMarcarFeita(atividade, !feita)}
         aria-pressed={feita}
         aria-label={`Feita: ${atividade.titulo}`}
         className={`grid size-8 shrink-0 place-items-center rounded-full border-2 text-branco transition ${

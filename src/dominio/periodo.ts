@@ -22,7 +22,7 @@ export const MENSAGEM_DO_PROBLEMA: Record<ProblemaNasDatas, string> = {
 /** O que há de errado com a ida e a volta, ou null se estão boas. */
 export function problemaNasDatas(inicio: string, fim: string): ProblemaNasDatas | null {
   if (!dataExiste(inicio) || !dataExiste(fim)) return "faltam";
-  if (!dentroDoAlcance(inicio) || !dentroDoAlcance(fim)) return "fora_do_alcance";
+  if (!dataDentroDoAlcance(inicio) || !dataDentroDoAlcance(fim)) return "fora_do_alcance";
   if (fim < inicio) return "volta_antes_da_ida";
   if (quantidadeDeDias(inicio, fim) > DIAS_MAXIMOS_DA_VIAGEM) return "longa_demais";
   return null;
@@ -45,6 +45,7 @@ export function dentroDasDatas<Item extends { data: string }>(
   return itens.filter((item) => item.data >= inicio && item.data <= fim);
 }
 
-function dentroDoAlcance(data: string): boolean {
+/** O ano está entre 2000 e 2100? Fora disso, quase sempre é erro de digitação. */
+export function dataDentroDoAlcance(data: string): boolean {
   return data >= PRIMEIRA_DATA_ACEITA && data <= ULTIMA_DATA_ACEITA;
 }

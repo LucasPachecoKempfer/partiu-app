@@ -3,7 +3,7 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import { BolinhaCategoria } from "@/componentes/BolinhaCategoria";
 import { Botao } from "@/componentes/Botao";
-import { ESTILO_TITULO_PERGUNTA, MensagemDeErro } from "@/componentes/Formulario";
+import { ESTILO_CAMPO, ESTILO_TITULO_PERGUNTA, MensagemDeErro } from "@/componentes/Formulario";
 import { Gaveta } from "@/componentes/Gaveta";
 import { Icone, type NomeIcone } from "@/componentes/Icone";
 import { OpcaoPilula } from "@/componentes/Opcao";
@@ -27,9 +27,6 @@ import {
 const ID_FORMULARIO = "nova-atividade";
 const ID_TITULO = "nova-atividade-titulo";
 const ID_HORARIO = "nova-atividade-horario";
-
-const ESTILO_CAMPO =
-  "h-12 w-full rounded-botao border-[1.5px] border-borda bg-cartao px-4 placeholder:text-texto-suave/60";
 
 const OPCOES_QUANDO: OpcaoSegmento<ModoQuando>[] = [
   { valor: "escolho", rotulo: "Eu escolho o dia" },

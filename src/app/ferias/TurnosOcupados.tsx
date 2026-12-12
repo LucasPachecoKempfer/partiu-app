@@ -5,6 +5,7 @@ import { Botao } from "@/componentes/Botao";
 import { ESTILO_TITULO_PERGUNTA } from "@/componentes/Formulario";
 import { Icone } from "@/componentes/Icone";
 import { dataComDiaDaSemana, dataCurta, diasEntre } from "@/dominio/datas";
+import { novoId } from "@/dominio/ids";
 import { datasSaoValidas } from "@/dominio/periodo";
 import { ROTULO_TURNO, TURNO_NA_FRASE, TURNOS, type Turno } from "@/dominio/tipos";
 import { porDataETurno } from "@/dominio/turnos";
@@ -48,7 +49,7 @@ export function TurnosOcupados({
     const jaMarcado = bloqueios.some(
       (bloqueio) => bloqueio.data === data && bloqueio.turno === turno,
     );
-    if (!jaMarcado) aoMarcar({ id: crypto.randomUUID(), viagem_id: viagemId, data, turno });
+    if (!jaMarcado) aoMarcar({ id: novoId(), viagem_id: viagemId, data, turno });
     fecharSeletor();
   }
 

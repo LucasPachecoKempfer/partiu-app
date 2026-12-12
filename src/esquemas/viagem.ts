@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { MENSAGEM_DO_PROBLEMA, problemaNasDatas } from "@/dominio/periodo";
-import { QUEM_VAI, RITMOS } from "@/dominio/tipos";
+import { dataDentroDoAlcance, MENSAGEM_DO_PROBLEMA, problemaNasDatas, type ProblemaNasDatas } from "@/dominio/periodo";
+import { GOSTOS, QUEM_VAI, RITMOS } from "@/dominio/tipos";
 import { data, id, textoCurto } from "./comum";
 
 /**
@@ -24,16 +24,31 @@ export const viagemEntrada = z
     data_fim: data,
     quem_vai: z.enum(QUEM_VAI).nullish(),
     ritmo: z.union(RITMOS.map((ritmo) => z.literal(ritmo))),
-    gostos: z.array(textoCurto(40)).max(20).default([]),
+    // As chaves ("comer_bem"), não os rótulos da tela; o banco confere a mesma lista.
+    gostos: z.array(z.enum(GOSTOS)).max(20).default([]),
   })
   .strict()
   .superRefine((viagem, contexto) => {
     // As mesmas regras de datas que a tela usa (dominio/periodo), conferidas de novo antes de gravar.
     // "faltam" fica de fora: data vazia ou inválida o campo `data` já recusou, e o erro sairia em dobro.
     const problema = problemaNasDatas(viagem.data_inicio, viagem.data_fim);
-    if (problema && problema !== "faltam") {
-      contexto.addIssue({ code: "custom", message: MENSAGEM_DO_PROBLEMA[problema], path: ["data_fim"] });
+    if (!problema || problema === "faltam") return;
+    for (const campo of camposDoProblema(problema, viagem)) {
+      contexto.addIssue({ code: "custom", message: MENSAGEM_DO_PROBLEMA[problema], path: [campo] });
     }
   });
 
 export type ViagemEntrada = z.infer<typeof viagemEntrada>;
+
+/**
+ * Em qual campo o erro aparece. No ano fora da faixa, na data com o ano errado (ou nas duas).
+ * Nos outros (volta antes da ida, viagem longa demais), na volta: é ela que não combina com a ida.
+ */
+function camposDoProblema(
+  problema: ProblemaNasDatas,
+  datas: { data_inicio: string; data_fim: string },
+): ("data_inicio" | "data_fim")[] {
+  if (problema !== "fora_do_alcance") return ["data_fim"];
+  const campos = ["data_inicio", "data_fim"] as const;
+  return campos.filter((campo) => !dataDentroDoAlcance(datas[campo]));
+}
