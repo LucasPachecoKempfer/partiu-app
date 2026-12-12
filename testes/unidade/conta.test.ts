@@ -70,14 +70,17 @@ describe("nova senha", () => {
 });
 
 describe("o link dos e-mails", () => {
+  // Valor de mentira com cara de exemplo: um hash aleatório aqui faz a varredura de segredos do CI achar que é uma chave.
+  const TOKEN_DE_EXEMPLO = "token-de-exemplo-do-link";
+
   it("aceita os dois tipos que os modelos de e-mail mandam", () => {
     for (const tipo of ["cadastro", "senha"]) {
-      expect(confirmacaoDeLink.safeParse({ token_hash: "a1b2c3d4e5f6a7b8c9d0", tipo }).success).toBe(true);
+      expect(confirmacaoDeLink.safeParse({ token_hash: TOKEN_DE_EXEMPLO, tipo }).success).toBe(true);
     }
   });
 
   it("recusa tipo desconhecido e token com caracteres estranhos", () => {
-    expect(confirmacaoDeLink.safeParse({ token_hash: "a1b2c3d4e5f6a7b8c9d0", tipo: "convite" }).success).toBe(false);
+    expect(confirmacaoDeLink.safeParse({ token_hash: TOKEN_DE_EXEMPLO, tipo: "convite" }).success).toBe(false);
     expect(confirmacaoDeLink.safeParse({ token_hash: "a1b2c3'; drop table--", tipo: "senha" }).success).toBe(false);
   });
 });
