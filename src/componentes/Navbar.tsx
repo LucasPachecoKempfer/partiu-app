@@ -1,69 +1,53 @@
 import Link from "next/link";
-import { ViewTransition } from "react";
-import { Logo } from "./Logo";
-import { SeletorTamanhoTexto } from "./SeletorTamanhoTexto";
+import { sair } from "@/servidor/acoes/conta";
+import { contasConfiguradas } from "@/servidor/ambiente";
+import { usuarioDaSessao, type UsuarioDaSessao } from "@/servidor/sessao";
+import { BarraDeNavegacao } from "./BarraDeNavegacao";
 
-const LINKS = [
-  { href: "/", rotulo: "Início", chave: "inicio" },
-  { href: "/cronograma", rotulo: "Cronograma", chave: "cronograma" },
-  { href: "/destinos", rotulo: "Destinos", chave: "destinos" },
-];
+/**
+ * A navbar das páginas: a barra do protótipo com a conta à direita. Sem sessão, um "Entrar";
+ * com sessão, a inicial do nome, que abre o menu com Sair. Sem as contas ligadas, fica o "?".
+ */
+export async function Navbar({ ativo }: { ativo?: string }) {
+  if (!contasConfiguradas()) return <BarraDeNavegacao ativo={ativo} />;
+  const usuario = await usuarioDaSessao();
+  return <BarraDeNavegacao ativo={ativo} conta={usuario ? <MenuDaConta usuario={usuario} /> : <LinkEntrar />} />;
+}
 
-/** Navbar do protótipo: Início, Cronograma, Destinos, botão Aa e avatar. */
-export function Navbar({ ativo }: { ativo?: string }) {
+function LinkEntrar() {
   return (
-    <header className="border-b border-borda bg-cartao">
-      {/* A partir de 768 px, três colunas como no protótipo (1fr auto 1fr): as abas ficam no
-          centro da página, não importa a largura da logo ou dos botões da direita.
-          No celular não cabe tudo numa linha: logo e botões em cima, abas numa linha embaixo. */}
-      <nav
-        aria-label="Principal"
-        className="largura-da-pagina grid grid-cols-[1fr_auto] items-center gap-x-6 gap-y-2 py-3 md:h-[76px] md:grid-cols-[1fr_auto_1fr] md:py-0"
+    <Link
+      href="/entrar"
+      className="inline-flex h-[42px] items-center rounded-full border-[1.5px] border-borda bg-cartao px-4 font-semibold hover:bg-branco"
+    >
+      Entrar
+    </Link>
+  );
+}
+
+/**
+ * A inicial da pessoa num círculo mar. Tocar abre o nome, o e-mail e o Sair. <details> funciona
+ * no teclado e mesmo antes do JavaScript carregar.
+ */
+function MenuDaConta({ usuario }: { usuario: UsuarioDaSessao }) {
+  const inicial = usuario.nome.trim().charAt(0).toLocaleUpperCase("pt-BR") || "?";
+  return (
+    <details className="relative">
+      <summary
+        aria-label={`Conta de ${usuario.nome}`}
+        className="inline-flex size-[42px] cursor-pointer list-none items-center justify-center rounded-full bg-mar font-semibold text-branco [&::-webkit-details-marker]:hidden"
       >
-        <Link href="/" aria-label="Partiu, ir para o Início" className="justify-self-start">
-          <Logo tamanho={40} />
-        </Link>
-        <ul className="col-span-2 row-start-2 flex items-center justify-center gap-1.5 md:col-span-1 md:col-start-2 md:row-start-1">
-          {LINKS.map((link) => {
-            const eAtiva = ativo === link.href;
-            return (
-              <li key={link.href}>
-                <Link
-                  href={link.href}
-                  aria-current={eAtiva ? "page" : undefined}
-                  className={`relative isolate inline-block rounded-full px-4 py-2 font-semibold sm:px-5 sm:py-2.5 ${
-                    eAtiva ? "text-mar" : "text-texto-suave hover:text-texto"
-                  }`}
-                >
-                  {eAtiva && (
-                    // Mesmo nome em todas as páginas: ao trocar de aba, o navegador desliza a
-                    // pílula da aba antiga até a nova (estilo em globals.css, classe "aba").
-                    <ViewTransition name="aba-ativa" share="aba" default="none">
-                      <span aria-hidden="true" className="absolute inset-0 -z-10 rounded-full bg-mar-claro" />
-                    </ViewTransition>
-                  )}
-                  {/* O nome da aba tem camada própria na transição, desenhada acima da pílula: sem
-                      isso a pílula cobre o texto enquanto desliza. "block" faz a foto da transição
-                      ter a altura da linha inteira; com span inline o texto sobe uns pixels. */}
-                  <ViewTransition name={`aba-texto-${link.chave}`} share="aba-texto" default="none">
-                    <span className="block">{link.rotulo}</span>
-                  </ViewTransition>
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-        <div className="col-start-2 row-start-1 flex items-center gap-3 justify-self-end md:col-start-3">
-          <SeletorTamanhoTexto />
-          <span
-            aria-label="Sem conta"
-            role="img"
-            className="inline-flex size-[42px] items-center justify-center rounded-full bg-chip font-semibold text-texto-suave"
-          >
-            ?
-          </span>
-        </div>
-      </nav>
-    </header>
+        {inicial}
+      </summary>
+      <div className="absolute right-0 z-20 mt-2 w-64 rounded-cartao border border-borda bg-cartao p-4 shadow-[0_12px_32px_rgb(31_42_46/0.14)]">
+        <p className="truncate font-semibold">{usuario.nome}</p>
+        {usuario.email !== usuario.nome && <p className="truncate text-menor text-texto-suave">{usuario.email}</p>}
+        <form action={sair} className="mt-3 border-t border-borda pt-3">
+          <button type="submit" className="font-semibold text-mar hover:underline">
+            Sair
+          </button>
+        </form>
+      </div>
+    </details>
   );
 }

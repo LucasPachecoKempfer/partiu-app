@@ -1,0 +1,4 @@
+# Falsos positivos já conferidos, um por linha (impressão digital que o gitleaks mostra).
+# 844f976: token_hash de exemplo nos testes, trocado por TOKEN_DE_EXEMPLO no commit seguinte.
+844f976e952dd9082206afc04ea907cb8ab580dd:testes/unidade/conta.test.ts:generic-api-key:75
+844f976e952dd9082206afc04ea907cb8ab580dd:testes/unidade/conta.test.ts:generic-api-key:80

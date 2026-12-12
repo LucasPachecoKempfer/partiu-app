@@ -1,0 +1,22 @@
+import { REGRA_DA_SENHA } from "@/esquemas/conta";
+
+/**
+ * O que a pessoa lê quando o Supabase Auth recusa um pedido. Os códigos vêm de `AuthError.code`.
+ * Nenhuma mensagem diz se um e-mail tem conta: quem tenta e-mails alheios não descobre nada.
+ */
+const MENSAGEM_DO_CODIGO: Record<string, string> = {
+  invalid_credentials: "E-mail ou senha incorretos.",
+  email_not_confirmed: "Falta confirmar o seu e-mail. Procure o link que mandamos na sua caixa de entrada.",
+  weak_password: REGRA_DA_SENHA,
+  same_password: "A nova senha precisa ser diferente da atual.",
+  otp_expired: "Esse link venceu ou já foi usado. Peça outro.",
+  over_request_rate_limit: "Muitas tentativas. Espere um pouco e tente de novo.",
+  over_email_send_rate_limit: "Já mandamos um e-mail há pouco. Espere um pouco antes de pedir outro.",
+  user_banned: "Essa conta está bloqueada. Fale com a gente.",
+};
+
+export const ERRO_INESPERADO_NA_CONTA = "Não deu para continuar agora. Tente de novo em instantes.";
+
+export function mensagemDoErroDeConta(codigo: string | undefined): string {
+  return (codigo && MENSAGEM_DO_CODIGO[codigo]) || ERRO_INESPERADO_NA_CONTA;
+}

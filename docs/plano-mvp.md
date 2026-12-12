@@ -114,7 +114,7 @@ Ficaram para depois de propósito. Nenhuma é falha de segurança. Todas resolvi
 
 ### 2. Contas
 
-- Entrar, criar conta, esqueci minha senha (02, 12, 13), por e-mail e senha ou com o Google (decidido pelo Lucas em 11/12/2026). O Google entra pelo provedor do Supabase Auth, com PKCE. Atenção à CSP: `form-action 'self'` bloqueia o redirecionamento para o Google depois de um formulário, então o "Continuar com Google" começa por um link para uma rota nossa, que redireciona.
+- Entrar, criar conta, esqueci minha senha (02, 12, 13), por e-mail e senha ou com o Google (decidido pelo Lucas em 11/12/2026). E-mail e senha feitos em /entrar, /criar-conta, /esqueci-a-senha e /nova-senha (`src/app/(conta)`, ações em `src/servidor/acoes/conta.ts`): a conta só vale depois do link mandado por e-mail (decidido em 12/12/2026), e o link abre /confirmar, onde um botão confirma por POST, para leitores de e-mail que abrem links sozinhos não gastarem o link. Limite de 10 pedidos por IP em 5 minutos. Na navbar, "Entrar" sem sessão e a inicial do nome com Sair com sessão. Sem as variáveis do Supabase, essas telas não existem e o site segue só sem conta. Salvar a nova senha leva direto ao Início, ainda sem o aviso "Senha trocada" da tela 13. O Google entra pelo provedor do Supabase Auth, com PKCE. Atenção à CSP: `form-action 'self'` bloqueia o redirecionamento para o Google depois de um formulário, então o "Continuar com Google" começa por um link para uma rota nossa, que redireciona.
 - Levar o plano sem conta para a conta no primeiro login.
 - Plano salvo no banco e aberto em qualquer computador (`src/repositorio/remoto` + ações de servidor).
 - Segurança: RLS, CAPTCHA e limites no login, cookies seguros, CSRF, validação no servidor, testes de acesso entre usuários.

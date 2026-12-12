@@ -180,5 +180,9 @@ O plano completo, com o que entra em cada etapa e as decisões em aberto, está 
 ## Publicar na Vercel
 
 1. Importe o repositório na Vercel, que detecta o Next.js sozinha.
-2. Cadastre `SITE_URL`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `UPSTASH_REDIS_REST_URL` e `UPSTASH_REDIS_REST_TOKEN`. Não cadastre a `SUPABASE_SECRET_KEY`, que serve só para os testes.
-3. No GitHub, proteja a `main` exigindo o CI verde antes do merge.
+2. Cadastre `SITE_URL`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `UPSTASH_REDIS_REST_URL` e `UPSTASH_REDIS_REST_TOKEN`. Não cadastre a `SUPABASE_SECRET_KEY`, que serve só para os testes. Sem as duas do Supabase, o site funciona só sem conta: Entrar e Criar conta não aparecem.
+3. No painel do Supabase, em Authentication:
+   - URL Configuration: Site URL igual ao `SITE_URL`.
+   - Emails: os modelos "Confirm signup" e "Reset password" com o assunto e o texto de `supabase/templates/` (`confirmar-cadastro.html` e `nova-senha.html`). O link deles abre `/confirmar`, onde um botão confirma; com o modelo padrão do Supabase, o link não funciona.
+   - Emails > SMTP: um serviço de envio de e-mail. O envio padrão do Supabase manda poucos e-mails por hora e serve só para teste.
+4. No GitHub, proteja a `main` exigindo o CI verde antes do merge.

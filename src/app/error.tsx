@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { Botao, BotaoLink } from "@/componentes/Botao";
-import { Navbar } from "@/componentes/Navbar";
+import { BarraDeNavegacao } from "@/componentes/BarraDeNavegacao";
 
 /**
  * Um erro inesperado ao montar a tela. Sem este arquivo, a página inteira some sem mensagem.
@@ -17,7 +17,7 @@ export default function ErroNaTela({ error, retry }: { error: unknown; retry: ()
 
   return (
     <>
-      <Navbar />
+      <BarraDeNavegacao />
       <main className="largura-da-pagina flex-1 pb-10 pt-6 sm:pt-[30px]">
         <section role="alert" className="mx-auto mt-16 max-w-md text-center">
           <h1 className="text-titulo-secao">Algo deu errado nesta tela</h1>
