@@ -4,7 +4,7 @@
 
 O protótipo v4 cobre 12 pranchas desktop (Entrar, Início, Assistente, Cronograma, Nova atividade, Destinos, Configurar férias e Estados). Este documento descreve as 9 telas que faltam, numeradas a partir da 12.
 
-> **Atenção, decisões posteriores valem mais que este doc:** senha mínima de 10 caracteres com letras e números (não 8) e confirmação de e-mail obrigatória (decisões de segurança de 10/12/2026). Login com Google ainda não foi decidido.
+> **Atenção, decisões posteriores valem mais que este doc:** senha mínima de 10 caracteres com letras e números (não 8) e confirmação de e-mail obrigatória (decisões de segurança de 10/12/2026). Login com Google: decidido que entra (11/12/2026).
 
 ## Como ler
 
@@ -175,7 +175,7 @@ Base 390 px, uma coluna, mesmas cores e fontes, títulos menores (42 → 30 px, 
 - [x] Várias viagens por pessoa: decidido, várias, com uma ativa por vez (15).
 - [ ] Compartilhar entra na primeira versão? Com edição conjunta ou só leitura? (17)
 - [ ] Celular: site responsivo primeiro, ou app de loja? (20)
-- [ ] Entrar com Google no lançamento? (12, 13)
+- [x] Entrar com Google: sim, além de e-mail e senha (decidido em 11/12/2026) (12, 13).
 - [ ] Notificações de turno no lançamento? (14, 18)
 - [ ] Horários dos turnos fixos ou ajustáveis? (14)
 - [ ] Detalhe de atividade em gaveta ou página própria? (16)

@@ -2,6 +2,7 @@ import { porDataETurno } from "@/dominio/turnos";
 import { atividadeEntrada, type AtividadeEntrada } from "@/esquemas/atividade";
 import { turnoBloqueadoEntrada, type TurnoBloqueadoEntrada } from "@/esquemas/turno-bloqueado";
 import { viagemEntrada, type ViagemEntrada } from "@/esquemas/viagem";
+import { ErroAoAbrir } from "../erros";
 import type { Atividade, Repositorio, TurnoBloqueado, Viagem } from "../tipos";
 import { abrirBanco, concluir, esperar, INDICES, NOME_DO_BANCO, TABELAS } from "./banco";
 
@@ -11,6 +12,8 @@ export type OpcoesRepositorioLocal = {
   nomeDoBanco?: string;
   /** Relógio, para os testes controlarem criado_em, feita_em e apagado_em. */
   agora?: () => Date;
+  /** Quanto esperar o banco abrir, em milissegundos (TEMPO_LIMITE_PARA_ABRIR). */
+  tempoLimite?: number;
 };
 
 export type RepositorioLocal = Repositorio & {
@@ -35,15 +38,22 @@ export function criarRepositorioLocal(opcoes: OpcoesRepositorioLocal = {}): Repo
   function abrir(): Promise<IDBDatabase> {
     const fabrica = opcoes.fabrica ?? globalThis.indexedDB;
     if (!fabrica) {
-      return Promise.reject(new Error("O plano sem conta só funciona no navegador."));
+      const semBanco = new ErroAoAbrir("armazenamento_bloqueado", "O plano sem conta só funciona no navegador.");
+      return Promise.reject(semBanco);
     }
     if (conexao) return conexao;
 
-    const novaConexao: Promise<IDBDatabase> = abrirBanco(fabrica, nomeDoBanco, () => {
+    const aoFechar = () => {
       // A conexão fechou (outra aba atualizou o banco, ou o navegador fechou):
       // esquece esta para a próxima chamada abrir outra, em vez de falhar para sempre.
       if (conexao === novaConexao) conexao = null;
-    }).catch((erro) => {
+    };
+    const novaConexao: Promise<IDBDatabase> = abrirBanco(
+      fabrica,
+      nomeDoBanco,
+      aoFechar,
+      opcoes.tempoLimite,
+    ).catch((erro) => {
       if (conexao === novaConexao) conexao = null; // deixa tentar de novo na próxima chamada
       throw erro;
     });
@@ -163,17 +173,56 @@ export function criarRepositorioLocal(opcoes: OpcoesRepositorioLocal = {}): Repo
     }
   }
 
-  async function marcarApagada(id: string, apagada: boolean): Promise<void> {
+  /** Uma id que não existe derruba a lista inteira: nada fica meio apagado. */
+  async function marcarApagadas(ids: string[], apagada: boolean): Promise<void> {
     await gravar([TABELAS.atividades], async (transacao) => {
       const atividades = transacao.objectStore(TABELAS.atividades);
-      const atividade = await esperar<Atividade | undefined>(atividades.get(id));
-      if (!atividade) throw new Error("Atividade não encontrada.");
-
       const momento = agora();
-      const apagadoEm = apagada ? (atividade.apagado_em ?? momento) : null;
-      await esperar(
-        atividades.put({ ...atividade, apagado_em: apagadoEm, atualizado_em: momento }),
-      );
+      for (const id of ids) {
+        const atividade = await esperar<Atividade | undefined>(atividades.get(id));
+        if (!atividade) throw new Error("Atividade não encontrada.");
+
+        const apagadoEm = apagada ? (atividade.apagado_em ?? momento) : null;
+        await esperar(
+          atividades.put({ ...atividade, apagado_em: apagadoEm, atualizado_em: momento }),
+        );
+      }
+    });
+  }
+
+  /** Confere e grava uma atividade dentro da transação de quem chamou. */
+  async function gravarAtividade(transacao: IDBTransaction, dados: AtividadeEntrada, momento: string) {
+    const viagem = await buscarViagem(transacao, dados.viagem_id);
+    if (dados.data) exigirDataNaViagem(viagem, dados.data);
+
+    const atividades = transacao.objectStore(TABELAS.atividades);
+    const anterior = await esperar<Atividade | undefined>(atividades.get(dados.id));
+    if (anterior && anterior.viagem_id !== dados.viagem_id) {
+      throw new Error("Essa atividade é de outra viagem.");
+    }
+
+    const atividade: Atividade = {
+      ...dados,
+      feita_em: quandoFoiFeita(dados, anterior, momento),
+      criado_em: anterior?.criado_em ?? momento,
+      atualizado_em: momento,
+      apagado_em: anterior?.apagado_em ?? null,
+    };
+    await esperar(atividades.put(atividade));
+    return atividade;
+  }
+
+  /** Valida todas antes de abrir a transação: uma inválida e nenhuma é gravada. */
+  async function salvarVarias(entradas: AtividadeEntrada[]): Promise<Atividade[]> {
+    const lista = entradas.map((entrada) => atividadeEntrada.parse(entrada));
+
+    return gravar([TABELAS.viagens, TABELAS.atividades], async (transacao) => {
+      const momento = agora();
+      const salvas: Atividade[] = [];
+      for (const dados of lista) {
+        salvas.push(await gravarAtividade(transacao, dados, momento));
+      }
+      return salvas;
     });
   }
 
@@ -254,33 +303,14 @@ export function criarRepositorioLocal(opcoes: OpcoesRepositorioLocal = {}): Repo
     },
 
     async salvarAtividade(entrada: AtividadeEntrada) {
-      const dados = atividadeEntrada.parse(entrada);
-
-      return gravar([TABELAS.viagens, TABELAS.atividades], async (transacao) => {
-        const viagem = await buscarViagem(transacao, dados.viagem_id);
-        if (dados.data) exigirDataNaViagem(viagem, dados.data);
-
-        const atividades = transacao.objectStore(TABELAS.atividades);
-        const anterior = await esperar<Atividade | undefined>(atividades.get(dados.id));
-        if (anterior && anterior.viagem_id !== dados.viagem_id) {
-          throw new Error("Essa atividade é de outra viagem.");
-        }
-
-        const momento = agora();
-        const atividade: Atividade = {
-          ...dados,
-          feita_em: quandoFoiFeita(dados, anterior, momento),
-          criado_em: anterior?.criado_em ?? momento,
-          atualizado_em: momento,
-          apagado_em: anterior?.apagado_em ?? null,
-        };
-        await esperar(atividades.put(atividade));
-        return atividade;
-      });
+      const [salva] = await salvarVarias([entrada]);
+      return salva;
     },
 
-    apagarAtividade: (id: string) => marcarApagada(id, true),
-    desfazerApagar: (id: string) => marcarApagada(id, false),
+    salvarAtividades: salvarVarias,
+
+    apagarAtividades: (ids: string[]) => marcarApagadas(ids, true),
+    desfazerApagar: (ids: string[]) => marcarApagadas(ids, false),
 
     async listarBloqueados(viagemId: string) {
       const bloqueios = await lerTodos<TurnoBloqueado>(TABELAS.bloqueados, viagemId);

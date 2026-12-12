@@ -9,6 +9,6 @@ export function ConfigurarFerias() {
   const estado = useViagemAtiva();
 
   if (estado.situacao === "carregando") return null;
-  if (estado.situacao === "erro") return <ErroAoAbrirPlano />;
+  if (estado.situacao === "erro") return <ErroAoAbrirPlano motivo={estado.motivo} />;
   return <FormularioFerias viagem={estado.viagem} bloqueados={estado.bloqueados} />;
 }

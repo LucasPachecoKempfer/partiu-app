@@ -10,8 +10,9 @@ import { Icone } from "@/componentes/Icone";
 import { SemFerias } from "@/componentes/SemFerias";
 import { semanaEstaVazia, type Remarcacao } from "@/dominio/cronograma";
 import { dataNoFuso, intervaloDeDatas } from "@/dominio/datas";
-import { diasQueAindaDaoParaMarcar, fraseDoLugar, proximaOrdem } from "@/dominio/lugar-da-atividade";
+import { diasQueAindaDaoParaMarcar, fraseDoLugar, type LugarDaAtividade } from "@/dominio/lugar-da-atividade";
 import { mesQueMostraODia, primeiroDoMes } from "@/dominio/mes";
+import { copiasDaquiParaFrente } from "@/dominio/repetir";
 import { avisosDeTurnoLivre, chaveDaSugestao, semAsDispensadas } from "@/dominio/se-der-tempo";
 import { diaInicial, diasDaSemana } from "@/dominio/semana";
 import type { AtividadeEntrada } from "@/esquemas/atividade";
@@ -20,7 +21,7 @@ import { useCronograma, type PlanoCarregado } from "@/ganchos/useCronograma";
 import type { Atividade } from "@/repositorio/tipos";
 import type { Previa } from "./CartaoAtividade";
 import { ColunaLateral } from "./ColunaLateral";
-import { montarAtividade, ondeVaiEntrar, rascunhoInicial, type RascunhoAtividade } from "./dados-atividade";
+import { montarAtividades, ondeVaiEntrar, rascunhoInicial, type RascunhoAtividade } from "./dados-atividade";
 import { DiaEscolhido, type SugestoesDeTurnoLivre } from "./DiaEscolhido";
 import { GavetaNovaAtividade } from "./GavetaNovaAtividade";
 import { MesAberto } from "./MesAberto";
@@ -34,7 +35,7 @@ export function PainelCronograma() {
     useCronograma(agora);
 
   if (estado.situacao === "carregando") return null;
-  if (estado.situacao === "erro") return <ErroAoAbrirPlano />;
+  if (estado.situacao === "erro") return <ErroAoAbrirPlano motivo={estado.motivo} />;
   if (estado.situacao === "sem_viagem") return <SemFerias />;
   return (
     <Cronograma
@@ -57,12 +58,13 @@ function mesesDoCalendarioNaTela(): 1 | 2 {
 }
 
 /**
- * O aviso com Desfazer depois de mexer no plano. Desfazer uma atividade nova apaga; desfazer uma
- * sugestão aceita devolve o item ao Se der tempo; desfazer o apagar traz a atividade de volta.
- * Guarda a atividade inteira: depois de apagada, ela não está mais na lista do plano.
+ * O aviso com Desfazer depois de mexer no plano. Desfazer o que entrou apaga; desfazer uma
+ * sugestão aceita devolve o item ao Se der tempo; desfazer o apagar traz de volta o que saiu.
+ * Guarda as atividades inteiras: depois de apagadas, elas não estão mais na lista do plano.
+ * É uma lista por causa das cópias de "Repetir todo dia", que entram e saem juntas.
  */
 type AvisoComDesfazer = {
-  atividade: Atividade;
+  atividades: Atividade[];
   mensagem: string;
   desfazer: "apagar" | "voltar_para_se_der_tempo" | "restaurar";
 };
@@ -83,10 +85,10 @@ function Cronograma({
   erroAoSalvar: string | null;
   aoMarcarFeita: (atividade: Atividade, feita: boolean) => void;
   aoRemarcar: (atividade: Atividade, destino: Remarcacao | null) => Promise<Atividade | null>;
-  aoAdicionar: (nova: AtividadeEntrada) => Promise<Atividade>;
-  aoDesfazerAdicionar: (id: string) => void;
-  aoApagar: (atividade: Atividade) => Promise<boolean>;
-  aoRestaurar: (atividade: Atividade) => void;
+  aoAdicionar: (novas: AtividadeEntrada[]) => Promise<Atividade[]>;
+  aoDesfazerAdicionar: (ids: string[]) => void;
+  aoApagar: (atividades: Atividade[]) => Promise<boolean>;
+  aoRestaurar: (atividades: Atividade[]) => void;
 }) {
   const { viagem, atividades, bloqueados } = plano;
   const hoje = dataNoFuso(agora, viagem.fuso);
@@ -102,6 +104,8 @@ function Cronograma({
   const [aviso, setAviso] = useState<AvisoComDesfazer | null>(null);
   // A atividade da lixeira, esperando a confirmação; null com a pergunta fechada.
   const [paraApagar, setParaApagar] = useState<Atividade | null>(null);
+  // Ela e as próximas cópias, se for de "Repetir todo dia"; só ela, se não for.
+  const daquiParaFrente = paraApagar ? copiasDaquiParaFrente(paraApagar, atividades) : [];
   // As sugestões de turno livre dispensadas com "Agora não", até recarregar a página.
   const [dispensadas, setDispensadas] = useState<ReadonlySet<string>>(() => new Set());
   const esconderAviso = useCallback(() => setAviso(null), []);
@@ -147,18 +151,18 @@ function Cronograma({
   async function salvarNovaAtividade() {
     if (!rascunho) return;
     const abertura = aberturaAtual.current;
-    const nova = montarAtividade(rascunho, lugar, {
-      id: crypto.randomUUID(),
-      viagemId: viagem.id,
-      ordem: proximaOrdem(atividades, lugar),
+    const novas = montarAtividades(rascunho, lugar, {
+      viagem,
+      atividades,
+      novoId: () => crypto.randomUUID(),
     });
-    const salva = await aoAdicionar(nova);
+    const salvas = await aoAdicionar(novas);
     // A gaveta trava enquanto grava, mas se mesmo assim fecharam e abriram outra,
     // a nova fica como está: fechar ou trocar o dia agora apagaria o que estão digitando.
     if (aberturaAtual.current !== abertura) return;
     setRascunho(null);
     if (lugar) setDiaEscolhido(lugar.data);
-    setAviso({ atividade: salva, mensagem: `${salva.titulo} entrou ${fraseDoLugar(lugar)}.`, desfazer: "apagar" });
+    setAviso({ atividades: salvas, mensagem: mensagemDeQuemEntrou(salvas, lugar), desfazer: "apagar" });
   }
 
   const sugestoes: SugestoesDeTurnoLivre = {
@@ -168,7 +172,7 @@ function Cronograma({
       const salva = await aoRemarcar(atividade, lugarLivre);
       if (!salva) return; // o erro já aparece no cronograma
       setAviso({
-        atividade: salva,
+        atividades: [salva],
         mensagem: `${salva.titulo} entrou ${fraseDoLugar(lugarLivre)}.`,
         desfazer: "voltar_para_se_der_tempo",
       });
@@ -179,28 +183,30 @@ function Cronograma({
   };
 
   // A lixeira só abre a pergunta; apaga quem confirma.
-  async function apagarConfirmada() {
+  async function apagarConfirmada(tambemAsProximas: boolean) {
     if (!paraApagar) return;
-    const atividade = paraApagar;
+    const saindo = tambemAsProximas ? daquiParaFrente : [paraApagar];
     setParaApagar(null);
     setAviso(null);
-    const apagou = await aoApagar(atividade);
-    if (apagou) setAviso({ atividade, mensagem: `${atividade.titulo} saiu do plano.`, desfazer: "restaurar" });
+    const apagou = await aoApagar(saindo);
+    if (apagou) setAviso({ atividades: saindo, mensagem: mensagemDeQuemSaiu(saindo), desfazer: "restaurar" });
   }
 
-  function desfazer({ atividade, desfazer: comoDesfazer }: AvisoComDesfazer) {
+  function desfazer({ atividades: doAviso, desfazer: comoDesfazer }: AvisoComDesfazer) {
     setAviso(null);
     if (comoDesfazer === "apagar") {
-      aoDesfazerAdicionar(atividade.id);
+      aoDesfazerAdicionar(doAviso.map((atividade) => atividade.id));
       return;
     }
     if (comoDesfazer === "restaurar") {
-      aoRestaurar(atividade);
+      aoRestaurar(doAviso);
       return;
     }
     // A versão de agora, que pode ter mudado depois do aviso (marcada como feita, por exemplo).
-    const atual = atividades.find((cada) => cada.id === atividade.id);
-    if (atual) aoRemarcar(atual, null);
+    for (const atividade of doAviso) {
+      const atual = atividades.find((cada) => cada.id === atividade.id);
+      if (atual) aoRemarcar(atual, null);
+    }
   }
 
   return (
@@ -268,6 +274,7 @@ function Cronograma({
 
       <ConfirmarApagar
         titulo={paraApagar?.titulo ?? null}
+        proximasDaSerie={daquiParaFrente.length - 1}
         aoConfirmar={apagarConfirmada}
         aoCancelar={() => setParaApagar(null)}
       />
@@ -286,7 +293,7 @@ function Cronograma({
       {aviso && (
         <AvisoDesfazer
           // Um aviso novo recomeça a contagem, mesmo sendo da mesma atividade (apagar e adicionar).
-          key={`${aviso.desfazer} ${aviso.atividade.id}`}
+          key={`${aviso.desfazer} ${aviso.atividades[0].id}`}
           mensagem={aviso.mensagem}
           aoDesfazer={() => desfazer(aviso)}
           aoSumir={esconderAviso}
@@ -294,4 +301,20 @@ function Cronograma({
       )}
     </GradeComLateral>
   );
+}
+
+/** "Café na padaria entrou na quinta, 24, de manhã." ou, repetindo, "..., e se repete nos 10 dias seguintes." */
+function mensagemDeQuemEntrou(salvas: readonly Atividade[], lugar: LugarDaAtividade): string {
+  const [primeira, ...copias] = salvas;
+  const entrou = `${primeira.titulo} entrou ${fraseDoLugar(lugar)}`;
+  if (copias.length === 0) return `${entrou}.`;
+  if (copias.length === 1) return `${entrou}, e se repete no dia seguinte.`;
+  return `${entrou}, e se repete nos ${copias.length} dias seguintes.`;
+}
+
+/** "Museu do Amanhã saiu do plano." ou, com as próximas cópias, "... saiu do plano em 5 dias." */
+function mensagemDeQuemSaiu(saindo: readonly Atividade[]): string {
+  const [primeira] = saindo;
+  const emQuantosDias = saindo.length > 1 ? ` em ${saindo.length} dias` : "";
+  return `${primeira.titulo} saiu do plano${emQuantosDias}.`;
 }

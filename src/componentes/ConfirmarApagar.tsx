@@ -8,15 +8,22 @@ import { Botao } from "./Botao";
  * confirmar ainda vem o aviso com Desfazer, para o caso de engano.
  * Usa <dialog> nativo, como a Gaveta: prende o foco, fecha com Esc e com um clique fora.
  * O foco começa em Cancelar, para um Enter sem querer não apagar nada.
+ *
+ * Numa cópia de "Repetir todo dia" com outras nos dias seguintes, a pergunta oferece apagar só
+ * esta ou esta e as próximas. As dos dias que já passaram ficam (copiasDaquiParaFrente).
  */
 export function ConfirmarApagar({
   titulo,
+  proximasDaSerie = 0,
   aoConfirmar,
   aoCancelar,
 }: {
   /** O título da atividade a apagar; null com a pergunta fechada. */
   titulo: string | null;
-  aoConfirmar: () => void;
+  /** Quantas cópias de "Repetir todo dia" vêm depois desta. 0 fora de uma série. */
+  proximasDaSerie?: number;
+  /** true quando a pessoa escolheu apagar também as próximas cópias. */
+  aoConfirmar: (tambemAsProximas: boolean) => void;
   aoCancelar: () => void;
 }) {
   const referencia = useRef<HTMLDialogElement>(null);
@@ -24,6 +31,7 @@ export function ConfirmarApagar({
   // Onde o clique começou: arrastar de dentro da caixa até o fundo não deve fechar.
   const cliqueComecouNoFundo = useRef(false);
   const aberta = titulo !== null;
+  const deSerie = proximasDaSerie > 0;
 
   useEffect(() => {
     const dialogo = referencia.current;
@@ -65,18 +73,37 @@ export function ConfirmarApagar({
           Apagar “{titulo}”?
         </h2>
         <p id="texto-confirmar-apagar" className="text-texto-suave">
-          A atividade sai do plano. Se for engano, dá para desfazer logo depois.
+          {textoDaPergunta(proximasDaSerie)}
         </p>
       </div>
-      {/* No celular os botões ficam um sobre o outro, com o Cancelar em cima, o primeiro que se vê. */}
-      <div className="flex flex-col gap-3 px-6 pb-6 pt-4 sm:flex-row sm:justify-end">
+      {/* No celular os botões ficam um sobre o outro, com o Cancelar em cima, o primeiro que se vê.
+          Com as três opções da série, ficam sempre um sobre o outro: lado a lado não cabem. */}
+      <div className={`flex flex-col gap-3 px-6 pb-6 pt-4 ${deSerie ? "" : "sm:flex-row sm:justify-end"}`}>
         <Botao ref={botaoCancelar} variante="secundario" onClick={() => fecharE(aoCancelar)}>
           Cancelar
         </Botao>
-        <Botao variante="perigo" onClick={() => fecharE(aoConfirmar)}>
-          Apagar
-        </Botao>
+        {deSerie ? (
+          <>
+            <Botao variante="secundario" onClick={() => fecharE(() => aoConfirmar(false))}>
+              Só esta
+            </Botao>
+            <Botao variante="perigo" onClick={() => fecharE(() => aoConfirmar(true))}>
+              Esta e as próximas
+            </Botao>
+          </>
+        ) : (
+          <Botao variante="perigo" onClick={() => fecharE(() => aoConfirmar(false))}>
+            Apagar
+          </Botao>
+        )}
       </div>
     </dialog>
   );
+}
+
+function textoDaPergunta(proximasDaSerie: number): string {
+  const podeDesfazer = "Se for engano, dá para desfazer logo depois.";
+  if (proximasDaSerie === 0) return `A atividade sai do plano. ${podeDesfazer}`;
+  const dias = proximasDaSerie === 1 ? "em mais 1 dia" : `em mais ${proximasDaSerie} dias`;
+  return `Ela se repete ${dias}. Apague só esta ou também as próximas. ${podeDesfazer}`;
 }

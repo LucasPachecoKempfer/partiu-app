@@ -26,7 +26,7 @@ export function PainelInicio() {
   const { estado, erroAoSalvar, marcarFeita, remarcar, voltarComoEstava } = useCronograma(agora);
 
   if (estado.situacao === "carregando") return null;
-  if (estado.situacao === "erro") return <ErroAoAbrirPlano />;
+  if (estado.situacao === "erro") return <ErroAoAbrirPlano motivo={estado.motivo} />;
   if (estado.situacao === "sem_viagem") return <SemFerias />;
   return (
     <Inicio

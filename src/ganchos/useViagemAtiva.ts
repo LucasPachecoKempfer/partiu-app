@@ -2,13 +2,14 @@
 
 import { useEffect, useState } from "react";
 import { repositorio } from "@/repositorio";
+import { motivoDoErro, type MotivoDoErroAoAbrir } from "@/repositorio/erros";
 import type { TurnoBloqueado, Viagem } from "@/repositorio/tipos";
 
 export type ViagemCarregada = { viagem: Viagem | null; bloqueados: TurnoBloqueado[] };
 
 export type EstadoDaViagem =
   | { situacao: "carregando" }
-  | { situacao: "erro" }
+  | { situacao: "erro"; motivo: MotivoDoErroAoAbrir }
   | ({ situacao: "pronta" } & ViagemCarregada);
 
 /** A viagem ativa e os turnos bloqueados dela, lidos do repositório quando a tela abre. */
@@ -23,7 +24,7 @@ export function useViagemAtiva(): EstadoDaViagem {
       })
       .catch((erro) => {
         console.error("Não deu para abrir o plano salvo", erro);
-        if (!telaFechou) setEstado({ situacao: "erro" });
+        if (!telaFechou) setEstado({ situacao: "erro", motivo: motivoDoErro(erro) });
       });
     return () => {
       telaFechou = true;

@@ -40,6 +40,8 @@ Exemplos: `feat(navbar): centraliza as abas como no protótipo`, `fix(proxy): li
 
 - Stack: Next.js 16 (App Router) + TypeScript + Tailwind 4, Supabase (Postgres + Auth), Vercel em produção.
 - Login pelo Supabase Auth (senha com bcrypt e sal). Nada nosso guarda senha, sessão ou token de redefinição.
+- Entrar com Google além de e-mail e senha (decidido em 11/12/2026), pelo provedor Google do Supabase Auth: quem não quer criar mais um cadastro entra com a conta que já tem, e a senha fica com o Google. Etapa 2.
+- "Repetir todo dia" com conflito (decidido em 11/12/2026): a cópia entra mesmo no dia em que o turno está ocupado ou o ritmo estoura, e a gaveta avisa antes de salvar quais dias são.
 - Docker só no ambiente local e no CI (Supabase CLI + docker compose). Produção na Vercel, sem container.
 - Limite de pedidos com contador em Redis (Upstash em produção; Redis local no docker compose).
 - Sem bloqueio de conta por e-mail após falhas: contra força bruta valem o limite por IP e o CAPTCHA do Supabase, mais o nosso limite no Redis.

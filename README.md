@@ -39,8 +39,10 @@ Planejador de férias que divide cada dia em três turnos fixos (**Manhã**, **T
 - **Cronograma da semana:** tira de segunda a domingo, os três turnos do dia escolhido, marcar como feita, progresso do dia e os dias que já passaram apagados.
 - **Mês aberto:** dois meses lado a lado com as férias em faixa e a semana aberta contornada. Ele anda livre de 2000 a 2100.
 - **Nova atividade:** gaveta com três jeitos de marcar: no dia e turno escolhidos, onde o Partiu encaixar ou no Se der tempo, com turno preferido. Avisa quando o turno está ocupado, cheio ou acima do ritmo.
+- **Repetir todo dia:** uma cópia em cada dia até a volta, no mesmo turno. Antes de salvar, a gaveta diz em quais dias o turno já está tomado. Ao apagar uma cópia, dá para tirar só ela ou ela e as próximas.
 - **Início:** saudação, "Dia 5 de 16 das férias", os turnos de hoje e as **Sugestões para você**, que tiram itens do Ficou para trás e do Se der tempo e já mostram o turno livre onde cada um entra.
 - **Apagar:** pede confirmação antes. Depois, um aviso com **Desfazer** traz a atividade de volta.
+- **Erros com saída:** se o plano não abre (janela anônima, outra aba segurando o banco, versão antiga da página), a tela diz o motivo e oferece Recarregar. Um endereço que não existe mostra uma página 404 com o caminho de volta.
 - **Acessibilidade:** botão **Aa** para aumentar o texto (100, 115 e 130%), navegação por teclado e leitor de tela.
 - **Responsivo:** desenhado para 1440 px. Abaixo disso o layout se reorganiza até o celular; em telas grandes ele cresce até 1,25x.
 
@@ -146,8 +148,8 @@ Os detalhes, com diagramas, estão em [docs/arquitetura.md](docs/arquitetura.md)
 | Etapa | O que entra | Situação |
 | --- | --- | --- |
 | 0. Fundação | Estrutura, guia visual, componentes base, segurança e CI | Feita |
-| 1. MVP | Cronograma montado à mão, sem conta, salvo no navegador | Em andamento: falta "Repetir todo dia" |
-| 2. Contas | Entrar e criar conta, plano no banco e migração do plano local com os mesmos ids | A fazer |
+| 1. MVP | Cronograma montado à mão, sem conta, salvo no navegador | Feita; falta a revisão de fim de etapa |
+| 2. Contas | Entrar com e-mail e senha ou com o Google, plano no banco e migração do plano local com os mesmos ids | A fazer |
 | 3. Assistente | IA que sugere programas para os turnos livres; nada entra sem um toque | A fazer |
 | 4. Destinos | Catálogo de lugares e rascunho automático das férias | A fazer |
 | 5. Refinamentos | Voz, app de celular e modo escuro | A fazer |

@@ -5,20 +5,21 @@ import type { Remarcacao } from "@/dominio/cronograma";
 import { deveFicarParaTras, queFicaramParaTras } from "@/dominio/ficou-para-tras";
 import type { AtividadeEntrada } from "@/esquemas/atividade";
 import { repositorio } from "@/repositorio";
+import { motivoDoErro, type MotivoDoErroAoAbrir } from "@/repositorio/erros";
 import type { Atividade, TurnoBloqueado, Viagem } from "@/repositorio/tipos";
 
 export type PlanoCarregado = { viagem: Viagem; atividades: Atividade[]; bloqueados: TurnoBloqueado[] };
 
 export type EstadoDoCronograma =
   | { situacao: "carregando" }
-  | { situacao: "erro" }
+  | { situacao: "erro"; motivo: MotivoDoErroAoAbrir }
   | { situacao: "sem_viagem" }
   | ({ situacao: "pronto" } & PlanoCarregado);
 
 export const ERRO_AO_SALVAR = "Não deu para salvar agora. Tente de novo.";
-const ERRO_AO_DESFAZER_ADICIONAR = "Não deu para desfazer. A atividade continua no cronograma.";
+const ERRO_AO_DESFAZER_ADICIONAR = "Não deu para desfazer. O que entrou continua no cronograma.";
 const ERRO_AO_APAGAR = "Não deu para apagar agora. Tente de novo.";
-const ERRO_AO_RESTAURAR = "Não deu para desfazer. A atividade continua apagada.";
+const ERRO_AO_RESTAURAR = "Não deu para desfazer. O que saiu continua apagado.";
 
 /**
  * O plano da viagem ativa para o cronograma, com as ações que a tela oferece.
@@ -38,7 +39,7 @@ export function useCronograma(agora: Date) {
       })
       .catch((erro) => {
         console.error("Não deu para abrir o plano salvo", erro);
-        if (!telaFechou) setEstado({ situacao: "erro" });
+        if (!telaFechou) setEstado({ situacao: "erro", motivo: motivoDoErro(erro) });
       });
     return () => {
       telaFechou = true;
@@ -126,60 +127,64 @@ export function useCronograma(agora: Date) {
   );
 
   /**
-   * Grava uma atividade nova e põe no plano. Se falhar, o erro sobe para a gaveta,
-   * que mostra a mensagem e continua aberta com o que a pessoa digitou.
+   * Grava as atividades novas (uma, ou as cópias de "Repetir todo dia") e põe no plano. Se falhar,
+   * o erro sobe para a gaveta, que mostra a mensagem e continua aberta com o que a pessoa digitou.
    */
-  const adicionar = useCallback(async (nova: AtividadeEntrada) => {
-    const salva = await repositorio().salvarAtividade(nova);
+  const adicionar = useCallback(async (novas: AtividadeEntrada[]) => {
+    const salvas = await repositorio().salvarAtividades(novas);
     setErroAoSalvar(null);
     setEstado((anterior) =>
-      anterior.situacao === "pronto" ? { ...anterior, atividades: [...anterior.atividades, salva] } : anterior,
+      anterior.situacao === "pronto" ? { ...anterior, atividades: [...anterior.atividades, ...salvas] } : anterior,
     );
-    return salva;
+    return salvas;
   }, []);
 
   /** Apaga (marca apagado_em, para o Desfazer) e tira do plano. Devolve se deu certo. */
-  const apagarDoPlano = useCallback(async (id: string, mensagemDeErro: string): Promise<boolean> => {
+  const apagarDoPlano = useCallback(async (ids: string[], mensagemDeErro: string): Promise<boolean> => {
     try {
-      await repositorio().apagarAtividade(id);
+      await repositorio().apagarAtividades(ids);
       setErroAoSalvar(null);
       setEstado((anterior) =>
         anterior.situacao === "pronto"
-          ? { ...anterior, atividades: anterior.atividades.filter((atividade) => atividade.id !== id) }
+          ? { ...anterior, atividades: anterior.atividades.filter((atividade) => !ids.includes(atividade.id)) }
           : anterior,
       );
       return true;
     } catch (erro) {
-      console.error("Não deu para apagar a atividade", id, erro);
+      console.error("Não deu para apagar", ids, erro);
       setErroAoSalvar(mensagemDeErro);
       return false;
     }
   }, []);
 
-  /** O Desfazer do aviso: apaga a que acabou de entrar. */
+  /** O Desfazer do aviso: apaga o que acabou de entrar. */
   const desfazerAdicionar = useCallback(
-    (id: string) => apagarDoPlano(id, ERRO_AO_DESFAZER_ADICIONAR),
+    (ids: string[]) => apagarDoPlano(ids, ERRO_AO_DESFAZER_ADICIONAR),
     [apagarDoPlano],
   );
 
-  /** O botão de apagar da atividade. Depois dele vem o aviso com Desfazer, que chama restaurar. */
+  /**
+   * O botão de apagar: uma atividade, ou ela e as próximas cópias da série. Depois vem o aviso
+   * com Desfazer, que chama restaurar.
+   */
   const apagar = useCallback(
-    (atividade: Atividade) => apagarDoPlano(atividade.id, ERRO_AO_APAGAR),
+    (atividades: Atividade[]) => apagarDoPlano(idsDe(atividades), ERRO_AO_APAGAR),
     [apagarDoPlano],
   );
 
-  /** O Desfazer do apagar: a atividade volta para o plano como estava. */
-  const restaurar = useCallback(async (atividade: Atividade) => {
+  /** O Desfazer do apagar: o que saiu volta para o plano como estava. */
+  const restaurar = useCallback(async (atividades: Atividade[]) => {
     try {
-      await repositorio().desfazerApagar(atividade.id);
+      await repositorio().desfazerApagar(idsDe(atividades));
       setErroAoSalvar(null);
+      const restauradas = atividades.map((atividade) => ({ ...atividade, apagado_em: null }));
       setEstado((anterior) =>
         anterior.situacao === "pronto"
-          ? { ...anterior, atividades: [...anterior.atividades, { ...atividade, apagado_em: null }] }
+          ? { ...anterior, atividades: [...anterior.atividades, ...restauradas] }
           : anterior,
       );
     } catch (erro) {
-      console.error("Não deu para desfazer o apagar", atividade.id, erro);
+      console.error("Não deu para desfazer o apagar", idsDe(atividades), erro);
       setErroAoSalvar(ERRO_AO_RESTAURAR);
     }
   }, []);
@@ -233,6 +238,10 @@ async function marcarComoFicouParaTras(atividades: Atividade[]): Promise<Ativida
 function entradaDaAtividade(atividade: Atividade): AtividadeEntrada {
   const { feita_em, criado_em, atualizado_em, apagado_em, ...entrada } = atividade;
   return entrada;
+}
+
+function idsDe(atividades: readonly Atividade[]): string[] {
+  return atividades.map((atividade) => atividade.id);
 }
 
 function trocarAtividade(atividades: Atividade[], salva: Atividade): Atividade[] {
