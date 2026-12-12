@@ -42,7 +42,7 @@ Planejador de férias que divide cada dia em três turnos fixos (**Manhã**, **T
 - **Repetir todo dia:** uma cópia em cada dia até a volta, no mesmo turno. Antes de salvar, a gaveta diz em quais dias o turno já está tomado. Ao apagar uma cópia, dá para tirar só ela ou ela e as próximas.
 - **Início:** saudação, "Dia 5 de 16 das férias", os turnos de hoje e as **Sugestões para você**, que tiram itens do Ficou para trás e do Se der tempo e já mostram o turno livre onde cada um entra.
 - **Apagar:** pede confirmação antes. Depois, um aviso com **Desfazer** traz a atividade de volta.
-- **Erros com saída:** se o plano não abre (janela anônima, outra aba segurando o banco, versão antiga da página), a tela diz o motivo e oferece Recarregar.
+- **Erros com saída:** se o plano não abre (janela anônima, outra aba segurando o banco, versão antiga da página), a tela diz o motivo e oferece Recarregar. Um endereço que não existe mostra uma página 404 com o caminho de volta.
 - **Acessibilidade:** botão **Aa** para aumentar o texto (100, 115 e 130%), navegação por teclado e leitor de tela.
 - **Responsivo:** desenhado para 1440 px. Abaixo disso o layout se reorganiza até o celular; em telas grandes ele cresce até 1,25x.
 
