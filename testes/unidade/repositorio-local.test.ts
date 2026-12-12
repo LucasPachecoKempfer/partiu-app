@@ -201,6 +201,19 @@ describe("atividades no navegador", () => {
     });
     expect(await repositorio.listarBloqueados(RIO.id)).toEqual([]);
   });
+
+  it("encurtar a viagem tira do plano as cópias de Repetir todo dia que ficaram fora", async () => {
+    const serieId = crypto.randomUUID();
+    const datas = ["2026-12-30", "2026-12-31", "2027-01-01", "2027-01-02"];
+    const copias = datas.map((data) => atividade({ data, turno: "manha", serie_id: serieId }));
+    await repositorio.salvarAtividades(copias);
+
+    await repositorio.salvarViagem({ ...RIO, data_fim: "2026-12-31" });
+
+    const lista = await repositorio.listarAtividades(RIO.id);
+    expect(lista.map((item) => item.data).sort()).toEqual(["2026-12-30", "2026-12-31"]);
+    expect(lista.filter((item) => item.data === null)).toEqual([]); // nada no Se der tempo
+  });
 });
 
 describe("turnos bloqueados no navegador", () => {

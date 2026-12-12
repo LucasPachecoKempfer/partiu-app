@@ -1,6 +1,6 @@
 import { diaDaSemanaCurto, diasEntre, numeroDoDia } from "./datas";
-import { avisoDoLugar, type LugarDaAtividade } from "./lugar-da-atividade";
-import type { AtividadeNoPlano, TurnoBloqueado, ViagemNoPlano } from "./plano";
+import { avisoNaOcupacao, type LugarDaAtividade } from "./lugar-da-atividade";
+import { montarOcupacao, type AtividadeNoPlano, type TurnoBloqueado, type ViagemNoPlano } from "./plano";
 import type { Duracao } from "./tipos";
 
 /** Um dia com lugar: "Repetir todo dia" só vale para quem entra no cronograma, não no Se der tempo. */
@@ -8,6 +8,8 @@ type LugarComDia = NonNullable<LugarDaAtividade>;
 
 /** Quantos dias com conflito o aviso nomeia antes de resumir em "e mais N". */
 const DIAS_NOMEADOS_NO_AVISO = 3;
+
+export const AVISO_ULTIMO_DIA = "É o último dia das férias: entra só nele, sem repetir.";
 
 /**
  * "Repetir todo dia": o lugar escolhido e o mesmo turno em cada dia seguinte, até a volta
@@ -22,16 +24,28 @@ export function lugaresDaRepeticao(primeiro: LugarComDia, dataFim: string): Luga
  * O que a gaveta diz antes de salvar uma repetição: até quando ela vai e em quais dias o turno
  * já está tomado ou o ritmo estoura. As cópias entram mesmo assim (decidido pelo Lucas em
  * 11/12/2026); o aviso só deixa a pessoa saber antes.
+ * No último dia da viagem não há o que repetir: o aviso diz isso, e o do lugar, se houver.
  */
 export function avisoDaRepeticao(
   lugares: readonly LugarComDia[],
   duracao: Duracao,
   plano: { viagem: ViagemNoPlano; atividades: readonly AtividadeNoPlano[]; bloqueados: readonly TurnoBloqueado[] },
 ): { texto: string; temConflito: boolean } {
+  const ocupacao = montarOcupacao(plano.atividades, plano.bloqueados);
+  const avisoDoDia = (lugar: LugarComDia) => avisoNaOcupacao(lugar, duracao, ocupacao, plano.viagem.ritmo);
+
+  if (lugares.length === 1) {
+    const conflito = avisoDoDia(lugares[0]);
+    return {
+      texto: conflito ? `${AVISO_ULTIMO_DIA} ${conflito}` : AVISO_ULTIMO_DIA,
+      temConflito: conflito !== null,
+    };
+  }
+
   const ultimo = lugares[lugares.length - 1];
   const ate = `Repete em ${lugares.length} dias, até ${diaComNumero(ultimo.data)}.`;
 
-  const comConflito = lugares.filter((lugar) => avisoDoLugar(lugar, duracao, plano) !== null);
+  const comConflito = lugares.filter((lugar) => avisoDoDia(lugar) !== null);
   if (comConflito.length === 0) return { texto: ate, temConflito: false };
 
   const onde = comConflito.length === 1 ? "Em 1 deles" : `Em ${comConflito.length} deles`;

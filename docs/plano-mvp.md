@@ -85,7 +85,7 @@ flowchart LR
 - Pronto quando: `/guia-visual` reproduz a prancha 01.
 - Segurança: `.env` fora do Git, HSTS, CSP, Dependabot, varredura de segredos.
 
-### 1. MVP: cronograma à mão, sem conta
+### 1. MVP: cronograma à mão, sem conta (feita em 12/12/2026)
 
 - Criar férias com destino digitado, datas, quem vai, ritmo, gostos e turnos ocupados (versão simples da prancha 10, sem o catálogo de destinos nem o rascunho). Feito em `/ferias`.
 - Cronograma semanal com no máximo 7 dias, dias passados apagados, e o mês aberto (pranchas 05 e 06). A semana está feita em `/cronograma`: tira de segunda a domingo, dia escolhido com Manhã, Tarde e Noite, selo Agora, marcar feita, Ficou para trás com Remarcar e Se der tempo. O mês aberto também: "Ver mês" ao lado do Hoje abre dois meses lado a lado (um no celular), com as férias em faixa, o que já passou, hoje, a ida e a volta e a semana aberta contornada; escolher um dia abre a semana dele e fecha o mês (`src/dominio/mes.ts`). O aviso de turno livre também: hoje e amanhã, um turno vazio que combina com o turno preferido de um item do Se der tempo mostra o item ali, com Agora não e Adicionar (que põe no turno, com Desfazer). "Agora não" vale até recarregar a página; guardar a escolha fica para quando houver o assistente e as Sugestões para você. O cartão do destino usa a praia do protótipo como foto provisória (`src/imagens/praia-provisoria.jpg`) até o catálogo da etapa 4.

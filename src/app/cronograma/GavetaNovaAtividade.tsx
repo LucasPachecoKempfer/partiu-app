@@ -16,9 +16,9 @@ import { CATEGORIAS, ROTULO_CATEGORIA, ROTULO_TURNO, TURNOS, type Duracao, type 
 import { turnoDoHorario } from "@/dominio/turnos";
 import { ERRO_AO_SALVAR, type PlanoCarregado } from "@/ganchos/useCronograma";
 import {
+  pediuParaRepetir,
   temErros,
   validarRascunho,
-  vaiRepetir,
   type ErrosAtividade,
   type ModoQuando,
   type RascunhoAtividade,
@@ -27,6 +27,7 @@ import {
 const ID_FORMULARIO = "nova-atividade";
 const ID_TITULO = "nova-atividade-titulo";
 const ID_HORARIO = "nova-atividade-horario";
+const AVISO_SEM_REPETIR = "Entra uma vez só, sem repetir.";
 
 const OPCOES_QUANDO: OpcaoSegmento<ModoQuando>[] = [
   { valor: "escolho", rotulo: "Eu escolho o dia" },
@@ -205,7 +206,9 @@ function CamposDaAtividade({
         />
       )}
 
-      {rascunho.quando === "encaixa" && <ResultadoDoEncaixe lugar={lugar} />}
+      {rascunho.quando === "encaixa" && (
+        <ResultadoDoEncaixe lugar={lugar} repetirMarcado={pediuParaRepetir(rascunho)} />
+      )}
       {seDerTempo && <ExplicacaoDoSeDerTempo />}
 
       {/* Quem fica no Se der tempo não tem dia, e sem dia um horário não diz nada. */}
@@ -285,7 +288,7 @@ function avisoDoQuando(
   lugar: LugarDaAtividade,
   plano: PlanoCarregado,
 ): { texto: string; temConflito: boolean } | null {
-  if (vaiRepetir(rascunho, lugar)) {
+  if (lugar && pediuParaRepetir(rascunho)) {
     return avisoDaRepeticao(lugaresDaRepeticao(lugar, plano.viagem.data_fim), rascunho.duracao, plano);
   }
   if (rascunho.quando !== "escolho") return null;
@@ -293,14 +296,18 @@ function avisoDoQuando(
   return texto ? { texto, temConflito: true } : null;
 }
 
-/** No "O Partiu encaixa", diz onde a regra achou lugar, antes de salvar. */
-function ResultadoDoEncaixe({ lugar }: { lugar: LugarDaAtividade }) {
+/**
+ * No "O Partiu encaixa", diz onde a regra achou lugar, antes de salvar. Sem turno livre, a
+ * atividade vai para o Se der tempo, que não tem dia: o "Repetir todo dia" fica sem efeito.
+ */
+function ResultadoDoEncaixe({ lugar, repetirMarcado }: { lugar: LugarDaAtividade; repetirMarcado: boolean }) {
+  const semTurno = repetirMarcado ? `${AVISO_SEM_TURNO} ${AVISO_SEM_REPETIR}` : AVISO_SEM_TURNO;
   return (
     <p
       role="status"
       className={`-mt-3 rounded-cartao px-4 py-3 font-semibold ${lugar ? "bg-mar-claro text-mar" : "bg-chip text-texto"}`}
     >
-      {lugar ? `Vai entrar ${fraseDoLugar(lugar)}.` : AVISO_SEM_TURNO}
+      {lugar ? `Vai entrar ${fraseDoLugar(lugar)}.` : semTurno}
     </p>
   );
 }

@@ -267,7 +267,7 @@ O plano sem conta sobe inteiro para a conta no primeiro login, com os mesmos ids
 | Sugestão vencida | Se a data proposta passou ou o turno foi ocupado, a sugestão vira expirada e sai da fila. | Dedução |
 | Rascunho do destino | Respeita ritmo e turnos bloqueados. O "x" tira só do rascunho. Gerar de novo substitui o lote inteiro. Salvar no cronograma cria todas as atividades de uma vez. | Tela 10 |
 | Pergunta do assistente | "Sim, deixa livre" cria um turno bloqueado. "Não precisa" dispensa. | Tela 03 |
-| Mudar datas da viagem | Atividades que ficarem fora das novas datas vão para "Se der tempo", com aviso. **[Suposição]** | Dedução |
+| Mudar datas da viagem | Atividades que ficarem fora das novas datas vão para "Se der tempo", com aviso. **[Suposição]** Cópias de "Repetir todo dia" que ficarem fora saem do plano, para o Se der tempo não encher de itens iguais; as dos dias que continuam ficam (decidido pelo Lucas em 12/12/2026). | Dedução |
 | Repetir todo dia | Cria uma cópia em cada dia da viagem a partir do escolhido, no mesmo turno. Dia com o turno ocupado ou acima do ritmo recebe a cópia mesmo assim, com aviso antes de salvar (decidido em 11/12/2026). Apagar pergunta: só esta ou esta e as próximas; as dos dias que já passaram ficam. | Tela 07, Mais opções |
 
 ## Segurança

@@ -122,7 +122,11 @@ export function criarRepositorioLocal(opcoes: OpcoesRepositorioLocal = {}): Repo
     return !viagens.some((viagem) => viagem.ativa);
   }
 
-  /** Datas mudaram: atividades de fora vão para "Se der tempo" e turnos ocupados de fora somem. */
+  /**
+   * Datas mudaram: atividades de fora vão para "Se der tempo" e turnos ocupados de fora somem.
+   * Cópias de "Repetir todo dia" de fora saem do plano: são a mesma atividade repetida, e o
+   * Se der tempo ficaria cheio de itens iguais. As dos dias que continuam na viagem ficam.
+   */
   async function ajustarAsNovasDatas(transacao: IDBTransaction, viagem: Viagem, momento: string) {
     const atividades = transacao.objectStore(TABELAS.atividades);
     const daViagem = await esperar<Atividade[]>(
@@ -130,7 +134,10 @@ export function criarRepositorioLocal(opcoes: OpcoesRepositorioLocal = {}): Repo
     );
     for (const atividade of daViagem) {
       if (atividade.data && !dentroDaViagem(viagem, atividade.data)) {
-        await esperar(atividades.put(mandarParaSeDerTempo(atividade, momento)));
+        const ajustada = atividade.serie_id
+          ? tirarDoPlano(atividade, momento)
+          : mandarParaSeDerTempo(atividade, momento);
+        await esperar(atividades.put(ajustada));
       }
     }
 
@@ -369,6 +376,12 @@ function mandarParaSeDerTempo(atividade: Atividade, momento: string): Atividade 
     estado: atividade.estado === "ficou_para_tras" ? "planejada" : atividade.estado,
     atualizado_em: momento,
   };
+}
+
+/** Marca como apagada, como a lixeira. Uma que já estava apagada fica com a data de antes. */
+function tirarDoPlano(atividade: Atividade, momento: string): Atividade {
+  if (atividade.apagado_em) return atividade;
+  return { ...atividade, apagado_em: momento, atualizado_em: momento };
 }
 
 /** Um bloqueio por dia e turno (a tabela não aceita dois iguais); fica o primeiro da lista. */

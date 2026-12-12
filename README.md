@@ -151,7 +151,7 @@ Os detalhes, com diagramas, estão em [docs/arquitetura.md](docs/arquitetura.md)
 | Etapa | O que entra | Situação |
 | --- | --- | --- |
 | 0. Fundação | Estrutura, guia visual, componentes base, segurança e CI | Feita |
-| 1. MVP | Cronograma montado à mão, sem conta, salvo no navegador | Feita; falta a revisão de fim de etapa |
+| 1. MVP | Cronograma montado à mão, sem conta, salvo no navegador | Feita |
 | 2. Contas | Entrar com e-mail e senha ou com o Google, plano no banco e migração do plano local com os mesmos ids | A fazer |
 | 3. Assistente | IA que sugere programas para os turnos livres; nada entra sem um toque | A fazer |
 | 4. Destinos | Catálogo de lugares e rascunho automático das férias | A fazer |

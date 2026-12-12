@@ -57,7 +57,7 @@ Exemplos: `feat(navbar): centraliza as abas como no protótipo`, `fix(proxy): li
 
 ## Etapas
 
-0. Fundação (feita: esta estrutura). 1. MVP: cronograma à mão, sem conta, salvo no navegador (IndexedDB). 2. Contas (Supabase, migração do plano local para a conta). 3. Assistente com IA. 4. Destinos e rascunho automático. 5. Voz, celular, modo escuro.
+0. Fundação (feita: esta estrutura). 1. MVP: cronograma à mão, sem conta, salvo no navegador (IndexedDB) (feita em 12/12/2026, com a revisão de fim de etapa). 2. Contas (Supabase, migração do plano local para a conta). 3. Assistente com IA. 4. Destinos e rascunho automático. 5. Voz, celular, modo escuro.
 
 ## Conceitos do domínio
 
@@ -107,7 +107,7 @@ npm run db:resetar          # recria o banco local a partir de supabase/migratio
 
 Leia antes de implementar uma etapa. Comece por `docs/LEIAME.md`.
 
-- `docs/plano-mvp.md`: etapas 0 a 5 e o que entra em cada uma. A etapa 0 está feita; a próxima é a 1 (MVP sem conta).
+- `docs/plano-mvp.md`: etapas 0 a 5 e o que entra em cada uma. As etapas 0 e 1 estão feitas; a próxima é a 2 (contas).
 - `docs/modelo-de-dados.md`: entidades e as regras do encaixe, "Ficou para trás", "Se der tempo" e migração. O esquema real está em `supabase/migrations/` e vale mais que o doc.
 - `docs/arquitetura.md`: diagramas Mermaid (camadas, ER, login, criar atividade, migração) e onde fica cada proteção no código.
 - `docs/telas-que-faltam.md`: telas 12 a 20, que não estão no protótipo.
