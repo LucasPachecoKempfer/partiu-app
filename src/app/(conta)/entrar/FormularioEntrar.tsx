@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { useActionState } from "react";
-import { Botao, BotaoLink } from "@/componentes/Botao";
-import { entrar, reenviarConfirmacao } from "@/servidor/acoes/conta";
+import { Botao } from "@/componentes/Botao";
+import { entrar, reenviarConfirmacao, usarSemConta } from "@/servidor/acoes/conta";
 import { ConfiraSeuEmail } from "../ConfiraSeuEmail";
 import { AvisoDeErro, CampoDaConta, CampoSenha, Separador, TituloDaConta } from "../pecas";
 
@@ -62,9 +62,11 @@ export function FormularioEntrar() {
 
       <div className="mt-6 grid gap-5">
         <Separador />
-        <BotaoLink href="/" variante="secundario" className="w-full">
-          Usar sem conta
-        </BotaoLink>
+        <form action={usarSemConta}>
+          <Botao type="submit" variante="secundario" className="w-full">
+            Usar sem conta
+          </Botao>
+        </form>
         <p className="text-menor text-texto-suave">
           Sem conta, você monta o cronograma à mão e ele fica salvo só neste navegador.
         </p>

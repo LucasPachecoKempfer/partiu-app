@@ -22,7 +22,7 @@ flowchart TB
   end
   subgraph Borda[Borda: Vercel]
     TLS[HTTPS + HSTS + firewall]
-    Proxy[src/proxy.ts: CSP com nonce, renova sessão]
+    Proxy[src/proxy.ts: CSP com nonce, renova sessão, primeira tela é Entrar]
   end
   subgraph Servidor[Servidor Next.js, server-only]
     AP[acaoProtegida: origem, sessão, limite, Zod, posse]
@@ -214,7 +214,7 @@ src/
   esquemas/       Zod: viagem, atividade, comum
   repositorio/    tipos.ts (interface), local/ (IndexedDB, etapa 1), remoto/ (etapa 2)
   servidor/       server-only: ambiente, supabase, redis, seguranca/, acoes/protegida.ts
-  proxy.ts        CSP com nonce e renovação da sessão (no Next 16 o middleware.ts virou proxy.ts)
+  proxy.ts        CSP com nonce, renovação da sessão e desvio para Entrar (no Next 16 o middleware.ts virou proxy.ts)
 supabase/         config.jsonc, migrations/, seed.sql
 testes/           unidade/, seguranca/ (e2e/ com Playwright ainda não criado)
 docs/             estes documentos e o protótipo
