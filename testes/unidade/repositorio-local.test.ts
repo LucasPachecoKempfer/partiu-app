@@ -119,11 +119,44 @@ describe("atividades no navegador", () => {
   it("apagar esconde da lista e Desfazer traz de volta", async () => {
     const almoco = atividade();
     await repositorio.salvarAtividade(almoco);
-    await repositorio.apagarAtividade(almoco.id);
+    await repositorio.apagarAtividades([almoco.id]);
     expect(await repositorio.listarAtividades(RIO.id)).toEqual([]);
 
-    await repositorio.desfazerApagar(almoco.id);
+    await repositorio.desfazerApagar([almoco.id]);
     expect((await repositorio.listarAtividades(RIO.id)).map((salva) => salva.id)).toEqual([almoco.id]);
+  });
+
+  it("salva várias de uma vez (Repetir todo dia)", async () => {
+    const serieId = crypto.randomUUID();
+    const copias = ["2026-12-22", "2026-12-23", "2026-12-24"].map((data) => atividade({ data, serie_id: serieId }));
+    const salvas = await repositorio.salvarAtividades(copias);
+    expect(salvas.map((salva) => salva.data)).toEqual(["2026-12-22", "2026-12-23", "2026-12-24"]);
+    expect(await repositorio.listarAtividades(RIO.id)).toHaveLength(3);
+  });
+
+  it("tudo ou nada: uma cópia fora da viagem e nenhuma é gravada", async () => {
+    const copias = [atividade({ data: "2027-01-03" }), atividade({ data: "2027-01-04" })];
+    await expect(repositorio.salvarAtividades(copias)).rejects.toThrow("dentro da viagem");
+    expect(await repositorio.listarAtividades(RIO.id)).toEqual([]);
+  });
+
+  it("apaga e traz de volta várias de uma vez", async () => {
+    const copias = [atividade({ data: "2026-12-22" }), atividade({ data: "2026-12-23" })];
+    await repositorio.salvarAtividades(copias);
+    await repositorio.apagarAtividades(copias.map((copia) => copia.id));
+    expect(await repositorio.listarAtividades(RIO.id)).toEqual([]);
+
+    await repositorio.desfazerApagar(copias.map((copia) => copia.id));
+    expect(await repositorio.listarAtividades(RIO.id)).toHaveLength(2);
+  });
+
+  it("tudo ou nada: apagar com uma id que não existe não apaga nenhuma", async () => {
+    const almoco = atividade();
+    await repositorio.salvarAtividade(almoco);
+    await expect(repositorio.apagarAtividades([almoco.id, crypto.randomUUID()])).rejects.toThrow(
+      "Atividade não encontrada",
+    );
+    expect(await repositorio.listarAtividades(RIO.id)).toHaveLength(1);
   });
 
   it("recusa atividade de viagem que não existe", async () => {

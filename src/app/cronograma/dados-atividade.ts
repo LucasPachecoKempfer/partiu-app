@@ -1,5 +1,7 @@
 import { encaixar, type ContextoEncaixe } from "@/dominio/encaixe";
-import type { LugarDaAtividade } from "@/dominio/lugar-da-atividade";
+import { proximaOrdem, type LugarDaAtividade } from "@/dominio/lugar-da-atividade";
+import type { AtividadeNoPlano } from "@/dominio/plano";
+import { lugaresDaRepeticao } from "@/dominio/repetir";
 import { TURNO_NA_FRASE, type Categoria, type Duracao, type Turno } from "@/dominio/tipos";
 import { horarioCurto, turnoDeAgora, turnoDoHorario } from "@/dominio/turnos";
 import type { AtividadeEntrada } from "@/esquemas/atividade";
@@ -24,6 +26,8 @@ export type RascunhoAtividade = {
   categoria: Categoria | null;
   prioridadeAlta: boolean;
   aoArLivre: boolean;
+  /** Uma cópia em cada dia, do lugar escolhido até a volta. Não vale em "Se der tempo". */
+  repetirTodoDia: boolean;
 };
 
 export type ErrosAtividade = { titulo?: string; horario?: string };
@@ -55,6 +59,7 @@ export function rascunhoInicial(
     categoria: null,
     prioridadeAlta: false,
     aoArLivre: false,
+    repetirTodoDia: false,
   };
 }
 
@@ -122,6 +127,38 @@ export function montarAtividade(
     ordem: identificacao.ordem,
     estado: "planejada",
   };
+}
+
+/** Vai repetir? Só com o "Repetir todo dia" marcado e um dia para começar (Se der tempo não tem). */
+export function vaiRepetir(rascunho: RascunhoAtividade, lugar: LugarDaAtividade): lugar is NonNullable<LugarDaAtividade> {
+  return rascunho.repetirTodoDia && rascunho.quando !== "se_der_tempo" && lugar !== null;
+}
+
+/**
+ * Tudo o que o Salvar grava: uma atividade, ou, com "Repetir todo dia", uma cópia em cada dia
+ * até a volta, todas com o mesmo serie_id. Cada cópia entra depois das que já estão no turno dela.
+ */
+export function montarAtividades(
+  rascunho: RascunhoAtividade,
+  lugar: LugarDaAtividade,
+  contexto: {
+    viagem: { id: string; data_fim: string };
+    atividades: readonly (AtividadeNoPlano & { ordem?: number })[];
+    novoId: () => string;
+  },
+): AtividadeEntrada[] {
+  const lugares = vaiRepetir(rascunho, lugar) ? lugaresDaRepeticao(lugar, contexto.viagem.data_fim) : [lugar];
+  // No último dia da viagem a repetição tem um dia só: aí não é série.
+  const serieId = lugares.length > 1 ? contexto.novoId() : null;
+
+  return lugares.map((cada) => ({
+    ...montarAtividade(rascunho, cada, {
+      id: contexto.novoId(),
+      viagemId: contexto.viagem.id,
+      ordem: proximaOrdem(contexto.atividades, cada),
+    }),
+    serie_id: serieId,
+  }));
 }
 
 /**

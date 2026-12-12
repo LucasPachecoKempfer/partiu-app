@@ -4,6 +4,8 @@
  * quem já usa o Partiu tem dados na versão antiga.
  */
 
+import { ErroAoAbrir } from "../erros";
+
 export const NOME_DO_BANCO = "partiu";
 const VERSAO = 1;
 
@@ -33,19 +35,49 @@ function atualizar(banco: IDBDatabase, versaoAnterior: number) {
 }
 
 /**
+ * Quanto esperar o banco abrir antes de desistir. Abrir leva bem menos de um segundo; passar
+ * disso quase sempre é outra aba do Partiu segurando o banco, e a tela avisa para fechá-la.
+ */
+export const TEMPO_LIMITE_PARA_ABRIR = 8000;
+
+/**
  * Abre o banco. `aoFechar` avisa quando a conexão deixa de servir (outra aba atualizou a
  * estrutura ou o navegador fechou o banco), para quem guardou a conexão abrir outra.
+ * Se o banco não responder em `tempoLimite` milissegundos, desiste com o motivo "outra_aba",
+ * em vez de deixar a tela carregando para sempre.
  */
 export function abrirBanco(
   fabrica: IDBFactory,
   nome: string,
   aoFechar: () => void,
+  tempoLimite = TEMPO_LIMITE_PARA_ABRIR,
 ): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
-    const pedido = fabrica.open(nome, VERSAO);
+    let desistiu = false;
+    const relogio = setTimeout(() => {
+      desistiu = true;
+      reject(new ErroAoAbrir("outra_aba", "O plano salvo não respondeu a tempo."));
+    }, tempoLimite);
+
+    let pedido: IDBOpenDBRequest;
+    try {
+      pedido = fabrica.open(nome, VERSAO);
+    } catch (erro) {
+      // Alguns navegadores recusam na hora, sem pedido (armazenamento bloqueado).
+      clearTimeout(relogio);
+      reject(erro);
+      return;
+    }
+
     pedido.onupgradeneeded = (evento) => atualizar(pedido.result, evento.oldVersion);
     pedido.onsuccess = () => {
+      clearTimeout(relogio);
       const banco = pedido.result;
+      // Abriu depois que a tela já mostrou o erro: solta o banco, para não segurar outra aba.
+      if (desistiu) {
+        banco.close();
+        return;
+      }
       // Outra aba abriu uma versão mais nova: solta o banco para ela poder atualizar.
       banco.onversionchange = () => {
         banco.close();
@@ -55,7 +87,10 @@ export function abrirBanco(
       banco.onclose = aoFechar;
       resolve(banco);
     };
-    pedido.onerror = () => reject(pedido.error);
+    pedido.onerror = () => {
+      clearTimeout(relogio);
+      reject(pedido.error);
+    };
     // "blocked" é só um aviso: outra aba ainda usa a versão antiga. Como toda aba do Partiu
     // solta o banco no versionchange (acima), a abertura continua e termina sozinha.
     pedido.onblocked = () => console.warn("Esperando outra aba do Partiu soltar o plano salvo.");

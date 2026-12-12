@@ -40,9 +40,14 @@ export interface Repositorio {
   listarAtividades(viagemId: string): Promise<Atividade[]>;
   /** Cria ou atualiza. Marca feita_em quando vira "feita" e limpa quando deixa de ser. */
   salvarAtividade(atividade: AtividadeEntrada): Promise<Atividade>;
-  /** Apagar marca apagado_em, para o Desfazer e a sincronização funcionarem. */
-  apagarAtividade(id: string): Promise<void>;
-  desfazerApagar(id: string): Promise<void>;
+  /** Como salvarAtividade, para várias de uma vez (as cópias de "Repetir todo dia"): tudo ou nada. */
+  salvarAtividades(atividades: AtividadeEntrada[]): Promise<Atividade[]>;
+  /**
+   * Apagar marca apagado_em, para o Desfazer e a sincronização funcionarem. Recebe uma lista
+   * para apagar uma série de "Repetir todo dia" de uma vez: tudo ou nada.
+   */
+  apagarAtividades(ids: string[]): Promise<void>;
+  desfazerApagar(ids: string[]): Promise<void>;
 
   listarBloqueados(viagemId: string): Promise<TurnoBloqueado[]>;
   /** Bloquear um turno que já está bloqueado só troca o motivo. */

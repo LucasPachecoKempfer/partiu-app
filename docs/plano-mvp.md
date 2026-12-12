@@ -89,7 +89,8 @@ flowchart LR
 
 - Criar férias com destino digitado, datas, quem vai, ritmo, gostos e turnos ocupados (versão simples da prancha 10, sem o catálogo de destinos nem o rascunho). Feito em `/ferias`.
 - Cronograma semanal com no máximo 7 dias, dias passados apagados, e o mês aberto (pranchas 05 e 06). A semana está feita em `/cronograma`: tira de segunda a domingo, dia escolhido com Manhã, Tarde e Noite, selo Agora, marcar feita, Ficou para trás com Remarcar e Se der tempo. O mês aberto também: "Ver mês" ao lado do Hoje abre dois meses lado a lado (um no celular), com as férias em faixa, o que já passou, hoje, a ida e a volta e a semana aberta contornada; escolher um dia abre a semana dele e fecha o mês (`src/dominio/mes.ts`). O aviso de turno livre também: hoje e amanhã, um turno vazio que combina com o turno preferido de um item do Se der tempo mostra o item ali, com Agora não e Adicionar (que põe no turno, com Desfazer). "Agora não" vale até recarregar a página; guardar a escolha fica para quando houver o assistente e as Sugestões para você. O cartão do destino usa a praia do protótipo como foto provisória (`src/imagens/praia-provisoria.jpg`) até o catálogo da etapa 4.
-- Nova atividade na gaveta, com "Quanto tempo leva?" antes de Turno e o caso "O dia todo" (07 e 08). Feita no `/cronograma`: o cronograma vai para o dia escolhido e mostra "Vai entrar aqui" enquanto a pessoa preenche; o horário leva o turno junto; turno ocupado, cheio ou acima do ritmo mostra um aviso, mas deixa salvar; depois de salvar, aviso com Desfazer (11). Mais opções tem categoria, prioridade e ao ar livre. **Falta "Repetir todo dia"**: apagar já existe (veja abaixo); falta a série, e apagar uma dela vai precisar perguntar "só esta ou todas".
+- Nova atividade na gaveta, com "Quanto tempo leva?" antes de Turno e o caso "O dia todo" (07 e 08). Feita no `/cronograma`: o cronograma vai para o dia escolhido e mostra "Vai entrar aqui" enquanto a pessoa preenche; o horário leva o turno junto; turno ocupado, cheio ou acima do ritmo mostra um aviso, mas deixa salvar; depois de salvar, aviso com Desfazer (11). Mais opções tem categoria, prioridade, repetir todo dia e ao ar livre.
+- "Repetir todo dia" (em Mais opções): uma cópia em cada dia, do dia escolhido até a volta, no mesmo turno, todas com o mesmo `serie_id` e gravadas de uma vez (tudo ou nada). Num dia com o turno ocupado ou acima do ritmo, a cópia entra mesmo assim (decidido pelo Lucas em 11/12/2026), e a gaveta avisa antes: "Repete em 6 dias, até quinta, 17. Em 1 deles já tem coisa marcada ou passa do ritmo (domingo, 13)." (`src/dominio/repetir.ts`). Não aparece no Se der tempo. Desfazer tira a série inteira. Apagar uma cópia pergunta "Só esta" ou "Esta e as próximas"; as dos dias que já passaram ficam, para o que foi feito continuar no histórico.
 - Apagar atividade: a lixeira fica ao lado do círculo de feita, no cronograma, e nos itens do Se der tempo. Antes de apagar vem a pergunta "Apagar “Museu do Amanhã”?", com Cancelar e Apagar (pedido do Lucas em 11/12/2026; `src/componentes/ConfirmarApagar.tsx`). O foco começa em Cancelar, e Esc ou um clique fora também cancelam. Confirmado, apagar marca `apagado_em` e mostra o aviso "Museu do Amanhã saiu do plano." com Desfazer, que traz a atividade de volta como estava.
 - "O Partiu encaixa" por regra simples, sem IA. Ligado na gaveta: mostra onde vai entrar antes de salvar, ou avisa que vai para Se der tempo.
 - "Se der tempo" como terceira opção em "Quando?" na gaveta (pedido do Lucas em 11/12/2026): sem dia nem horário, com um turno preferido opcional (Qualquer, Manhã, Tarde ou Noite), e o botão vira "Salvar no Se der tempo". Depois das férias, a gaveta já abre nele. O item aparece nas Sugestões para você do Início e no aviso de turno livre do cronograma.
@@ -100,18 +101,21 @@ flowchart LR
 
 #### Pendências da etapa 1 (da revisão da tela de férias, 10/12/2026)
 
-Ficaram para depois de propósito. Nenhuma é falha de segurança.
+Ficaram para depois de propósito. Nenhuma é falha de segurança. Resolvidas em 11/12/2026:
 
-- **Erro ao abrir o plano:** hoje toda falha mostra a mesma mensagem (janela anônima). Separar por motivo (armazenamento bloqueado, banco de outra versão, erro desconhecido) e oferecer um botão Recarregar.
-- **IndexedDB que nunca responde:** se outra aba segura o banco, a tela fica em "carregando" sem fim. Pôr um tempo limite e avisar "Feche as outras abas do Partiu".
-- **`error.tsx` nas rotas:** um erro inesperado de renderização hoje derruba a página inteira sem mensagem.
+- **Erro ao abrir o plano:** cada motivo tem sua mensagem (armazenamento bloqueado, outra aba segurando o banco, plano de uma versão mais nova, erro desconhecido), com o botão Recarregar (`src/repositorio/erros.ts`, `ErroAoAbrirPlano`).
+- **IndexedDB que nunca responde:** depois de 8 segundos sem resposta, a abertura desiste e a tela pede "Feche as outras abas do Partiu e recarregue esta página." (`TEMPO_LIMITE_PARA_ABRIR`).
+- **`error.tsx`:** um erro inesperado ao montar a tela mostra "Algo deu errado nesta tela", com Tentar de novo e Voltar para o Início (`src/app/error.tsx`, vale para todas as rotas).
+
+Continuam para depois:
+
 - **`crypto.randomUUID` fora do HTTPS:** só existe em contexto seguro. Em `localhost` e na Vercel funciona; num IP da rede local (testar pelo celular) quebra. Pôr uma alternativa se isso virar necessidade.
 - **Ano fora da faixa no esquema:** o Zod aponta o erro sempre para `data_fim`, mesmo quando o ano errado é o da ida. A tela não é afetada (mostra um erro só para as duas datas), mas a etapa 2 deve apontar o campo certo.
 - **Renomear um gosto:** os gostos ficam salvos como texto. Trocar "Comer bem" por outro nome deixa o antigo nas viagens já salvas, sem opção marcada na tela. Antes de renomear, migrar os dados ou aceitar os dois nomes.
 
 ### 2. Contas
 
-- Entrar, criar conta, esqueci minha senha (02, 12, 13).
+- Entrar, criar conta, esqueci minha senha (02, 12, 13), por e-mail e senha ou com o Google (decidido pelo Lucas em 11/12/2026). O Google entra pelo provedor do Supabase Auth, com PKCE. Atenção à CSP: `form-action 'self'` bloqueia o redirecionamento para o Google depois de um formulário, então o "Continuar com Google" começa por um link para uma rota nossa, que redireciona.
 - Levar o plano sem conta para a conta no primeiro login.
 - Plano salvo no banco e aberto em qualquer computador (`src/repositorio/remoto` + ações de servidor).
 - Segurança: RLS, CAPTCHA e limites no login, cookies seguros, CSRF, validação no servidor, testes de acesso entre usuários.
@@ -144,7 +148,7 @@ Ficaram para depois de propósito. Nenhuma é falha de segurança.
 | "Feito" é marcado pela pessoa | Etapa 1 |
 | "O Partiu encaixa" pode ser regra simples no MVP | Etapa 1 |
 | Catálogo de destinos é lista fixa da equipe | Etapa 4 |
-| Login só por e-mail e senha | Etapa 2 |
+| Login por e-mail e senha ou com o Google (Google decidido em 11/12/2026) | Etapa 2 |
 | O formulário não pergunta o fuso: toda viagem nasce no horário de Brasília (`FUSO_PADRAO`) | Etapas 1 e 4 |
 
 ## Decisões em aberto

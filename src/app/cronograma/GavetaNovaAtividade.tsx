@@ -11,12 +11,14 @@ import { Segmentos, type OpcaoSegmento } from "@/componentes/Segmentos";
 import { dataComDiaDaSemana, nomeDoDia } from "@/dominio/datas";
 import { AVISO_SEM_TURNO } from "@/dominio/encaixe";
 import { avisoDoLugar, fraseDoLugar, type LugarDaAtividade } from "@/dominio/lugar-da-atividade";
+import { avisoDaRepeticao, lugaresDaRepeticao } from "@/dominio/repetir";
 import { CATEGORIAS, ROTULO_CATEGORIA, ROTULO_TURNO, TURNOS, type Duracao, type Turno } from "@/dominio/tipos";
 import { turnoDoHorario } from "@/dominio/turnos";
 import { ERRO_AO_SALVAR, type PlanoCarregado } from "@/ganchos/useCronograma";
 import {
   temErros,
   validarRascunho,
+  vaiRepetir,
   type ErrosAtividade,
   type ModoQuando,
   type RascunhoAtividade,
@@ -173,7 +175,7 @@ function CamposDaAtividade({
   const escolhendoODia = rascunho.quando === "escolho";
   const seDerTempo = rascunho.quando === "se_der_tempo";
   const diaTodo = rascunho.duracao === "dia_todo";
-  const aviso = escolhendoODia ? avisoDoLugar(lugar, rascunho.duracao, plano) : null;
+  const aviso = avisoDoQuando(rascunho, lugar, plano);
 
   return (
     <>
@@ -253,8 +255,11 @@ function CamposDaAtividade({
       )}
 
       {aviso && (
-        <p role="status" className="-mt-3 rounded-cartao bg-coral-claro px-4 py-3 text-menor font-semibold text-coral-texto">
-          {aviso}
+        <p
+          role="status"
+          className={`-mt-3 rounded-cartao px-4 py-3 text-menor font-semibold ${aviso.temConflito ? "bg-coral-claro text-coral-texto" : "bg-mar-claro text-mar"}`}
+        >
+          {aviso.texto}
         </p>
       )}
 
@@ -272,6 +277,23 @@ function CamposDaAtividade({
       <MaisOpcoes rascunho={rascunho} mudar={mudar} />
     </>
   );
+}
+
+/**
+ * O aviso embaixo do turno. Com "Repetir todo dia", fala da série inteira: até quando vai e em
+ * quais dias o turno já está tomado. Sem repetir, avisa só se o lugar escolhido à mão está tomado.
+ */
+function avisoDoQuando(
+  rascunho: RascunhoAtividade,
+  lugar: LugarDaAtividade,
+  plano: PlanoCarregado,
+): { texto: string; temConflito: boolean } | null {
+  if (vaiRepetir(rascunho, lugar)) {
+    return avisoDaRepeticao(lugaresDaRepeticao(lugar, plano.viagem.data_fim), rascunho.duracao, plano);
+  }
+  if (rascunho.quando !== "escolho") return null;
+  const texto = avisoDoLugar(lugar, rascunho.duracao, plano);
+  return texto ? { texto, temConflito: true } : null;
 }
 
 /** No "O Partiu encaixa", diz onde a regra achou lugar, antes de salvar. */
@@ -375,7 +397,10 @@ function CampoComIcone({
   );
 }
 
-/** "Mais opções": categoria, prioridade e ao ar livre. Fechado por padrão, como no protótipo. */
+/**
+ * "Mais opções": categoria, prioridade, repetir todo dia e ao ar livre. Fechado por padrão, como
+ * no protótipo. Quem fica no Se der tempo não tem dia, então não tem como repetir todo dia.
+ */
 function MaisOpcoes({
   rascunho,
   mudar,
@@ -388,7 +413,7 @@ function MaisOpcoes({
       <summary className="flex cursor-pointer list-none items-center justify-between py-4 [&::-webkit-details-marker]:hidden">
         <span>
           <span className="block font-semibold">Mais opções</span>
-          <span className="text-menor text-texto-suave">Categoria, prioridade, ao ar livre</span>
+          <span className="text-menor text-texto-suave">Categoria, prioridade, repetir todo dia, ao ar livre</span>
         </span>
         <Icone nome="baixo" className="text-texto-suave transition group-open:rotate-180" />
       </summary>
@@ -434,6 +459,16 @@ function MaisOpcoes({
             >
               Prioridade alta
             </OpcaoPilula>
+            {rascunho.quando !== "se_der_tempo" && (
+              <OpcaoPilula
+                tipo="checkbox"
+                nome="repetir_todo_dia"
+                marcada={rascunho.repetirTodoDia}
+                aoMudar={() => mudar("repetirTodoDia", !rascunho.repetirTodoDia)}
+              >
+                Repetir todo dia
+              </OpcaoPilula>
+            )}
             <OpcaoPilula
               tipo="checkbox"
               nome="ao_ar_livre"
