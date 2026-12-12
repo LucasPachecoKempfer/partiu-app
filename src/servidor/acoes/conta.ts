@@ -1,6 +1,7 @@
 "use server";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import {
   confirmacaoDeLink,
@@ -11,6 +12,7 @@ import {
   pedidoComEmail,
   type ErrosDosCampos,
 } from "@/esquemas/conta";
+import { COOKIE_SEM_CONTA, DURACAO_DA_ESCOLHA_EM_SEGUNDOS } from "../escolha-de-entrada";
 import { exigirDentroDoLimite, ipDoPedido, LimiteExcedido } from "../seguranca/limite";
 import { exigirMesmaOrigem } from "../seguranca/origem";
 import { exigirUsuario, NaoEncontrado } from "../seguranca/posse";
@@ -19,7 +21,7 @@ import { ERRO_INESPERADO_NA_CONTA, mensagemDoErroDeConta } from "./mensagens-de-
 
 /**
  * Ações das telas de conta: Entrar, Criar conta, Esqueci minha senha, o link dos e-mails,
- * Nova senha e Sair. Quem entra ainda não tem sessão, então o limite de pedidos é por IP
+ * Nova senha, Usar sem conta e Sair. Quem entra ainda não tem sessão, então o limite de pedidos é por IP
  * (10 em 5 minutos) e não passa por acaoProtegida. A senha nunca passa por aqui depois do
  * pedido: quem guarda e confere é o Supabase Auth.
  */
@@ -164,10 +166,28 @@ export async function salvarNovaSenha(_anterior: EstadoDaConta, formulario: Form
   return resultado;
 }
 
-/** Sai só neste aparelho; as sessões abertas em outros continuam. */
+/**
+ * Sai só neste aparelho; as sessões abertas em outros continuam. Volta para Entrar, onde dá
+ * para entrar de novo ou seguir sem conta. O redirecionamento de uma ação não passa pelo proxy,
+ * então mandar para "/" mostraria o Início sem conta sem perguntar.
+ */
 export async function sair(): Promise<void> {
   await exigirMesmaOrigem();
   const supabase = await clienteSupabase();
   await supabase.auth.signOut({ scope: "local" });
+  redirect("/entrar");
+}
+
+/** "Usar sem conta" em Entrar: guarda a escolha para o planejador abrir direto das próximas vezes. */
+export async function usarSemConta(): Promise<void> {
+  await exigirMesmaOrigem();
+  const loja = await cookies();
+  loja.set(COOKIE_SEM_CONTA, "sim", {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge: DURACAO_DA_ESCOLHA_EM_SEGUNDOS,
+  });
   redirect("/");
 }

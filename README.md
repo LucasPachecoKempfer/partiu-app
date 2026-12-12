@@ -180,7 +180,7 @@ O plano completo, com o que entra em cada etapa e as decisões em aberto, está 
 ## Publicar na Vercel
 
 1. Importe o repositório na Vercel, que detecta o Next.js sozinha.
-2. Cadastre `SITE_URL`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `UPSTASH_REDIS_REST_URL` e `UPSTASH_REDIS_REST_TOKEN`. Não cadastre a `SUPABASE_SECRET_KEY`, que serve só para os testes. Sem as duas do Supabase, o site funciona só sem conta: Entrar e Criar conta não aparecem.
+2. Cadastre `SITE_URL`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `UPSTASH_REDIS_REST_URL` e `UPSTASH_REDIS_REST_TOKEN`. Não cadastre a `SUPABASE_SECRET_KEY`, que serve só para os testes. Sem as duas do Supabase, o site funciona só sem conta: Entrar e Criar conta não aparecem e o Início abre direto. Com elas, a primeira tela é Entrar, com a opção "Usar sem conta".
 3. No painel do Supabase, em Authentication:
    - URL Configuration: Site URL igual ao `SITE_URL`.
    - Emails: os modelos "Confirm signup" e "Reset password" com o assunto e o texto de `supabase/templates/` (`confirmar-cadastro.html` e `nova-senha.html`). O link deles abre `/confirmar`, onde um botão confirma; com o modelo padrão do Supabase, o link não funciona.
