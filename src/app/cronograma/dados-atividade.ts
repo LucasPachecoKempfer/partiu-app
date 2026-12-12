@@ -129,9 +129,12 @@ export function montarAtividade(
   };
 }
 
-/** Vai repetir? Só com o "Repetir todo dia" marcado e um dia para começar (Se der tempo não tem). */
-export function vaiRepetir(rascunho: RascunhoAtividade, lugar: LugarDaAtividade): lugar is NonNullable<LugarDaAtividade> {
-  return rascunho.repetirTodoDia && rascunho.quando !== "se_der_tempo" && lugar !== null;
+/**
+ * A pessoa pediu para repetir? Só vale com "Repetir todo dia" marcado e fora do Se der tempo.
+ * Quem chama confere também se há um lugar para começar: o "O Partiu encaixa" pode não achar.
+ */
+export function pediuParaRepetir(rascunho: RascunhoAtividade): boolean {
+  return rascunho.repetirTodoDia && rascunho.quando !== "se_der_tempo";
 }
 
 /**
@@ -147,7 +150,7 @@ export function montarAtividades(
     novoId: () => string;
   },
 ): AtividadeEntrada[] {
-  const lugares = vaiRepetir(rascunho, lugar) ? lugaresDaRepeticao(lugar, contexto.viagem.data_fim) : [lugar];
+  const lugares = lugar && pediuParaRepetir(rascunho) ? lugaresDaRepeticao(lugar, contexto.viagem.data_fim) : [lugar];
   // No último dia da viagem a repetição tem um dia só: aí não é série.
   const serieId = lugares.length > 1 ? contexto.novoId() : null;
 

@@ -19,11 +19,11 @@ const eslintConfig = defineConfig([
     files: ["src/**/*.{ts,tsx}"],
     ignores: ["src/proxy.ts"],
     rules: {
-      "no-restricted-properties": [
+      "no-restricted-syntax": [
         "error",
         {
-          object: "crypto",
-          property: "randomUUID",
+          // crypto.randomUUID, window.crypto.randomUUID, globalThis.crypto.randomUUID...
+          selector: "MemberExpression[property.name='randomUUID']:matches([object.name='crypto'], [object.property.name='crypto'])",
           message: "Use novoId (src/dominio/ids.ts), que funciona também fora do HTTPS.",
         },
       ],

@@ -197,17 +197,19 @@ function Cronograma({
     if (apagou) setAviso({ atividades: saindo, mensagem: mensagemDeQuemSaiu(saindo), desfazer: "restaurar" });
   }
 
-  // O lápis só abre a caixa; grava quem salva.
-  async function renomearConfirmado(titulo: string, tambemAsProximas: boolean) {
-    if (!paraRenomear) return;
+  // O lápis só abre a caixa; grava quem salva. Se a gravação falhar, a caixa continua aberta,
+  // com o nome digitado e o erro, como a gaveta Nova atividade. Devolve se deu certo.
+  async function renomearConfirmado(titulo: string, tambemAsProximas: boolean): Promise<boolean> {
+    if (!paraRenomear) return true;
     const escolhidas = tambemAsProximas ? copiasParaRenomear : [paraRenomear];
     const mudam = escolhidas.filter((atividade) => atividade.titulo !== titulo); // quem já tem o nome fica
+    if (mudam.length > 0) {
+      const salvas = await aoRenomear(mudam.map((atividade) => ({ atividade, titulo })));
+      if (!salvas) return false;
+      setAviso({ atividades: mudam, mensagem: mensagemDoNomeNovo(titulo, mudam.length), desfazer: "voltar_nome" });
+    }
     setParaRenomear(null);
-    if (mudam.length === 0) return;
-    setAviso(null);
-    const salvas = await aoRenomear(mudam.map((atividade) => ({ atividade, titulo })));
-    if (!salvas) return; // o erro já aparece no cronograma
-    setAviso({ atividades: mudam, mensagem: mensagemDoNomeNovo(titulo, mudam.length), desfazer: "voltar_nome" });
+    return true;
   }
 
   // A versão de agora, que pode ter mudado depois do aviso (marcada como feita, por exemplo).

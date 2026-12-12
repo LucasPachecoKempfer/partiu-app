@@ -8,10 +8,11 @@ import {
   vagasLivres,
   VAGAS_DA_DURACAO,
   type AtividadeNoPlano,
+  type OcupacaoDia,
   type TurnoBloqueado,
   type ViagemNoPlano,
 } from "./plano";
-import { ROTULO_RITMO, TURNO_NA_FRASE, type Duracao } from "./tipos";
+import { ROTULO_RITMO, TURNO_NA_FRASE, type Duracao, type Ritmo } from "./tipos";
 
 /**
  * O lugar de uma atividade nova: um dia e um turno (turno null no dia todo),
@@ -31,7 +32,22 @@ export function avisoDoLugar(
   plano: { viagem: ViagemNoPlano; atividades: readonly AtividadeNoPlano[]; bloqueados: readonly TurnoBloqueado[] },
 ): string | null {
   if (!lugar) return null;
-  const dia = montarOcupacao(plano.atividades, plano.bloqueados).get(lugar.data);
+  const ocupacao = montarOcupacao(plano.atividades, plano.bloqueados);
+  return avisoNaOcupacao(lugar, duracao, ocupacao, plano.viagem.ritmo);
+}
+
+/**
+ * O mesmo aviso, com a ocupação do plano já montada. Quem confere muitos dias de uma vez
+ * (Repetir todo dia, até 366) monta a ocupação uma vez só, em vez de percorrer o plano inteiro
+ * a cada dia, e a cada tecla digitada na gaveta.
+ */
+export function avisoNaOcupacao(
+  lugar: NonNullable<LugarDaAtividade>,
+  duracao: Duracao,
+  ocupacao: ReadonlyMap<string, OcupacaoDia>,
+  ritmo: Ritmo,
+): string | null {
+  const dia = ocupacao.get(lugar.data);
 
   if (duracao === "dia_todo" || !lugar.turno) {
     return diaEstaLivre(dia) ? null : `Esse dia já tem coisa marcada. ${DA_PARA_SALVAR}`;
@@ -41,9 +57,9 @@ export function avisoDoLugar(
   if (dia?.bloqueado[turno]) return `Esse turno está marcado como ocupado. ${DA_PARA_SALVAR}`;
   if (dia?.diaTodo) return `Esse dia já tem um programa de dia todo. ${DA_PARA_SALVAR}`;
   if (vagasLivres(dia, turno) < VAGAS_DA_DURACAO[duracao]) return `Esse turno já está cheio. ${DA_PARA_SALVAR}`;
-  if (!respeitaRitmo(dia, turno, plano.viagem.ritmo)) {
-    const ritmo = ROTULO_RITMO[plano.viagem.ritmo];
-    return `Com ela, o dia passa do ritmo ${ritmo.nome.toLowerCase()} (${ritmo.descricao}). ${DA_PARA_SALVAR}`;
+  if (!respeitaRitmo(dia, turno, ritmo)) {
+    const rotulo = ROTULO_RITMO[ritmo];
+    return `Com ela, o dia passa do ritmo ${rotulo.nome.toLowerCase()} (${rotulo.descricao}). ${DA_PARA_SALVAR}`;
   }
   return null;
 }

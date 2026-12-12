@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { montarAtividades, rascunhoInicial, type RascunhoAtividade } from "@/app/cronograma/dados-atividade";
 import { diasQueAindaDaoParaMarcar } from "@/dominio/lugar-da-atividade";
 import type { AtividadeNoPlano, TurnoBloqueado, ViagemNoPlano } from "@/dominio/plano";
-import { avisoDaRepeticao, copiasDaquiParaFrente, lugaresDaRepeticao } from "@/dominio/repetir";
+import { AVISO_ULTIMO_DIA, avisoDaRepeticao, copiasDaquiParaFrente, lugaresDaRepeticao } from "@/dominio/repetir";
 
 const FUSO = "America/Sao_Paulo";
 const HOJE = "2026-12-23"; // quarta-feira
@@ -71,6 +71,20 @@ describe("o aviso de Repetir todo dia", () => {
     const aviso = avisoDaRepeticao(lugares, "turno_todo", plano(todosOcupados));
     expect(aviso.texto).toContain("Em 5 deles");
     expect(aviso.texto).toContain("(quarta, 23, quinta, 24, sexta, 25 e mais 2)");
+  });
+
+  it("no último dia da viagem, avisa que não repete, sem \"Repete em 1 dias\"", () => {
+    const ultimo = lugaresDaRepeticao({ data: "2026-12-27", turno: "manha" }, VIAGEM.data_fim);
+    expect(avisoDaRepeticao(ultimo, "turno_todo", plano())).toEqual({ texto: AVISO_ULTIMO_DIA, temConflito: false });
+  });
+
+  it("no último dia com o turno tomado, junta o aviso do lugar", () => {
+    const ultimo = lugaresDaRepeticao({ data: "2026-12-27", turno: "manha" }, VIAGEM.data_fim);
+    const ocupado = atividade("cheio", { data: "2026-12-27", turno: "manha" });
+    expect(avisoDaRepeticao(ultimo, "turno_todo", plano([ocupado]))).toEqual({
+      texto: `${AVISO_ULTIMO_DIA} Esse turno já está cheio. Dá para salvar assim mesmo.`,
+      temConflito: true,
+    });
   });
 });
 
