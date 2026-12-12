@@ -58,7 +58,7 @@ Com o Supabase Auth, escolhido pelo Lucas, e-mail, senha e sessões ficam no esq
 | data_inicio, data_fim | data | 19/12 a 03/01 = 16 dias |
 | quem_vai | valor fixo |  |
 | ritmo | 1 a 3 | Teto de turnos ocupados por dia, usado pelo encaixe |
-| gostos | lista de textos | Praia, Trilha, Museus, Comer bem, Vida noturna, Compras, Parques |
+| gostos | lista de chaves | praia, trilha, museus, comer_bem, vida_noturna, compras, parques. A tela mostra o rótulo ("Comer bem", `ROTULO_GOSTO`), que pode mudar sem mexer no que está salvo. Gosto novo entra em `GOSTOS` e numa migração que acrescenta a chave à restrição `viagem_gostos_conhecidos` |
 | criado_em, atualizado_em | data e hora |  |
 | ativa | sim/não | Só uma viagem ativa por pessoa; ativar outra desativa a atual. Início e Cronograma mostram a ativa. |
 

@@ -1,7 +1,7 @@
 import { Botao } from "@/componentes/Botao";
 import { periodoDaViagem } from "@/dominio/datas";
 import { datasSaoValidas } from "@/dominio/periodo";
-import { ROTULO_QUEM_VAI, ROTULO_RITMO } from "@/dominio/tipos";
+import { ROTULO_GOSTO, ROTULO_QUEM_VAI, ROTULO_RITMO, type Gosto } from "@/dominio/tipos";
 import type { RascunhoDasFerias } from "./dados-ferias";
 
 /**
@@ -26,7 +26,7 @@ export function ResumoFerias({
     { rotulo: "Quando", valor: datasSaoValidas(inicio, fim) ? periodoDaViagem(inicio, fim) : "Escolha as datas" },
     { rotulo: "Quem vai", valor: rascunho.quem_vai ? ROTULO_QUEM_VAI[rascunho.quem_vai] : "Não marcado" },
     { rotulo: "Ritmo", valor: `${ritmo.nome}, ${ritmo.descricao}` },
-    { rotulo: "Gostos", valor: rascunho.gostos.length > 0 ? rascunho.gostos.join(", ") : "Nenhum marcado" },
+    { rotulo: "Gostos", valor: textoDosGostos(rascunho.gostos) },
     { rotulo: "Turnos ocupados", valor: contarTurnos(turnosOcupados) },
   ];
 
@@ -59,6 +59,12 @@ export function ResumoFerias({
       )}
     </aside>
   );
+}
+
+/** "Praia, Comer bem", na ordem em que a pessoa marcou. */
+function textoDosGostos(gostos: readonly Gosto[]): string {
+  if (gostos.length === 0) return "Nenhum marcado";
+  return gostos.map((gosto) => ROTULO_GOSTO[gosto]).join(", ");
 }
 
 function contarTurnos(quantidade: number) {

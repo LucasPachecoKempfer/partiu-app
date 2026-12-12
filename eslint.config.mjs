@@ -13,6 +13,22 @@ const eslintConfig = defineConfig([
       "@typescript-eslint/no-unused-vars": ["warn", { ignoreRestSiblings: true }],
     },
   },
+  {
+    // crypto.randomUUID só existe em página segura (HTTPS ou localhost): aberto pelo IP da rede
+    // de casa, para testar no celular, ele não existe e a tela quebra. O proxy roda no servidor.
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: ["src/proxy.ts"],
+    rules: {
+      "no-restricted-properties": [
+        "error",
+        {
+          object: "crypto",
+          property: "randomUUID",
+          message: "Use novoId (src/dominio/ids.ts), que funciona também fora do HTTPS.",
+        },
+      ],
+    },
+  },
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:

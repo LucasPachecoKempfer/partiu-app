@@ -7,7 +7,7 @@ import { ESTILO_TITULO_PERGUNTA, MensagemDeErro } from "@/componentes/Formulario
 import { Icone } from "@/componentes/Icone";
 import { OpcaoCartao, OpcaoPilula } from "@/componentes/Opcao";
 import { dentroDasDatas } from "@/dominio/periodo";
-import { GOSTOS, QUEM_VAI, RITMOS, ROTULO_QUEM_VAI, ROTULO_RITMO } from "@/dominio/tipos";
+import { GOSTOS, QUEM_VAI, RITMOS, ROTULO_GOSTO, ROTULO_QUEM_VAI, ROTULO_RITMO, type Gosto } from "@/dominio/tipos";
 import type { TurnoBloqueadoEntrada } from "@/esquemas/turno-bloqueado";
 import type { ViagemCarregada } from "@/ganchos/useViagemAtiva";
 import { repositorio } from "@/repositorio";
@@ -50,7 +50,7 @@ export function FormularioFerias({ viagem, bloqueados }: ViagemCarregada) {
     if (erroDoCampo) setErros((atuais) => ({ ...atuais, [erroDoCampo]: undefined }));
   }
 
-  function alternarGosto(gosto: string) {
+  function alternarGosto(gosto: Gosto) {
     const jaMarcado = rascunho.gostos.includes(gosto);
     const gostos = jaMarcado
       ? rascunho.gostos.filter((marcado) => marcado !== gosto)
@@ -177,7 +177,7 @@ export function FormularioFerias({ viagem, bloqueados }: ViagemCarregada) {
                 marcada={rascunho.gostos.includes(gosto)}
                 aoMudar={() => alternarGosto(gosto)}
               >
-                {gosto}
+                {ROTULO_GOSTO[gosto]}
               </OpcaoPilula>
             ))}
           </div>

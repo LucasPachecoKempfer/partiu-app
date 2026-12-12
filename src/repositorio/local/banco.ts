@@ -1,13 +1,13 @@
 /**
  * O banco do navegador (IndexedDB) do modo sem conta, com as mesmas três tabelas do Supabase.
- * Mudou a estrutura? Suba VERSAO e acrescente um passo em `atualizar`, sem apagar os anteriores:
+ * Mudou a estrutura ou o formato dos dados? Suba VERSAO e acrescente um passo em `atualizar`, sem apagar os anteriores:
  * quem já usa o Partiu tem dados na versão antiga.
  */
 
 import { ErroAoAbrir } from "../erros";
 
 export const NOME_DO_BANCO = "partiu";
-const VERSAO = 1;
+const VERSAO = 2;
 
 export const TABELAS = {
   viagens: "viagens",
@@ -20,7 +20,8 @@ export const INDICES = {
   turnoUnico: "turno_unico",
 } as const;
 
-function atualizar(banco: IDBDatabase, versaoAnterior: number) {
+function atualizar(transacao: IDBTransaction, versaoAnterior: number) {
+  const banco = transacao.db;
   if (versaoAnterior < 1) {
     banco.createObjectStore(TABELAS.viagens, { keyPath: "id" });
 
@@ -32,6 +33,43 @@ function atualizar(banco: IDBDatabase, versaoAnterior: number) {
     // Igual ao unique (viagem_id, data, turno) da migração do Supabase.
     bloqueados.createIndex(INDICES.turnoUnico, ["viagem_id", "data", "turno"], { unique: true });
   }
+  if (versaoAnterior < 2) {
+    trocarRotulosDosGostosPorChaves(transacao.objectStore(TABELAS.viagens));
+  }
+}
+
+/**
+ * Versão 2: os gostos passam do rótulo ("Comer bem") para a chave ("comer_bem"), para um rótulo
+ * novo na tela não deixar as viagens salvas com um gosto que ela não reconhece. São os rótulos
+ * da versão 1, escritos aqui de propósito: esta lista não acompanha os rótulos de hoje.
+ */
+const CHAVE_DO_GOSTO_NA_VERSAO_1 = new Map([
+  ["Praia", "praia"],
+  ["Trilha", "trilha"],
+  ["Museus", "museus"],
+  ["Comer bem", "comer_bem"],
+  ["Vida noturna", "vida_noturna"],
+  ["Compras", "compras"],
+  ["Parques", "parques"],
+]);
+
+function trocarRotulosDosGostosPorChaves(viagens: IDBObjectStore) {
+  const pedido = viagens.openCursor();
+  pedido.onsuccess = () => {
+    const cursor = pedido.result;
+    if (!cursor) return; // passou por todas
+    const viagem: { gostos?: string[] } = cursor.value;
+    cursor.update({ ...viagem, gostos: chavesDosGostos(viagem.gostos ?? []) });
+    cursor.continue();
+  };
+}
+
+/** Só os que a tela oferecia na versão 1: outro texto não tinha como ter sido marcado. */
+function chavesDosGostos(rotulos: readonly string[]): string[] {
+  return rotulos.flatMap((rotulo) => {
+    const chave = CHAVE_DO_GOSTO_NA_VERSAO_1.get(rotulo);
+    return chave ? [chave] : [];
+  });
 }
 
 /**
@@ -69,7 +107,10 @@ export function abrirBanco(
       return;
     }
 
-    pedido.onupgradeneeded = (evento) => atualizar(pedido.result, evento.oldVersion);
+    // Na atualização, o pedido traz a transação que pode mexer na estrutura e nos dados.
+    pedido.onupgradeneeded = (evento) => {
+      if (pedido.transaction) atualizar(pedido.transaction, evento.oldVersion);
+    };
     pedido.onsuccess = () => {
       clearTimeout(relogio);
       const banco = pedido.result;

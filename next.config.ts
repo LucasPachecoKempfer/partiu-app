@@ -14,6 +14,11 @@ const cabecalhosSeguranca = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Só no `npm run dev`: o Next atende as ferramentas de desenvolvimento (o código da página,
+  // o recarregar sozinho) apenas para páginas abertas em localhost. Para testar no celular,
+  // pelo IP do computador na rede de casa (192.168.x.x), a faixa precisa estar aqui.
+  // Não muda nada em produção.
+  allowedDevOrigins: ["192.168.*.*"],
   // Imagem enxuta para o Docker local e o CI. A Vercel ignora e usa o próprio build.
   output: "standalone",
   experimental: {

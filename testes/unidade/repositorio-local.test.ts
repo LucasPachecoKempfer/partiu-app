@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { diasEntre } from "@/dominio/datas";
 import type { AtividadeEntrada } from "@/esquemas/atividade";
 import type { ViagemEntrada } from "@/esquemas/viagem";
+import { NOME_DO_BANCO } from "@/repositorio/local/banco";
 import { criarRepositorioLocal, type RepositorioLocal } from "@/repositorio/local/repositorio-local";
 
 const RIO: ViagemEntrada = {
@@ -313,6 +314,50 @@ describe("salvar a viagem junto com os turnos ocupados (tela de férias)", () =>
     expect((await repositorio.viagemAtiva())?.data_fim).toBe(RIO.data_fim);
     const [salva] = await repositorio.listarAtividades(RIO.id);
     expect(salva).toMatchObject({ data: "2027-01-02", turno: "manha" });
+  });
+});
+
+describe("banco salvo pela versão 1 do Partiu", () => {
+  /** Monta o banco como a versão 1 deixava: as três tabelas e os gostos guardados pelo rótulo. */
+  function bancoDaVersao1(viagem: Record<string, unknown>): Promise<void> {
+    return new Promise((resolver, falhar) => {
+      const pedido = fabrica.open(NOME_DO_BANCO, 1);
+      pedido.onupgradeneeded = () => {
+        const banco = pedido.result;
+        const viagens = banco.createObjectStore("viagens", { keyPath: "id" });
+        banco.createObjectStore("atividades", { keyPath: "id" }).createIndex("por_viagem", "viagem_id");
+        const bloqueados = banco.createObjectStore("turnos_bloqueados", { keyPath: "id" });
+        bloqueados.createIndex("por_viagem", "viagem_id");
+        bloqueados.createIndex("turno_unico", ["viagem_id", "data", "turno"], { unique: true });
+        viagens.put(viagem);
+      };
+      pedido.onsuccess = () => {
+        pedido.result.close();
+        resolver();
+      };
+      pedido.onerror = () => falhar(pedido.error);
+    });
+  }
+
+  const salvaNaVersao1 = {
+    ...RIO,
+    gostos: ["Comer bem", "Praia", "Pescaria"],
+    ativa: true,
+    criado_em: "2026-12-01T12:00:00.000Z",
+    atualizado_em: "2026-12-01T12:00:00.000Z",
+  };
+
+  it("troca os rótulos dos gostos pelas chaves, e descarta o que não era opção da tela", async () => {
+    await bancoDaVersao1(salvaNaVersao1);
+    expect((await repositorio.viagemAtiva())?.gostos).toEqual(["comer_bem", "praia"]);
+  });
+
+  it("a viagem migrada passa pelo esquema e salva de novo", async () => {
+    await bancoDaVersao1(salvaNaVersao1);
+    const viagem = await repositorio.viagemAtiva();
+    if (!viagem) throw new Error("A viagem da versão 1 sumiu.");
+    const { ativa, criado_em, atualizado_em, ...entrada } = viagem;
+    await expect(repositorio.salvarViagem({ ...entrada, ritmo: 3 })).resolves.toMatchObject({ ritmo: 3 });
   });
 });
 

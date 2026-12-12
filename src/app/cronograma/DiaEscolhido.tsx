@@ -7,7 +7,13 @@ import { tituloDoDia } from "@/dominio/semana";
 import { ROTULO_TURNO, TURNOS, type Turno } from "@/dominio/tipos";
 import { FAIXA_TURNO, turnoDeAgora } from "@/dominio/turnos";
 import type { Atividade, TurnoBloqueado } from "@/repositorio/tipos";
-import { CartaoAtividade, CartaoPrevia, CartaoSugestao, type Previa } from "./CartaoAtividade";
+import {
+  CartaoAtividade,
+  CartaoPrevia,
+  CartaoSugestao,
+  type AcoesDaAtividade,
+  type Previa,
+} from "./CartaoAtividade";
 
 type LugarDaSugestao = { data: string; turno: Turno };
 
@@ -28,8 +34,7 @@ export function DiaEscolhido({
   bloqueados,
   previa,
   sugestoes,
-  aoMarcarFeita,
-  aoApagar,
+  acoes,
 }: {
   data: string;
   hoje: string;
@@ -40,8 +45,7 @@ export function DiaEscolhido({
   /** A atividade da gaveta aberta, se ela vai entrar neste dia. */
   previa: Previa | null;
   sugestoes: SugestoesDeTurnoLivre;
-  aoMarcarFeita: (atividade: Atividade, feita: boolean) => void;
-  aoApagar: (atividade: Atividade) => void;
+  acoes: AcoesDaAtividade;
 }) {
   const dia = atividadesDoDia(atividades, data);
   const { feitas, total } = progressoDoDia(dia);
@@ -66,8 +70,7 @@ export function DiaEscolhido({
                 <CartaoAtividade
                   atividade={atividade}
                   emAndamento={data === hoje}
-                  aoMarcarFeita={aoMarcarFeita}
-                  aoApagar={aoApagar}
+                  acoes={acoes}
                 />
               </li>
             ))}
@@ -89,8 +92,7 @@ export function DiaEscolhido({
             emAndamento={turno === turnoEmAndamento}
             mostrarLivre={!ocupadoODiaTodo}
             sugestao={sugestaoDoTurno(sugestoes, { data, turno })}
-            aoMarcarFeita={aoMarcarFeita}
-            aoApagar={aoApagar}
+            acoes={acoes}
           />
         ))}
 
@@ -101,8 +103,7 @@ export function DiaEscolhido({
                 <CartaoAtividade
                   atividade={atividade}
                   emAndamento={false}
-                  aoMarcarFeita={aoMarcarFeita}
-                  aoApagar={aoApagar}
+                  acoes={acoes}
                 />
               </li>
             ))}
@@ -121,8 +122,7 @@ function TurnoDoDia({
   emAndamento,
   mostrarLivre,
   sugestao,
-  aoMarcarFeita,
-  aoApagar,
+  acoes,
 }: {
   turno: Turno;
   atividades: Atividade[];
@@ -133,8 +133,7 @@ function TurnoDoDia({
   mostrarLivre: boolean;
   /** Um item do Se der tempo para este turno, que está livre. */
   sugestao: SugestaoDoTurno | null;
-  aoMarcarFeita: (atividade: Atividade, feita: boolean) => void;
-  aoApagar: (atividade: Atividade) => void;
+  acoes: AcoesDaAtividade;
 }) {
   const vazio = atividades.length === 0 && !bloqueio && !previa;
   if (vazio && !mostrarLivre) return null;
@@ -157,8 +156,7 @@ function TurnoDoDia({
           <CartaoAtividade
             atividade={atividade}
             emAndamento={emAndamento}
-            aoMarcarFeita={aoMarcarFeita}
-            aoApagar={aoApagar}
+            acoes={acoes}
           />
         </li>
       ))}

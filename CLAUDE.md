@@ -69,7 +69,7 @@ Exemplos: `feat(navbar): centraliza as abas como no protótipo`, `fix(proxy): li
 - **Ficou para trás:** atividade planejada cujo dia acabou sem ser marcada como feita (às 4h do dia seguinte, no fuso da viagem).
 - **"O Partiu encaixa":** escolhe o primeiro turno livre que respeita o ritmo, preferindo o turno que combina com a categoria. Só propõe; nada é gravado antes de Salvar. Função pura em `src/dominio`.
 - **Estados da atividade:** planejada, feita, ficou_para_tras, descartada. Apagar marca `apagado_em` (para o Desfazer).
-- Ids são UUID gerados no aparelho, para o plano sem conta subir para a conta sem trocar ids.
+- Ids são UUID gerados no aparelho, para o plano sem conta subir para a conta sem trocar ids. Gere com `novoId` (`src/dominio/ids.ts`): `crypto.randomUUID` não existe fora do HTTPS (o celular pelo IP da rede de casa), e o ESLint barra.
 
 ## Segurança por design (exigência do Lucas)
 
