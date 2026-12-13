@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useState } from "react";
 import { AvisoDesfazer } from "@/componentes/AvisoDesfazer";
 import { Botao } from "@/componentes/Botao";
 import { Carregando } from "@/componentes/Carregando";
@@ -11,8 +11,7 @@ import { Icone } from "@/componentes/Icone";
 import { SemFerias } from "@/componentes/SemFerias";
 import { semanaEstaVazia, type Remarcacao } from "@/dominio/cronograma";
 import { dataNoFuso, intervaloDeDatas } from "@/dominio/datas";
-import { novoId } from "@/dominio/ids";
-import { diasQueAindaDaoParaMarcar, fraseDoLugar, type LugarDaAtividade } from "@/dominio/lugar-da-atividade";
+import { diasQueAindaDaoParaMarcar, fraseDoLugar } from "@/dominio/lugar-da-atividade";
 import { mesQueMostraODia, primeiroDoMes } from "@/dominio/mes";
 import { copiasDaquiParaFrente } from "@/dominio/repetir";
 import { avisosDeTurnoLivre, chaveDaSugestao, semAsDispensadas } from "@/dominio/se-der-tempo";
@@ -23,13 +22,14 @@ import { useCronograma, type MudancaDeNome, type PlanoCarregado } from "@/gancho
 import type { Atividade } from "@/repositorio/tipos";
 import type { Previa } from "./CartaoAtividade";
 import { ColunaLateral } from "./ColunaLateral";
-import { montarAtividades, ondeVaiEntrar, rascunhoInicial, type RascunhoAtividade } from "./dados-atividade";
+import { mensagemDeQuemEntrou, rascunhoInicial } from "./dados-atividade";
 import { DiaEscolhido, type SugestoesDeTurnoLivre } from "./DiaEscolhido";
 import { GavetaNovaAtividade } from "./GavetaNovaAtividade";
 import { MesAberto } from "./MesAberto";
 import { RenomearAtividade } from "./RenomearAtividade";
 import { SemanaVazia } from "./SemanaVazia";
 import { TiraDaSemana } from "./TiraDaSemana";
+import { useGavetaNovaAtividade } from "./useGavetaNovaAtividade";
 
 /** Abre o plano salvo e mostra o cronograma, ou o convite para planejar. */
 export function PainelCronograma() {
@@ -102,12 +102,7 @@ function Cronograma({
   const [diaEscolhido, setDiaEscolhido] = useState(() => diaInicial(viagem, hoje));
   // O mês aberto (prancha 06), guardado pelo primeiro mês mostrado; null com o mês fechado.
   const [mesAberto, setMesAberto] = useState<string | null>(null);
-  // O rascunho da gaveta Nova atividade; null com a gaveta fechada.
-  const [rascunho, setRascunho] = useState<RascunhoAtividade | null>(null);
-  // Cada abertura monta a gaveta do zero, sem os erros da vez anterior.
-  const [aberturasDaGaveta, setAberturasDaGaveta] = useState(0);
-  // A mesma contagem, lida depois de gravar: se a gaveta foi reaberta no meio, não é a mesma.
-  const aberturaAtual = useRef(0);
+  const gaveta = useGavetaNovaAtividade(plano, agora, aoAdicionar);
   const [aviso, setAviso] = useState<AvisoComDesfazer | null>(null);
   // A atividade da lixeira, esperando a confirmação; null com a pergunta fechada.
   const [paraApagar, setParaApagar] = useState<Atividade | null>(null);
@@ -121,7 +116,7 @@ function Cronograma({
   const esconderAviso = useCallback(() => setAviso(null), []);
 
   // Com a gaveta aberta, o cronograma vai para o dia onde a atividade vai entrar e mostra a prévia.
-  const lugar = rascunho ? ondeVaiEntrar(rascunho, { viagem, atividades, bloqueados, agora }) : null;
+  const { rascunho, lugar } = gaveta;
   const previa: Previa | null =
     rascunho && lugar ? { titulo: rascunho.titulo, categoria: rascunho.categoria, turno: lugar.turno } : null;
   const diaMostrado = previa && lugar ? lugar.data : diaEscolhido;
@@ -153,22 +148,15 @@ function Cronograma({
   function abrirGaveta() {
     // O aviso da anterior ficaria atrás da gaveta, com o Desfazer fora de alcance.
     setAviso(null);
-    setRascunho(rascunhoInicial(diaEscolhido, diasParaEscolher, hoje, agora, viagem.fuso));
-    aberturaAtual.current += 1;
-    setAberturasDaGaveta(aberturaAtual.current);
+    gaveta.abrir(rascunhoInicial(diaEscolhido, diasParaEscolher, hoje, agora, viagem.fuso));
   }
 
   async function salvarNovaAtividade() {
-    if (!rascunho) return;
-    const abertura = aberturaAtual.current;
-    const novas = montarAtividades(rascunho, lugar, { viagem, atividades, novoId });
-    const salvas = await aoAdicionar(novas);
-    // A gaveta trava enquanto grava, mas se mesmo assim fecharam e abriram outra,
-    // a nova fica como está: fechar ou trocar o dia agora apagaria o que estão digitando.
-    if (aberturaAtual.current !== abertura) return;
-    setRascunho(null);
-    if (lugar) setDiaEscolhido(lugar.data);
-    setAviso({ atividades: salvas, mensagem: mensagemDeQuemEntrou(salvas, lugar), desfazer: "apagar" });
+    const novaAtividade = await gaveta.salvar();
+    if (!novaAtividade) return;
+    const { salvas, lugar: ondeEntrou } = novaAtividade;
+    if (ondeEntrou) setDiaEscolhido(ondeEntrou.data);
+    setAviso({ atividades: salvas, mensagem: mensagemDeQuemEntrou(salvas, ondeEntrou), desfazer: "apagar" });
   }
 
   const sugestoes: SugestoesDeTurnoLivre = {
@@ -327,13 +315,13 @@ function Cronograma({
       />
 
       <GavetaNovaAtividade
-        key={aberturasDaGaveta}
+        key={gaveta.aberturas}
         rascunho={rascunho}
         lugar={lugar}
         plano={plano}
         diasParaEscolher={diasParaEscolher}
-        aoMudar={setRascunho}
-        aoFechar={() => setRascunho(null)}
+        aoMudar={gaveta.mudar}
+        aoFechar={gaveta.fechar}
         aoSalvar={salvarNovaAtividade}
       />
 
@@ -348,15 +336,6 @@ function Cronograma({
       )}
     </GradeComLateral>
   );
-}
-
-/** "Café na padaria entrou na quinta, 24, de manhã." ou, repetindo, "..., e se repete nos 10 dias seguintes." */
-function mensagemDeQuemEntrou(salvas: readonly Atividade[], lugar: LugarDaAtividade): string {
-  const [primeira, ...copias] = salvas;
-  const entrou = `${primeira.titulo} entrou ${fraseDoLugar(lugar)}`;
-  if (copias.length === 0) return `${entrou}.`;
-  if (copias.length === 1) return `${entrou}, e se repete no dia seguinte.`;
-  return `${entrou}, e se repete nos ${copias.length} dias seguintes.`;
 }
 
 /** "Museu do Amanhã saiu do plano." ou, com as próximas cópias, "... saiu do plano em 5 dias." */

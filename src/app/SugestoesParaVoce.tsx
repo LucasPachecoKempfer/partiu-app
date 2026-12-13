@@ -2,6 +2,7 @@ import Image, { type StaticImageData } from "next/image";
 import { useState } from "react";
 import { Botao, BotaoIcone } from "@/componentes/Botao";
 import { Etiqueta } from "@/componentes/Etiqueta";
+import { Icone } from "@/componentes/Icone";
 import { fraseDaSugestao, quandoDaSugestao, type Sugestao } from "@/dominio/sugestoes";
 import { ROTULO_CATEGORIA, ROTULO_TURNO, type Categoria } from "@/dominio/tipos";
 import type { Atividade } from "@/repositorio/tipos";
@@ -37,18 +38,26 @@ type AcoesDaSugestao = {
   aoDispensar: (sugestao: Sugestao<Atividade>) => void;
 };
 
-/** Coluna da direita do Início (prancha 03): o que cabe nos turnos livres, com Agora não e Adicionar. */
+/**
+ * Coluna da direita do Início (prancha 03): o que cabe nos turnos livres, com Agora não e
+ * Adicionar. Com poucas sugestões, o espaço que sobra convida a guardar ideias no Se der tempo.
+ */
 export function SugestoesParaVoce({
   sugestoes,
   aoAdicionar,
   aoDispensar,
-}: { sugestoes: Sugestao<Atividade>[] } & AcoesDaSugestao) {
+  aoGuardarIdeia,
+}: { sugestoes: Sugestao<Atividade>[]; aoGuardarIdeia: () => void } & AcoesDaSugestao) {
   const [mostrarTodas, setMostrarTodas] = useState(false);
   const [primeira, ...outras] = sugestoes;
   const menores = mostrarTodas ? outras : outras.slice(0, QUANTAS_MENORES);
   const acoes = { aoAdicionar, aoDispensar };
   const sobramNaLateralLarga = outras.length > QUANTAS_MENORES;
   const sobramNaLateralEstreita = outras.length > QUANTAS_MENORES - 1;
+  // O convite ocupa o lugar de uma menor e some quando a coluna enche, que na lateral
+  // estreita é uma menor antes.
+  const sobraEspacoNaLateralLarga = primeira !== undefined && outras.length < QUANTAS_MENORES;
+  const sobraEspacoNaLateralEstreita = outras.length < QUANTAS_MENORES - 1;
 
   return (
     <aside aria-labelledby="titulo-das-sugestoes" className="flex flex-col gap-3">
@@ -64,7 +73,11 @@ export function SugestoesParaVoce({
         )}
       </div>
 
-      {primeira ? <SugestaoGrande sugestao={primeira} {...acoes} /> : <SemSugestoes />}
+      {primeira ? (
+        <SugestaoGrande sugestao={primeira} {...acoes} />
+      ) : (
+        <SemSugestoes aoGuardarIdeia={aoGuardarIdeia} />
+      )}
 
       {menores.length > 0 && (
         <ul className="grid gap-3">
@@ -85,6 +98,12 @@ export function SugestoesParaVoce({
           <Botao variante="texto" compacto className="-ml-2" onClick={() => setMostrarTodas(true)}>
             Mostrar mais sugestões
           </Botao>
+        </div>
+      )}
+
+      {sobraEspacoNaLateralLarga && (
+        <div className={sobraEspacoNaLateralEstreita ? "" : ESCONDIDA_NA_LATERAL_ESTREITA}>
+          <ConviteParaGuardarIdeias aoGuardarIdeia={aoGuardarIdeia} />
         </div>
       )}
     </aside>
@@ -157,13 +176,36 @@ function SugestaoMenor({ sugestao, aoAdicionar, aoDispensar }: { sugestao: Suges
   );
 }
 
-function SemSugestoes() {
+function SemSugestoes({ aoGuardarIdeia }: { aoGuardarIdeia: () => void }) {
   return (
-    <div className="grid gap-1.5 rounded-[24px] border border-borda bg-cartao px-5 py-5">
+    <div className="grid justify-items-start gap-1.5 rounded-[24px] border border-borda bg-cartao px-5 py-5">
       <p className="font-bold">Nada para sugerir agora</p>
       <p className="text-menor text-texto-suave">
         O que ficar para trás ou for para o Se der tempo aparece aqui, já num turno livre em que cabe.
       </p>
+      <BotaoGuardarIdeia aoGuardarIdeia={aoGuardarIdeia} />
     </div>
+  );
+}
+
+/** Embaixo de uma a três sugestões (uma ou duas na lateral estreita), no lugar das menores que faltam. */
+function ConviteParaGuardarIdeias({ aoGuardarIdeia }: { aoGuardarIdeia: () => void }) {
+  return (
+    <div className="grid justify-items-start gap-1 rounded-[20px] border border-dashed border-borda px-5 py-4">
+      <p className="text-menor text-texto-suave">
+        Guarde o que você quer fazer sem dia certo, e o Partiu sugere aqui quando sobrar um turno livre.
+      </p>
+      <BotaoGuardarIdeia aoGuardarIdeia={aoGuardarIdeia} />
+    </div>
+  );
+}
+
+/** Abre a gaveta Nova atividade já no Se der tempo. -ml-2 alinha o texto do botão com o do cartão. */
+function BotaoGuardarIdeia({ aoGuardarIdeia }: { aoGuardarIdeia: () => void }) {
+  return (
+    <Botao variante="texto" compacto className="-ml-2" onClick={aoGuardarIdeia}>
+      <Icone nome="mais" tamanho={18} />
+      Guardar uma ideia
+    </Botao>
   );
 }

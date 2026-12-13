@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  mensagemDeQuemEntrou,
   montarAtividade,
   ondeVaiEntrar,
   rascunhoInicial,
@@ -250,6 +251,19 @@ describe("ordem e frase do lugar", () => {
     expect(fraseDoLugar({ data: "2026-12-24", turno: "tarde" })).toBe("na quinta, 24, à tarde");
     expect(fraseDoLugar({ data: "2026-12-26", turno: null })).toBe("no sábado, 26, o dia todo");
     expect(fraseDoLugar(null)).toBe("em Se der tempo");
+  });
+
+  it("avisa onde entrou e em quantos dias se repete", () => {
+    const lugar = { data: "2026-12-24", turno: "manha" as const };
+    const cafe = { titulo: "Café na padaria" };
+    expect(mensagemDeQuemEntrou([cafe], lugar)).toBe("Café na padaria entrou na quinta, 24, de manhã.");
+    expect(mensagemDeQuemEntrou([cafe], null)).toBe("Café na padaria entrou em Se der tempo.");
+    expect(mensagemDeQuemEntrou([cafe, cafe], lugar)).toBe(
+      "Café na padaria entrou na quinta, 24, de manhã, e se repete no dia seguinte.",
+    );
+    expect(mensagemDeQuemEntrou([cafe, cafe, cafe], lugar)).toBe(
+      "Café na padaria entrou na quinta, 24, de manhã, e se repete nos 2 dias seguintes.",
+    );
   });
 });
 
