@@ -6,7 +6,7 @@ Planejador de férias que divide cada dia em três turnos fixos (**Manhã**, **T
 
 ![Início do Partiu: os três turnos de hoje, o painel do assistente e as sugestões para você](docs/imagens/inicio.png)
 
-> **Em desenvolvimento.** O MVP (etapa 1) roda inteiro no navegador, sem conta: o plano fica salvo no próprio aparelho (IndexedDB). As contas (etapa 2) estão em andamento: com conta, o plano já fica salvo no banco. Assistente com IA e catálogo de destinos vêm nas próximas etapas ([roteiro](#roteiro)).
+> **Em desenvolvimento.** O cronograma montado à mão funciona sem conta, salvo no próprio navegador (IndexedDB). As contas também já funcionam: com conta, o plano fica no banco e abre em qualquer computador. A etapa 2 (contas) tem tudo pronto e espera a revisão de código de fim de etapa. Assistente com IA e catálogo de destinos vêm nas próximas etapas ([roteiro](#roteiro)).
 
 ## Sumário
 
@@ -21,6 +21,7 @@ Planejador de férias que divide cada dia em três turnos fixos (**Manhã**, **T
 - [Roteiro](#roteiro)
 - [Como contribuir](#como-contribuir)
 - [Documentação](#documentação)
+- [Publicar na Vercel](#publicar-na-vercel)
 
 ## Como funciona
 
@@ -35,16 +36,27 @@ Planejador de férias que divide cada dia em três turnos fixos (**Manhã**, **T
 
 ## O que já funciona
 
+**Planejar as férias**
+
 - **Férias:** destino, datas de ida e volta (até 366 dias), quem vai, ritmo, gostos e turnos já ocupados.
 - **Cronograma da semana:** tira de segunda a domingo, os três turnos do dia escolhido, marcar como feita, progresso do dia e os dias que já passaram apagados.
 - **Mês aberto:** dois meses lado a lado com as férias em faixa e a semana aberta contornada. Ele anda livre de 2000 a 2100.
 - **Nova atividade:** gaveta com três jeitos de marcar: no dia e turno escolhidos, onde o Partiu encaixar ou no Se der tempo, com turno preferido. Avisa quando o turno está ocupado, cheio ou acima do ritmo.
 - **Repetir todo dia:** uma cópia em cada dia até a volta, no mesmo turno. Antes de salvar, a gaveta diz em quais dias o turno já está tomado. Ao apagar uma cópia, dá para tirar só ela ou ela e as próximas.
 - **Início:** saudação, "Dia 5 de 16 das férias", os turnos de hoje e as **Sugestões para você**, que tiram itens do Ficou para trás e do Se der tempo e já mostram o turno livre onde cada um entra.
-- **Apagar:** pede confirmação antes. Depois, um aviso com **Desfazer** traz a atividade de volta.
-- **Renomear:** o lápis ao lado da atividade troca o nome, com **Desfazer**. Numa cópia de Repetir todo dia, dá para mudar também as próximas.
-- **Conta:** entrar com e-mail e senha ou com o Google. Com conta, o plano fica salvo no banco e abre em qualquer computador; sem conta, continua só no navegador. Ao entrar, o plano feito sem conta vai para a conta; se ela já tinha outro, o Partiu pergunta qual ver.
-- **Erros com saída:** se o plano não abre (janela anônima, outra aba segurando o banco, versão antiga da página), a tela diz o motivo e oferece Recarregar. Um endereço que não existe mostra uma página 404 com o caminho de volta.
+- **Apagar e renomear:** apagar pede confirmação, e as duas coisas mostram um aviso com **Desfazer**. Numa cópia de Repetir todo dia, dá para renomear também as próximas.
+
+**Conta**
+
+- **A primeira tela é Entrar:** com e-mail e senha, com o Google ou "Usar sem conta". A escolha de seguir sem conta fica lembrada no navegador.
+- **Criar conta e Esqueci minha senha:** a conta só vale depois do link mandado por e-mail, e o link abre uma página com um botão que confirma.
+- **Plano na conta:** com conta, o plano fica no banco e abre em qualquer computador. Sem conta, continua só no navegador.
+- **Levar o plano para a conta:** ao entrar, o plano feito sem conta neste navegador sobe para a conta com os mesmos ids. Se a conta já tinha outro, o Partiu pergunta qual ver.
+- **CAPTCHA que quase nunca aparece:** o Turnstile, da Cloudflare, confere sozinho e só pede para marcar a caixinha quando desconfia.
+
+**Em todas as telas**
+
+- **Carregando e erros com saída:** enquanto o plano abre, aparece "Abrindo o seu plano…". Se ele não abre (janela anônima, outra aba segurando o banco, versão antiga da página), a tela diz o motivo e oferece Recarregar. Um endereço que não existe mostra uma página 404 com o caminho de volta.
 - **Acessibilidade:** botão **Aa** para aumentar o texto (100, 115 e 130%), navegação por teclado e leitor de tela.
 - **Responsivo:** desenhado para 1440 px. Abaixo disso o layout se reorganiza até o celular; em telas grandes ele cresce até 1,25x.
 
@@ -54,6 +66,10 @@ Planejador de férias que divide cada dia em três turnos fixos (**Manhã**, **T
 | --- | --- |
 | ![Cronograma com a tira da semana, os turnos de hoje, o Ficou para trás e a lista Se der tempo](docs/imagens/cronograma.png) | ![Gaveta Nova atividade mostrando onde a atividade vai entrar antes de salvar](docs/imagens/nova-atividade.png) |
 
+| Entrar |
+| --- |
+| ![Tela Entrar sobre a foto da praia: e-mail, senha, Continuar com Google e Usar sem conta](docs/imagens/entrar.jpg) |
+
 O visual segue um protótipo de 12 pranchas em 1440x1024 ([docs/prototipo](docs/prototipo/LEIAME.md)). O guia visual roda em `/guia-visual`.
 
 ## Tecnologias
@@ -61,38 +77,48 @@ O visual segue um protótipo de 12 pranchas em 1440x1024 ([docs/prototipo](docs/
 | Camada | Tecnologia |
 | --- | --- |
 | Interface | [Next.js 16](https://nextjs.org) (App Router), React 19, TypeScript e [Tailwind CSS 4](https://tailwindcss.com) |
-| Dados no MVP | IndexedDB no navegador, atrás de um repositório que depois troca para o servidor sem mexer nas telas |
+| Plano | Sem conta, IndexedDB no navegador; com conta, Postgres no Supabase. As telas falam com um repositório só, que escolhe o lugar pela sessão |
 | Validação | [Zod](https://zod.dev), com os mesmos esquemas no navegador e no servidor |
-| Contas e banco (etapa 2) | [Supabase](https://supabase.com): Postgres com RLS e Auth |
+| Contas e banco | [Supabase](https://supabase.com): Auth (e-mail e senha, Google) e Postgres com RLS |
+| CAPTCHA | [Turnstile](https://www.cloudflare.com/products/turnstile/), da Cloudflare, conferido pelo Supabase Auth |
+| E-mail | [Resend](https://resend.com), pelo SMTP do Supabase Auth (produção). No local, o Mailpit |
 | Limite de pedidos | Redis ([Upstash](https://upstash.com) em produção) |
 | Testes | [Vitest](https://vitest.dev): testes de unidade e de segurança contra o Supabase local |
 | Hospedagem | [Vercel](https://vercel.com). Docker só no ambiente local e no CI |
 
 ## Rodar no seu computador
 
-**Requisitos:** Node 22 ou mais novo. Docker Desktop só é preciso para os testes de segurança e para as contas.
+**Requisitos:** Node 22 ou mais novo. Docker Desktop só é preciso para as contas e os testes de segurança.
 
-O MVP não depende de servidor nem de chave. Para abrir o app, bastam dois comandos:
+**Só sem conta.** Não depende de servidor nem de chave. Bastam dois comandos:
 
 ```bash
 npm install
 npm run dev                     # http://localhost:3000
 ```
 
-Para abrir no celular, conecte-o à mesma rede Wi-Fi e use o endereço "Network" que o `npm run dev` mostra (algo como `http://192.168.0.10:3000`). O `next.config.ts` libera os IPs `192.168.*.*`; se a sua rede usa outra faixa, acrescente-a em `allowedDevOrigins`.
+Sem as variáveis do Supabase, Entrar e Criar conta não existem e o Início abre direto.
 
-Para rodar também o Supabase e o Redis locais (testes de segurança e, mais à frente, as contas):
+**Com as contas.** Sobe o Supabase e o Redis locais em containers:
 
 ```bash
 cp .env.example .env.local
-npx supabase start              # sobe Postgres e Auth em containers e mostra as chaves:
+npx supabase start              # sobe Postgres e Auth e mostra as chaves:
                                 # "Publishable" vai em SUPABASE_PUBLISHABLE_KEY
                                 # e "Secret" vai em SUPABASE_SECRET_KEY, no .env.local
 docker compose up -d redis redis-http
-npm run test:seguranca
+npm run dev
 ```
 
-Os comandos funcionam no bash e no PowerShell. Para rodar o app também em container, use `docker compose up`, depois do `npx supabase start`. Os e-mails de conta (confirmação e nova senha) não saem do computador: abra o Mailpit em http://127.0.0.1:54324. O CAPTCHA local usa as chaves de teste da Cloudflare, que sempre aprovam, mas o Supabase ainda consulta a Cloudflare: entrar e criar conta precisam de internet.
+Agora a primeira tela é Entrar. Algumas coisas que valem saber:
+
+- **E-mails:** confirmação e nova senha não saem do computador. Abra o Mailpit em http://127.0.0.1:54324 e clique no link de lá.
+- **CAPTCHA:** o `.env.example` traz a chave de teste da Cloudflare, que sempre aprova sem aparecer. Para ver a caixinha, troque a `TURNSTILE_SITE_KEY` por `3x00000000000000000000FF` e reinicie o `npm run dev`. O Supabase ainda consulta a Cloudflare, então entrar e criar conta precisam de internet.
+- **Banco:** o Supabase Studio fica em http://127.0.0.1:54323, com as tabelas do plano e o `registro_acesso`.
+- **Celular:** conecte-o à mesma rede Wi-Fi e use o endereço "Network" que o `npm run dev` mostra (algo como `http://192.168.0.10:3000`). O `next.config.ts` libera os IPs `192.168.*.*`; se a sua rede usa outra faixa, acrescente-a em `allowedDevOrigins`.
+- **Container:** para rodar o app também em container, use `docker compose up` depois do `npx supabase start`.
+
+Os comandos funcionam no bash e no PowerShell.
 
 **Entrar com Google no ambiente local** (opcional; sem isso, o botão leva a um aviso de erro):
 
@@ -105,11 +131,11 @@ Os comandos funcionam no bash e no PowerShell. Para rodar o app também em conta
 | Comando | O que faz |
 | --- | --- |
 | `npm run dev` | Servidor de desenvolvimento em http://localhost:3000 |
-| `npm run build` e `npm start` | Monta e roda a versão de produção |
+| `npm run build` e `npm start` | Monta e roda a versão de produção. Confira nela o que depende da CSP: em dev, o estilo inline é liberado |
 | `npm run lint` | ESLint |
 | `npm run typecheck` | Tipos do TypeScript, com os tipos das rotas gerados pelo Next.js |
 | `npm test` | Testes de unidade |
-| `npm run test:seguranca` | Contra o Supabase e o Redis locais: tenta ler e alterar o plano de outra pessoa, injetar SQL e estourar o limite de pedidos (tudo tem que falhar), e roda no banco os mesmos testes do repositório do navegador. |
+| `npm run test:seguranca` | Contra o Supabase e o Redis locais: tenta ler e alterar o plano de outra pessoa, injetar SQL, estourar o limite de pedidos, entrar sem CAPTCHA e mexer no registro de acesso (tudo tem que falhar); confere que trocar a senha derruba as outras sessões; e roda no banco os mesmos testes do repositório do navegador |
 | `npm run db:iniciar` e `npm run db:parar` | Liga e desliga o Supabase local |
 | `npm run db:resetar` | Recria o banco local a partir de `supabase/migrations` |
 
@@ -120,25 +146,31 @@ Pastas, arquivos e nomes no código estão em português, menos o que o Next.js 
 ```
 src/
   app/            rotas: Início (/), /cronograma, /ferias, /destinos e /guia-visual
-  componentes/    peças da interface: botões, gaveta, aviso com Desfazer, navbar, confirmação
+    (conta)/      Entrar, Criar conta, Esqueci minha senha, Nova senha, o link dos e-mails e o CAPTCHA
+  componentes/    peças da interface: botões, gaveta, aviso com Desfazer, navbar, confirmação, carregando
   dominio/        regras puras e testadas: turnos, datas, encaixe, ritmo, sugestões, mês
-  esquemas/       esquemas Zod da viagem, da atividade e do turno ocupado
+  esquemas/       esquemas Zod da viagem, da atividade, do turno ocupado, da conta e do plano que sobe
   ganchos/        hooks do React que abrem e gravam o plano
-  repositorio/    a interface que as telas usam: local (IndexedDB) sem conta, remoto (ações de servidor) com conta
-  servidor/       só roda no servidor: Supabase, Redis, ações protegidas, o plano no banco e segurança
+  repositorio/    a interface que as telas usam: local (IndexedDB) sem conta, remoto (ações de servidor)
+                  com conta, e a migração do plano do navegador para a conta
+  servidor/       só roda no servidor: Supabase, Redis, ações protegidas, o plano no banco, limite de
+                  pedidos, registro de acesso e cookies da sessão
   estilos/        tokens do guia visual: cores, fontes e escala do texto
   imagens/        fotos provisórias até o catálogo de destinos
-  proxy.ts        CSP com nonce por pedido e renovação da sessão
+  proxy.ts        CSP com nonce por pedido, renovação da sessão e desvio para Entrar
 supabase/
-  migrations/     tabelas, índices, políticas RLS e as funções que gravam o plano
+  migrations/     tabelas, políticas RLS, as funções que gravam o plano e o registro de acesso
+  templates/      os e-mails de confirmar o cadastro e de nova senha
+  config.jsonc    o Supabase local: regras de senha, CAPTCHA de teste, Google e e-mails
 testes/
-  unidade/        regras do domínio, esquemas, repositórios e formulários
-  seguranca/      acesso entre usuários (RLS e funções do banco), injeção de SQL, repositório no banco e limite de pedidos
+  unidade/        regras do domínio, esquemas, repositórios, migração e formulários
+  seguranca/      acesso entre pessoas (RLS e funções do banco), injeção de SQL, limite de pedidos,
+                  registro de acesso, CAPTCHA e sessão
   apoio/          o contrato que os dois repositórios cumprem
-docs/             plano, modelo de dados, arquitetura, telas que faltam e protótipo
+docs/             plano, modelo de dados, arquitetura, revisão OWASP, telas que faltam e protótipo
 ```
 
-As regras de negócio ficam em `src/dominio`, como funções puras que não importam nada de fora dessa pasta. Por isso dá para testá-las sem navegador e reaproveitá-las no servidor quando chegarem as contas.
+As regras de negócio ficam em `src/dominio`, como funções puras que não importam nada de fora dessa pasta. Por isso dá para testá-las sem navegador, e o banco confere as mesmas regras quando o plano é gravado na conta.
 
 ## Segurança
 
@@ -163,12 +195,12 @@ Os detalhes, com diagramas, estão em [docs/arquitetura.md](docs/arquitetura.md)
 | --- | --- | --- |
 | 0. Fundação | Estrutura, guia visual, componentes base, segurança e CI | Feita |
 | 1. MVP | Cronograma montado à mão, sem conta, salvo no navegador | Feita |
-| 2. Contas | Entrar com e-mail e senha ou com o Google, plano no banco e migração do plano local com os mesmos ids | Em andamento |
+| 2. Contas | Entrar com e-mail e senha ou com o Google, plano no banco, migração do plano do navegador, CAPTCHA, registro de acesso e revisão OWASP | Pronta, falta a revisão de código |
 | 3. Assistente | IA que sugere programas para os turnos livres; nada entra sem um toque | A fazer |
 | 4. Destinos | Catálogo de lugares e rascunho automático das férias | A fazer |
 | 5. Refinamentos | Voz, app de celular e modo escuro | A fazer |
 
-O plano completo, com o que entra em cada etapa e as decisões em aberto, está em [docs/plano-mvp.md](docs/plano-mvp.md).
+Ainda faltam, da etapa 2, a faixa "Você está sem conta" com o botão "Criar conta para não perder", e baixar os dados e apagar a conta, antes de abrir as contas ao público. O plano completo, com o que entra em cada etapa e as decisões em aberto, está em [docs/plano-mvp.md](docs/plano-mvp.md).
 
 ## Como contribuir
 
@@ -191,6 +223,8 @@ O plano completo, com o que entra em cada etapa e as decisões em aberto, está 
 | [prototipo/](docs/prototipo/LEIAME.md) | Uma imagem por prancha do protótipo e o HTML original |
 
 ## Publicar na Vercel
+
+Hoje o site publicado roda só sem conta. Para ligar as contas em produção:
 
 1. Importe o repositório na Vercel, que detecta o Next.js sozinha.
 2. Cadastre `SITE_URL`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `TURNSTILE_SITE_KEY`, `UPSTASH_REDIS_REST_URL` e `UPSTASH_REDIS_REST_TOKEN`. Não cadastre a `SUPABASE_SECRET_KEY`, que serve só para os testes. Sem as duas do Supabase, o site funciona só sem conta: Entrar e Criar conta não aparecem e o Início abre direto. Com elas, a primeira tela é Entrar, com a opção "Usar sem conta".
