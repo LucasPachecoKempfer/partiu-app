@@ -241,15 +241,19 @@ O plano sem conta sobe inteiro para a conta no primeiro login, com os mesmos ids
 
 ### Passo a passo no login ou no cadastro
 
-1. Depois de entrar, o app olha se há plano local ainda não enviado.
-2. Envia a viagem local como está, numa única chamada, e passa dono_id para a conta. Ela entra como mais uma viagem da pessoa.
-3. Se a conta já tem uma viagem ativa, pergunta qual fica ativa: "Você tem um plano neste navegador e outro na conta. Qual quer ver agora?" As duas ficam guardadas e não juntamos atividade por atividade. Se a conta não tem viagem ativa, a que subiu vira a ativa.
-4. Com a confirmação do servidor, marca o plano local como enviado e apaga a cópia local. Se a chamada falhar, mantém tudo local e tenta de novo no próximo carregamento.
-5. A partir daí, o navegador vira só cache da conta.
+Feito em 13/12/2026: `src/repositorio/migracao/`, a ação `levarPlanoParaConta` (`src/servidor/acoes/migracao.ts`) e a função `migrar_plano` (`supabase/migrations/20261213120000_levar_plano_para_a_conta.sql`).
+
+1. Com conta, antes de cada leitura, o app olha se há plano neste navegador. Sem plano, é só uma leitura rápida do IndexedDB.
+2. Envia todas as viagens locais como estão, com as atividades (menos as apagadas, que só esperavam um Desfazer) e os turnos ocupados, numa única chamada. O dono vem da sessão. Cada viagem entra como mais uma viagem da pessoa, tudo ou nada.
+3. Se a conta já tem outra viagem ativa, pergunta "Qual plano quer ver agora?", com as duas viagens. As duas ficam guardadas e não juntamos atividade por atividade. Esc ou um clique fora deixam a da conta. Se a conta não tem viagem ativa, a que subiu vira a ativa. A tela espera a resposta para abrir, já com a viagem escolhida.
+4. Com a confirmação do servidor, apaga a cópia local. Se a chamada falhar, mantém tudo local e tenta de novo no próximo carregamento da página (o limite é de 5 por hora).
+5. A partir daí, com conta, o plano é lido da conta; o navegador não guarda cópia.
+
+O banco marca de novo `criado_em` e, nas atividades feitas, `feita_em`: elas passam a ter a hora da subida.
 
 ### Avisos
 
-- A faixa "Você está sem conta. O plano fica salvo só neste navegador." aparece enquanto houver plano local não enviado.
+- A faixa "Você está sem conta. O plano fica salvo só neste navegador." aparece enquanto houver plano local não enviado. Ainda não existe, nem o botão abaixo.
 - O botão "Criar conta para não perder" leva para o cadastro e, ao voltar, roda a migração acima.
 - Sair da conta não traz o plano de volta para o modo sem conta. **[Suposição]**
 

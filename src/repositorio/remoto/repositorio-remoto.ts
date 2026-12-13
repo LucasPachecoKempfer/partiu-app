@@ -9,14 +9,35 @@ import type { AcoesDoPlano } from "./acoes-do-plano";
  * antes de tocar no banco. O navegador nunca fala direto com o Supabase.
  *
  * `acoes` é ACOES_DO_PLANO (./acoes-do-plano.ts) no app; os testes passam ações de mentira.
+ * `antesDeLer` roda antes de cada leitura: no app, leva para a conta o plano sem conta que ainda
+ * estiver no navegador (src/repositorio/migracao/antes-de-ler.ts), para a tela já abrir com ele.
  */
-export function criarRepositorioRemoto(acoes: AcoesDoPlano): Repositorio {
+export function criarRepositorioRemoto(
+  acoes: AcoesDoPlano,
+  antesDeLer: () => Promise<void> = async () => {},
+): Repositorio {
+  /**
+   * Uma leitura que não deu certo vira ErroAoAbrir("servidor"), e a tela de erro explica e oferece
+   * recarregar. Vale também quando a chamada nem chega ao servidor (sem internet).
+   */
+  async function ler<Dados>(chamada: () => Promise<Resultado<Dados>>): Promise<Dados> {
+    await antesDeLer();
+    let resultado: Resultado<Dados>;
+    try {
+      resultado = await chamada();
+    } catch (erro) {
+      throw new ErroAoAbrir("servidor", "O servidor não respondeu.", { cause: erro });
+    }
+    if (!resultado.ok) throw new ErroAoAbrir("servidor", resultado.erro);
+    return resultado.dados;
+  }
+
   return {
-    viagemAtiva: () => ler(acoes.lerViagemAtiva()),
-    planoAtivo: () => ler(acoes.lerPlanoAtivo()),
-    listarViagens: () => ler(acoes.lerViagens()),
-    listarAtividades: (viagemId) => ler(acoes.lerAtividades(viagemId)),
-    listarBloqueados: (viagemId) => ler(acoes.lerBloqueados(viagemId)),
+    viagemAtiva: () => ler(() => acoes.lerViagemAtiva()),
+    planoAtivo: () => ler(() => acoes.lerPlanoAtivo()),
+    listarViagens: () => ler(() => acoes.lerViagens()),
+    listarAtividades: (viagemId) => ler(() => acoes.lerAtividades(viagemId)),
+    listarBloqueados: (viagemId) => ler(() => acoes.lerBloqueados(viagemId)),
 
     salvarViagem: (viagem, bloqueios) => gravar(acoes.salvarViagem({ viagem, bloqueios })),
     ativarViagem: (id) => gravar(acoes.ativarViagem(id)),
@@ -30,21 +51,6 @@ export function criarRepositorioRemoto(acoes: AcoesDoPlano): Repositorio {
     bloquearTurno: (bloqueio) => gravar(acoes.bloquearTurno(bloqueio)),
     desbloquearTurno: (id) => gravar(acoes.desbloquearTurno(id)),
   };
-}
-
-/**
- * Uma leitura que não deu certo vira ErroAoAbrir("servidor"), e a tela de erro explica e oferece
- * recarregar. Vale também quando a chamada nem chega ao servidor (sem internet).
- */
-async function ler<Dados>(chamada: Promise<Resultado<Dados>>): Promise<Dados> {
-  let resultado: Resultado<Dados>;
-  try {
-    resultado = await chamada;
-  } catch (erro) {
-    throw new ErroAoAbrir("servidor", "O servidor não respondeu.", { cause: erro });
-  }
-  if (!resultado.ok) throw new ErroAoAbrir("servidor", resultado.erro);
-  return resultado.dados;
 }
 
 /** Uma gravação recusada vira um erro com a mensagem curta do servidor; as telas mostram o aviso delas. */

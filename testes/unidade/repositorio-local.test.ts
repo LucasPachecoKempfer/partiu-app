@@ -83,6 +83,18 @@ describe("só no navegador", () => {
     });
   });
 
+  it("esvaziar apaga o plano inteiro (depois que ele subiu para a conta)", async () => {
+    const ceia = { id: crypto.randomUUID(), viagem_id: RIO.id, data: "2026-12-24", turno: "noite" as const };
+    await repositorio.salvarViagem(RIO, [ceia]);
+    await repositorio.salvarAtividade(atividade());
+
+    await repositorio.esvaziar();
+
+    expect(await repositorio.listarViagens()).toEqual([]);
+    expect(await repositorio.listarAtividades(RIO.id)).toEqual([]);
+    expect(await repositorio.listarBloqueados(RIO.id)).toEqual([]);
+  });
+
   describe("banco salvo pela versão 1 do Partiu", () => {
     /** Monta o banco como a versão 1 deixava: as três tabelas e os gostos guardados pelo rótulo. */
     function bancoDaVersao1(viagem: Record<string, unknown>): Promise<void> {
