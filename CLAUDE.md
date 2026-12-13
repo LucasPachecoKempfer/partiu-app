@@ -78,6 +78,7 @@ Exemplos: `feat(navbar): centraliza as abas como no protótipo`, `fix(proxy): li
 - O dono vem sempre da sessão, nunca do corpo do pedido. Esquemas Zod de entrada são `.strict()`.
 - RLS em todas as tabelas: `dono_id = auth.uid()`; atividade e turno_bloqueado checam o dono pela viagem. Tabela nova = RLS + políticas + teste em `testes/seguranca`.
 - SQL só pelo cliente do Supabase (consultas parametrizadas). Nunca concatenar texto do usuário em SQL.
+- Função nova no Postgres: security invoker (o padrão, para a RLS valer), `set search_path = ''` com nomes completos (`public.viagem`), nada de `EXECUTE` montando SQL com texto, e teste em `testes/seguranca` (`funcoes-do-banco.test.ts` confere as três regras em toda migração). As de apoio ficam no esquema `interno`, que a API não publica. As gravações do plano com conta são funções assim, que gravam tudo ou nada (`supabase/migrations/20261213000000_gravacoes_do_plano.sql`).
 - XSS: React escapa texto; proibido `dangerouslySetInnerHTML`; CSP com nonce por pedido em `src/proxy.ts`.
 - CSRF: ações só por POST, origem conferida contra `SITE_URL`, cookies SameSite=Lax, nada muda por GET.
 - DoS: limite de pedidos no Redis e corpo das ações limitado a 1 MB.
@@ -100,7 +101,7 @@ npm run typecheck
 npm test                    # unidade
 npx supabase start          # Supabase local em Docker; copie as chaves para .env.local
 docker compose up -d redis redis-http
-npm run test:seguranca      # RLS e limite de pedidos, contra o Supabase e o Redis locais
+npm run test:seguranca      # RLS, funções do banco, injeção de SQL e limite de pedidos, contra o Supabase e o Redis locais
 npm run db:resetar          # recria o banco local a partir de supabase/migrations
 ```
 
@@ -108,7 +109,7 @@ npm run db:resetar          # recria o banco local a partir de supabase/migratio
 
 Leia antes de implementar uma etapa. Comece por `docs/LEIAME.md`.
 
-- `docs/plano-mvp.md`: etapas 0 a 5 e o que entra em cada uma. As etapas 0 e 1 estão feitas; a próxima é a 2 (contas).
+- `docs/plano-mvp.md`: etapas 0 a 5 e o que entra em cada uma. As etapas 0 e 1 estão feitas; a 2 (contas) está em andamento.
 - `docs/modelo-de-dados.md`: entidades e as regras do encaixe, "Ficou para trás", "Se der tempo" e migração. O esquema real está em `supabase/migrations/` e vale mais que o doc.
 - `docs/arquitetura.md`: diagramas Mermaid (camadas, ER, login, criar atividade, migração) e onde fica cada proteção no código.
 - `docs/telas-que-faltam.md`: telas 12 a 20, que não estão no protótipo.

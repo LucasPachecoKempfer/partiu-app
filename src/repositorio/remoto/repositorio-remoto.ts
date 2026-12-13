@@ -1,0 +1,55 @@
+import type { Resultado } from "@/servidor/acoes/protegida";
+import { ErroAoAbrir } from "../erros";
+import type { Repositorio } from "../tipos";
+import type { AcoesDoPlano } from "./acoes-do-plano";
+
+/**
+ * Modo com conta: o plano fica no Supabase, e cada chamada é uma ação de servidor
+ * (src/servidor/acoes/plano.ts), que confere origem, sessão, limite de pedidos, dados e posse
+ * antes de tocar no banco. O navegador nunca fala direto com o Supabase.
+ *
+ * `acoes` é ACOES_DO_PLANO (./acoes-do-plano.ts) no app; os testes passam ações de mentira.
+ */
+export function criarRepositorioRemoto(acoes: AcoesDoPlano): Repositorio {
+  return {
+    viagemAtiva: () => ler(acoes.lerViagemAtiva()),
+    planoAtivo: () => ler(acoes.lerPlanoAtivo()),
+    listarViagens: () => ler(acoes.lerViagens()),
+    listarAtividades: (viagemId) => ler(acoes.lerAtividades(viagemId)),
+    listarBloqueados: (viagemId) => ler(acoes.lerBloqueados(viagemId)),
+
+    salvarViagem: (viagem, bloqueios) => gravar(acoes.salvarViagem({ viagem, bloqueios })),
+    ativarViagem: (id) => gravar(acoes.ativarViagem(id)),
+    async salvarAtividade(atividade) {
+      const [salva] = await gravar(acoes.salvarAtividades([atividade]));
+      return salva;
+    },
+    salvarAtividades: (atividades) => gravar(acoes.salvarAtividades(atividades)),
+    apagarAtividades: (ids) => gravar(acoes.apagarAtividades(ids)),
+    desfazerApagar: (ids) => gravar(acoes.desfazerApagar(ids)),
+    bloquearTurno: (bloqueio) => gravar(acoes.bloquearTurno(bloqueio)),
+    desbloquearTurno: (id) => gravar(acoes.desbloquearTurno(id)),
+  };
+}
+
+/**
+ * Uma leitura que não deu certo vira ErroAoAbrir("servidor"), e a tela de erro explica e oferece
+ * recarregar. Vale também quando a chamada nem chega ao servidor (sem internet).
+ */
+async function ler<Dados>(chamada: Promise<Resultado<Dados>>): Promise<Dados> {
+  let resultado: Resultado<Dados>;
+  try {
+    resultado = await chamada;
+  } catch (erro) {
+    throw new ErroAoAbrir("servidor", "O servidor não respondeu.", { cause: erro });
+  }
+  if (!resultado.ok) throw new ErroAoAbrir("servidor", resultado.erro);
+  return resultado.dados;
+}
+
+/** Uma gravação recusada vira um erro com a mensagem curta do servidor; as telas mostram o aviso delas. */
+async function gravar<Dados>(chamada: Promise<Resultado<Dados>>): Promise<Dados> {
+  const resultado = await chamada;
+  if (!resultado.ok) throw new Error(resultado.erro);
+  return resultado.dados;
+}

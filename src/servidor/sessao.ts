@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { contasConfiguradas } from "./ambiente";
 import { nomeParaMostrar } from "./nome-da-pessoa";
 import { clienteSupabase } from "./supabase";
@@ -10,8 +11,9 @@ export type UsuarioDaSessao = { nome: string; email: string };
  * A pessoa com sessão neste navegador, ou null. Sem as contas configuradas (variáveis do
  * Supabase ausentes), o Partiu funciona só sem conta e ninguém tem sessão.
  * getClaims confere a assinatura do token; o nome vem do cadastro (Criar conta) ou do Google.
+ * Com cache por pedido: o layout e a navbar perguntam no mesmo pedido, e o Supabase responde uma vez.
  */
-export async function usuarioDaSessao(): Promise<UsuarioDaSessao | null> {
+export const usuarioDaSessao = cache(async (): Promise<UsuarioDaSessao | null> => {
   if (!contasConfiguradas()) return null;
   const supabase = await clienteSupabase();
   const { data, error } = await supabase.auth.getClaims();
@@ -20,4 +22,4 @@ export async function usuarioDaSessao(): Promise<UsuarioDaSessao | null> {
 
   const email = typeof claims.email === "string" ? claims.email : "";
   return { nome: nomeParaMostrar(claims.user_metadata, email), email };
-}
+});

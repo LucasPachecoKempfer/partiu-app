@@ -4,11 +4,11 @@ import { useCallback, useEffect, useEffectEvent, useState } from "react";
 import type { Remarcacao } from "@/dominio/cronograma";
 import { deveFicarParaTras, queFicaramParaTras } from "@/dominio/ficou-para-tras";
 import type { AtividadeEntrada } from "@/esquemas/atividade";
-import { repositorio } from "@/repositorio";
 import { motivoDoErro, type MotivoDoErroAoAbrir } from "@/repositorio/erros";
-import type { Atividade, TurnoBloqueado, Viagem } from "@/repositorio/tipos";
+import { useRepositorio } from "@/repositorio/ProvedorDoRepositorio";
+import type { Atividade, PlanoAtivo, Repositorio } from "@/repositorio/tipos";
 
-export type PlanoCarregado = { viagem: Viagem; atividades: Atividade[]; bloqueados: TurnoBloqueado[] };
+export type PlanoCarregado = PlanoAtivo;
 
 export type EstadoDoCronograma =
   | { situacao: "carregando" }
@@ -30,12 +30,13 @@ const ERRO_AO_RESTAURAR = "Não deu para desfazer. O que saiu continua apagado."
  * e também com a página aberta, quando o relógio (`agora`) passa das 4h.
  */
 export function useCronograma(agora: Date) {
+  const repositorioAtual = useRepositorio();
   const [estado, setEstado] = useState<EstadoDoCronograma>({ situacao: "carregando" });
   const [erroAoSalvar, setErroAoSalvar] = useState<string | null>(null);
 
   useEffect(() => {
     let telaFechou = false;
-    carregarPlano(new Date())
+    carregarPlano(repositorioAtual, new Date())
       .then((plano) => {
         if (telaFechou) return;
         setEstado(plano ? { situacao: "pronto", ...plano } : { situacao: "sem_viagem" });
@@ -47,7 +48,7 @@ export function useCronograma(agora: Date) {
     return () => {
       telaFechou = true;
     };
-  }, []);
+  }, [repositorioAtual]);
 
   // Com a página aberta: quando aparecer alguma atividade que já devia ter ficado para trás
   // (o relógio passou das 4h), grava a mudança. A lista de ids muda só nessa hora.
@@ -57,7 +58,7 @@ export function useCronograma(agora: Date) {
   useEffect(() => {
     if (!idsPendentes) return;
     let telaFechou = false;
-    marcarComoFicouParaTras(lerPendentes()).then((marcadas) => {
+    marcarComoFicouParaTras(repositorioAtual, lerPendentes()).then((marcadas) => {
       if (telaFechou) return;
       setEstado((anterior) =>
         anterior.situacao === "pronto"
@@ -68,7 +69,7 @@ export function useCronograma(agora: Date) {
     return () => {
       telaFechou = true;
     };
-  }, [idsPendentes]);
+  }, [idsPendentes, repositorioAtual]);
 
   /**
    * Grava as mudanças de uma vez (tudo ou nada) e devolve as atividades salvas; se falhar,
@@ -76,7 +77,7 @@ export function useCronograma(agora: Date) {
    */
   const salvarVarias = useCallback(async (mudancas: AtividadeEntrada[]): Promise<Atividade[] | null> => {
     try {
-      const salvas = await repositorio().salvarAtividades(mudancas);
+      const salvas = await repositorioAtual.salvarAtividades(mudancas);
       setErroAoSalvar(null);
       setEstado((anterior) =>
         anterior.situacao === "pronto"
@@ -89,7 +90,7 @@ export function useCronograma(agora: Date) {
       setErroAoSalvar(ERRO_AO_SALVAR);
       return null;
     }
-  }, []);
+  }, [repositorioAtual]);
 
   /** Grava uma mudança e devolve a atividade salva; se falhar, mostra o erro e devolve null. */
   const salvar = useCallback(
@@ -153,18 +154,18 @@ export function useCronograma(agora: Date) {
    * o erro sobe para a gaveta, que mostra a mensagem e continua aberta com o que a pessoa digitou.
    */
   const adicionar = useCallback(async (novas: AtividadeEntrada[]) => {
-    const salvas = await repositorio().salvarAtividades(novas);
+    const salvas = await repositorioAtual.salvarAtividades(novas);
     setErroAoSalvar(null);
     setEstado((anterior) =>
       anterior.situacao === "pronto" ? { ...anterior, atividades: [...anterior.atividades, ...salvas] } : anterior,
     );
     return salvas;
-  }, []);
+  }, [repositorioAtual]);
 
   /** Apaga (marca apagado_em, para o Desfazer) e tira do plano. Devolve se deu certo. */
   const apagarDoPlano = useCallback(async (ids: string[], mensagemDeErro: string): Promise<boolean> => {
     try {
-      await repositorio().apagarAtividades(ids);
+      await repositorioAtual.apagarAtividades(ids);
       setErroAoSalvar(null);
       setEstado((anterior) =>
         anterior.situacao === "pronto"
@@ -177,7 +178,7 @@ export function useCronograma(agora: Date) {
       setErroAoSalvar(mensagemDeErro);
       return false;
     }
-  }, []);
+  }, [repositorioAtual]);
 
   /** O Desfazer do aviso: apaga o que acabou de entrar. */
   const desfazerAdicionar = useCallback(
@@ -197,7 +198,7 @@ export function useCronograma(agora: Date) {
   /** O Desfazer do apagar: o que saiu volta para o plano como estava. */
   const restaurar = useCallback(async (atividades: Atividade[]) => {
     try {
-      await repositorio().desfazerApagar(idsDe(atividades));
+      await repositorioAtual.desfazerApagar(idsDe(atividades));
       setErroAoSalvar(null);
       const restauradas = atividades.map((atividade) => ({ ...atividade, apagado_em: null }));
       setEstado((anterior) =>
@@ -209,7 +210,7 @@ export function useCronograma(agora: Date) {
       console.error("Não deu para desfazer o apagar", idsDe(atividades), erro);
       setErroAoSalvar(ERRO_AO_RESTAURAR);
     }
-  }, []);
+  }, [repositorioAtual]);
 
   return {
     estado,
@@ -225,30 +226,28 @@ export function useCronograma(agora: Date) {
   };
 }
 
-async function carregarPlano(agora: Date): Promise<PlanoCarregado | null> {
-  const repositorioAtual = repositorio();
-  const viagem = await repositorioAtual.viagemAtiva();
-  if (!viagem) return null;
+/** Uma leitura só (planoAtivo): com conta, é uma chamada ao servidor. */
+async function carregarPlano(repositorioAtual: Repositorio, agora: Date): Promise<PlanoCarregado | null> {
+  const plano = await repositorioAtual.planoAtivo();
+  if (!plano) return null;
 
-  const [atividades, bloqueados] = await Promise.all([
-    repositorioAtual.listarAtividades(viagem.id),
-    repositorioAtual.listarBloqueados(viagem.id),
-  ]);
   // Já ao abrir, para a tela não mostrar por um instante como planejado o que ficou para trás.
-  const marcadas = await marcarComoFicouParaTras(queFicaramParaTras(atividades, agora, viagem.fuso));
-  return { viagem, atividades: marcadas.reduce(trocarAtividade, atividades), bloqueados };
+  const { viagem, atividades } = plano;
+  const pendentes = queFicaramParaTras(atividades, agora, viagem.fuso);
+  const marcadas = await marcarComoFicouParaTras(repositorioAtual, pendentes);
+  return { ...plano, atividades: marcadas.reduce(trocarAtividade, atividades) };
 }
 
 /**
  * Grava "Ficou para trás" em cada uma e devolve as que deram certo.
  * Uma que falhe não impede as outras nem a abertura do cronograma: fica como estava.
  */
-async function marcarComoFicouParaTras(atividades: Atividade[]): Promise<Atividade[]> {
+async function marcarComoFicouParaTras(repositorioAtual: Repositorio, atividades: Atividade[]): Promise<Atividade[]> {
   const marcadas: Atividade[] = [];
   for (const atividade of atividades) {
     try {
       marcadas.push(
-        await repositorio().salvarAtividade({ ...entradaDaAtividade(atividade), estado: "ficou_para_tras" }),
+        await repositorioAtual.salvarAtividade({ ...entradaDaAtividade(atividade), estado: "ficou_para_tras" }),
       );
     } catch (erro) {
       console.error("Não deu para marcar como Ficou para trás", atividade.id, erro);

@@ -5,17 +5,24 @@
  * - armazenamento_bloqueado: janela anônima ou armazenamento do site desligado.
  * - outra_aba: o banco não respondeu a tempo, em geral porque outra aba do Partiu o segura.
  * - versao_mais_nova: o plano foi salvo por uma versão mais nova do Partiu (esta aba é antiga).
+ * - servidor: com conta, o servidor não respondeu ou recusou a leitura (sem internet, sessão vencida).
  * - desconhecido: qualquer outra coisa.
  */
-export type MotivoDoErroAoAbrir = "armazenamento_bloqueado" | "outra_aba" | "versao_mais_nova" | "desconhecido";
+export type MotivoDoErroAoAbrir =
+  | "armazenamento_bloqueado"
+  | "outra_aba"
+  | "versao_mais_nova"
+  | "servidor"
+  | "desconhecido";
 
 /** Um erro que já sabe o motivo, para os casos que o próprio repositório descobre. */
 export class ErroAoAbrir extends Error {
   constructor(
     readonly motivo: MotivoDoErroAoAbrir,
     mensagem: string,
+    opcoes?: ErrorOptions,
   ) {
-    super(mensagem);
+    super(mensagem, opcoes);
     this.name = "ErroAoAbrir";
   }
 }

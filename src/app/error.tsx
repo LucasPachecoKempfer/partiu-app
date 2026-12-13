@@ -22,7 +22,7 @@ export default function ErroNaTela({ error, retry }: { error: unknown; retry: ()
         <section role="alert" className="mx-auto mt-16 max-w-md text-center">
           <h1 className="text-titulo-secao">Algo deu errado nesta tela</h1>
           <p className="mt-2 text-texto-suave">
-            O seu plano continua salvo neste navegador. Tente de novo ou volte para o Início.
+            O seu plano continua salvo. Tente de novo ou volte para o Início.
           </p>
           <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
             <Botao onClick={retry}>Tentar de novo</Botao>
