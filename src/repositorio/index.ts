@@ -1,4 +1,5 @@
 import { criarRepositorioLocal } from "./local/repositorio-local";
+import { prepararPlanoDaConta } from "./migracao/antes-de-ler";
 import { ACOES_DO_PLANO } from "./remoto/acoes-do-plano";
 import { criarRepositorioRemoto } from "./remoto/repositorio-remoto";
 import type { Repositorio } from "./tipos";
@@ -19,5 +20,5 @@ export function repositorioDoModo(modo: ModoDoPlano): Repositorio {
 }
 
 function criarRepositorio(modo: ModoDoPlano): Repositorio {
-  return modo === "conta" ? criarRepositorioRemoto(ACOES_DO_PLANO) : criarRepositorioLocal();
+  return modo === "conta" ? criarRepositorioRemoto(ACOES_DO_PLANO, prepararPlanoDaConta) : criarRepositorioLocal();
 }

@@ -90,6 +90,38 @@ describe("repositório com conta (chama as ações de servidor)", () => {
     });
   });
 
+  describe("antes de ler (levar o plano do navegador)", () => {
+    it("a leitura só vai ao servidor depois que o passo anterior termina", async () => {
+      const ordem: string[] = [];
+      const repositorio = criarRepositorioRemoto(
+        acoes({
+          lerPlanoAtivo: async () => {
+            ordem.push("leu");
+            return { ok: true, dados: null };
+          },
+        }),
+        async () => {
+          await Promise.resolve();
+          ordem.push("levou o plano");
+        },
+      );
+      await repositorio.planoAtivo();
+      expect(ordem).toEqual(["levou o plano", "leu"]);
+    });
+
+    it("as gravações não esperam: só a abertura da tela precisa do plano que subiu", async () => {
+      let passoAnterior = 0;
+      const repositorio = criarRepositorioRemoto(
+        acoes({ ativarViagem: async () => ({ ok: true, dados: undefined }) }),
+        async () => {
+          passoAnterior++;
+        },
+      );
+      await repositorio.ativarViagem(RIO.id);
+      expect(passoAnterior).toBe(0);
+    });
+  });
+
   describe("gravações", () => {
     it("manda a viagem e os turnos ocupados juntos, numa ação só", async () => {
       let recebido: unknown;

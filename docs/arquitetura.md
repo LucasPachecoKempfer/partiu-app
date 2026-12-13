@@ -168,27 +168,32 @@ Ativar uma viagem desativa a anterior na mesma transação; o índice único bar
 
 ## Fluxo de migração do plano sem conta para a conta
 
-No primeiro login, o plano do navegador sobe inteiro numa única chamada, com os mesmos ids, e a cópia local só é apagada quando o servidor confirma.
+No primeiro login, o plano do navegador sobe inteiro numa única chamada, com os mesmos ids, e a cópia local só é apagada quando o servidor confirma. Quem dispara é o repositório remoto, antes de cada leitura (`src/repositorio/migracao/antes-de-ler.ts`): assim a tela já abre com o plano que subiu.
 
 ```mermaid
 sequenceDiagram
   participant N as Navegador
-  participant S as Servidor (limite "migracao")
-  participant B as Supabase
-  N->>N: há plano local não enviado?
-  N->>S: envia viagem + atividades + turnos bloqueados
-  S->>S: mesma validação de qualquer pedido, dono vem da sessão
-  S->>B: algum id já existe com outro dono?
-  alt sim
-    S-->>N: recusa o pedido inteiro (fecha IDOR pela migração)
-  else não
-    S->>B: upsert por id (repetir não duplica)
-    S-->>N: confirmado
+  participant S as levarPlanoParaConta (limite "migracao")
+  participant B as Supabase (migrar_plano)
+  N->>N: há plano neste navegador?
+  N->>S: envia viagens + atividades + turnos ocupados
+  S->>S: origem, sessão, limite, Zod .strict(), dono vem da sessão
+  S->>B: migrar_plano, como a pessoa (tudo ou nada)
+  alt alguma id já é de outra pessoa, ou algo inválido
+    B-->>S: erro (chave primária ou regra da viagem)
+    S-->>N: recusa o plano inteiro; a cópia local fica para a próxima vez
+  else tudo certo
+    B-->>S: gravado, com as mesmas ids (mandar de novo não duplica)
+    S-->>N: confirmado, com a viagem que já estava ativa na conta, se houver
     N->>N: apaga a cópia local
+    opt a conta já tinha outra viagem ativa
+      N->>N: "Qual plano quer ver agora?"
+      N->>S: ativarViagem, se escolheu a do navegador
+    end
   end
 ```
 
-Se a conta já tem viagem ativa, as duas ficam guardadas e a pessoa escolhe qual ver; atividades não são mescladas.
+As duas viagens ficam guardadas e a pessoa escolhe qual ver; atividades não são mescladas.
 
 ## Onde fica cada proteção
 
@@ -199,7 +204,7 @@ Se a conta já tem viagem ativa, as duas ficam guardadas e a pessoa escolhe qual
 | SQL Injection | Servidor + Postgres | cliente do Supabase com consultas parametrizadas; funções do Postgres sem `EXECUTE` e com `search_path` vazio; `src/esquemas/` valida antes; `testes/seguranca/injecao-sql.test.ts` e `funcoes-do-banco.test.ts` | 2 |
 | XSS | Navegador + Borda | React escapa texto, sem `dangerouslySetInnerHTML`; CSP com nonce em `src/proxy.ts` | 0 |
 | CSRF | Servidor | `src/servidor/seguranca/origem.ts`, Origin conferido pelo Next.js, SameSite=Lax, nada muda por GET | 2 |
-| IDOR e escalada | Servidor + Postgres | `src/servidor/seguranca/posse.ts`, esquemas `.strict()`, RLS na migração, `testes/seguranca/rls.test.ts` e `plano-entre-pessoas.test.ts` | 2 |
+| IDOR e escalada | Servidor + Postgres | `src/servidor/seguranca/posse.ts`, esquemas `.strict()`, RLS na migração, `testes/seguranca/rls.test.ts`, `plano-entre-pessoas.test.ts` e `levar-plano.test.ts` | 2 |
 | DoS | Borda + Servidor | firewall da Vercel; limite no Redis; corpo das ações até 1 MB (`next.config.ts`) | 0 e 2 |
 | Segredos fora do Git | Repositório e CI | `.gitignore`, `.dockerignore`, `.env.example`, Gitleaks no CI | 0 |
 | TLS em trânsito | Borda + Supabase | HSTS em `next.config.ts`, `upgrade-insecure-requests` na CSP | 0 |
@@ -214,7 +219,7 @@ src/
   estilos/        tokens.css
   dominio/        tipos.ts, turnos.ts (depois: encaixe, estados, ritmo)
   esquemas/       Zod: viagem, atividade, comum
-  repositorio/    tipos.ts (interface), local/ (IndexedDB, etapa 1), remoto/ (ações de servidor, etapa 2), ProvedorDoRepositorio (escolhe o modo pela sessão)
+  repositorio/    tipos.ts (interface), local/ (IndexedDB, etapa 1), remoto/ (ações de servidor, etapa 2), migracao/ (leva o plano sem conta para a conta), ProvedorDoRepositorio (escolhe o modo pela sessão)
   servidor/       server-only: ambiente, supabase, redis, seguranca/, acoes/ (protegida, conta, plano), plano/ (repositório no banco)
   proxy.ts        CSP com nonce, renovação da sessão e desvio para Entrar (no Next 16 o middleware.ts virou proxy.ts)
 supabase/         config.jsonc, migrations/, seed.sql

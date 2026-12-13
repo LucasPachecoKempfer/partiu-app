@@ -20,6 +20,8 @@ export type OpcoesRepositorioLocal = {
 export type RepositorioLocal = Repositorio & {
   /** Fecha a conexão (é o que acontece quando a aba fecha). */
   fechar(): void;
+  /** Apaga o plano inteiro deste navegador, de uma vez: depois que ele subiu para a conta. */
+  esvaziar(): Promise<void>;
 };
 
 /**
@@ -242,6 +244,13 @@ export function criarRepositorioLocal(opcoes: OpcoesRepositorioLocal = {}): Repo
     fechar() {
       conexao?.then((banco) => banco.close()).catch(() => {});
       conexao = null;
+    },
+
+    async esvaziar() {
+      const tabelas = [TABELAS.viagens, TABELAS.atividades, TABELAS.bloqueados];
+      await gravar(tabelas, async (transacao) => {
+        for (const tabela of tabelas) await esperar(transacao.objectStore(tabela).clear());
+      });
     },
 
     async viagemAtiva() {

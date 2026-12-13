@@ -5,6 +5,7 @@ import type { Remarcacao } from "@/dominio/cronograma";
 import { deveFicarParaTras, queFicaramParaTras } from "@/dominio/ficou-para-tras";
 import type { AtividadeEntrada } from "@/esquemas/atividade";
 import { motivoDoErro, type MotivoDoErroAoAbrir } from "@/repositorio/erros";
+import { entradaDaAtividade } from "@/repositorio/entradas";
 import { useRepositorio } from "@/repositorio/ProvedorDoRepositorio";
 import type { Atividade, PlanoAtivo, Repositorio } from "@/repositorio/tipos";
 
@@ -254,12 +255,6 @@ async function marcarComoFicouParaTras(repositorioAtual: Repositorio, atividades
     }
   }
   return marcadas;
-}
-
-/** Tira os campos que o repositório controla; o esquema .strict() recusaria. */
-function entradaDaAtividade(atividade: Atividade): AtividadeEntrada {
-  const { feita_em, criado_em, atualizado_em, apagado_em, ...entrada } = atividade;
-  return entrada;
 }
 
 function idsDe(atividades: readonly { id: string }[]): string[] {
