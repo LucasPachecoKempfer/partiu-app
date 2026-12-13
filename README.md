@@ -91,7 +91,13 @@ docker compose up -d redis redis-http
 npm run test:seguranca
 ```
 
-Os comandos funcionam no bash e no PowerShell. Para rodar o app também em container, use `docker compose up`, depois do `npx supabase start`.
+Os comandos funcionam no bash e no PowerShell. Para rodar o app também em container, use `docker compose up`, depois do `npx supabase start`. Os e-mails de conta (confirmação e nova senha) não saem do computador: abra o Mailpit em http://127.0.0.1:54324.
+
+**Entrar com Google no ambiente local** (opcional; sem isso, o botão leva a um aviso de erro):
+
+1. No [Google Cloud Console](https://console.cloud.google.com), crie um projeto. Em Google Auth Platform, configure o app como Externo e ponha o seu e-mail em Público-alvo > Usuários de teste.
+2. Em Clientes, crie um cliente "Aplicativo da Web" com a origem `http://localhost:3000` e o redirecionamento `http://127.0.0.1:54321/auth/v1/callback` (o Supabase local, não o Next).
+3. Copie `supabase/.env.example` para `supabase/.env.local`, cole o ID e a chave secreta do cliente e reinicie o Supabase (`npx supabase stop` e `npx supabase start`).
 
 ## Comandos
 
@@ -185,4 +191,5 @@ O plano completo, com o que entra em cada etapa e as decisões em aberto, está 
    - URL Configuration: Site URL igual ao `SITE_URL`.
    - Emails: os modelos "Confirm signup" e "Reset password" com o assunto e o texto de `supabase/templates/` (`confirmar-cadastro.html` e `nova-senha.html`). O link deles abre `/confirmar`, onde um botão confirma; com o modelo padrão do Supabase, o link não funciona.
    - Emails > SMTP: um serviço de envio de e-mail. O envio padrão do Supabase manda poucos e-mails por hora e serve só para teste.
+   - Sign In / Providers > Google: ligue e cole o ID e a chave de um cliente do Google Cloud só para produção, com o redirecionamento `https://<projeto>.supabase.co/auth/v1/callback` e a origem do site. Em URL Configuration > Redirect URLs, acrescente `<SITE_URL>/entrar/google/volta`. No Google Cloud, publique o app (sai do modo de teste) para qualquer pessoa conseguir entrar.
 4. No GitHub, proteja a `main` exigindo o CI verde antes do merge.

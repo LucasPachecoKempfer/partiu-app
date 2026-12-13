@@ -62,6 +62,14 @@ export const confirmacaoDeLink = z
   })
   .strict();
 
+/** O código que o Supabase manda de volta depois do Google (`?code=`), trocado pela sessão. */
+export const codigoDaVolta = z.string().min(10).max(200).regex(/^[\w-]+$/);
+
+/** Por que a entrada com o Google voltou para Entrar (`/entrar?erro=...`). */
+export const ERROS_DO_GOOGLE = ["google", "muitas-tentativas"] as const;
+export type ErroDoGoogle = (typeof ERROS_DO_GOOGLE)[number];
+export const erroDoGoogle = z.enum(ERROS_DO_GOOGLE);
+
 /** Os campos com problema e a primeira mensagem de cada um, para mostrar embaixo do campo. */
 export type ErrosDosCampos = Partial<Record<string, string>>;
 

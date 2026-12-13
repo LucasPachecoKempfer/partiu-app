@@ -5,11 +5,14 @@ import { useActionState } from "react";
 import { Botao } from "@/componentes/Botao";
 import { entrar, reenviarConfirmacao, usarSemConta } from "@/servidor/acoes/conta";
 import { ConfiraSeuEmail } from "../ConfiraSeuEmail";
-import { AvisoDeErro, CampoDaConta, CampoSenha, Separador, TituloDaConta } from "../pecas";
+import { AvisoDeErro, BotaoDoGoogle, CampoDaConta, CampoSenha, Separador, TituloDaConta } from "../pecas";
 
-/** "Entrar na sua conta" (prancha 02). Deu certo, a ação leva ao Início. */
-export function FormularioEntrar() {
-  const [estado, enviar, enviando] = useActionState(entrar, {});
+/**
+ * "Entrar na sua conta" (prancha 02). Deu certo, a ação leva ao Início.
+ * `erroDoGoogle` é o aviso de quando a entrada com o Google voltou sem dar certo.
+ */
+export function FormularioEntrar({ erroDoGoogle }: { erroDoGoogle?: string }) {
+  const [estado, enviar, enviando] = useActionState(entrar, { erro: erroDoGoogle });
   const [reenvio, reenviar, reenviando] = useActionState(reenviarConfirmacao, {});
 
   // Pediu de novo o link de confirmação: mostra "Confira seu e-mail" para esse endereço.
@@ -62,6 +65,7 @@ export function FormularioEntrar() {
 
       <div className="mt-6 grid gap-5">
         <Separador />
+        <BotaoDoGoogle />
         <form action={usarSemConta}>
           <Botao type="submit" variante="secundario" className="w-full">
             Usar sem conta

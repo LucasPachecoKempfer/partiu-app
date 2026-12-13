@@ -1,5 +1,6 @@
 import "server-only";
 import { contasConfiguradas } from "./ambiente";
+import { nomeParaMostrar } from "./nome-da-pessoa";
 import { clienteSupabase } from "./supabase";
 
 /** Quem está com a sessão aberta, como a navbar mostra. */
@@ -8,7 +9,7 @@ export type UsuarioDaSessao = { nome: string; email: string };
 /**
  * A pessoa com sessão neste navegador, ou null. Sem as contas configuradas (variáveis do
  * Supabase ausentes), o Partiu funciona só sem conta e ninguém tem sessão.
- * getClaims confere a assinatura do token; o nome vem do cadastro (Criar conta).
+ * getClaims confere a assinatura do token; o nome vem do cadastro (Criar conta) ou do Google.
  */
 export async function usuarioDaSessao(): Promise<UsuarioDaSessao | null> {
   if (!contasConfiguradas()) return null;
@@ -18,7 +19,5 @@ export async function usuarioDaSessao(): Promise<UsuarioDaSessao | null> {
   if (error || !claims?.sub) return null;
 
   const email = typeof claims.email === "string" ? claims.email : "";
-  const nomeDoCadastro = claims.user_metadata?.nome;
-  const nome = typeof nomeDoCadastro === "string" && nomeDoCadastro.trim() ? nomeDoCadastro.trim() : email;
-  return { nome, email };
+  return { nome: nomeParaMostrar(claims.user_metadata, email), email };
 }

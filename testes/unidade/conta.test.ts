@@ -1,13 +1,20 @@
 import { describe, expect, it } from "vitest";
 import {
+  codigoDaVolta,
   confirmacaoDeLink,
   entradaNaConta,
+  erroDoGoogle,
   errosDosCampos,
   novaConta,
   novaSenha,
   REGRA_DA_SENHA,
 } from "@/esquemas/conta";
-import { ERRO_INESPERADO_NA_CONTA, mensagemDoErroDeConta } from "@/servidor/acoes/mensagens-de-conta";
+import {
+  ERRO_INESPERADO_NA_CONTA,
+  MENSAGEM_DO_ERRO_DO_GOOGLE,
+  mensagemDoErroDeConta,
+} from "@/servidor/acoes/mensagens-de-conta";
+import { nomeParaMostrar } from "@/servidor/nome-da-pessoa";
 
 describe("criar conta", () => {
   const valida = { nome: "Bia", email: "bia@exemplo.com", senha: "praia2026sol" };
@@ -93,5 +100,37 @@ describe("mensagens dos erros do Supabase Auth", () => {
   it("código desconhecido ou ausente vira a mensagem genérica", () => {
     expect(mensagemDoErroDeConta("algo_novo")).toBe(ERRO_INESPERADO_NA_CONTA);
     expect(mensagemDoErroDeConta(undefined)).toBe(ERRO_INESPERADO_NA_CONTA);
+  });
+});
+
+describe("entrar com Google", () => {
+  it("aceita o código da volta e recusa código ausente ou com caracteres estranhos", () => {
+    expect(codigoDaVolta.safeParse("6f1c2a9e-3b4d-4e5f-8a7b-9c0d1e2f3a4b").success).toBe(true);
+    expect(codigoDaVolta.safeParse(null).success).toBe(false);
+    expect(codigoDaVolta.safeParse("abc").success).toBe(false);
+    expect(codigoDaVolta.safeParse("6f1c2a9e<script>").success).toBe(false);
+  });
+
+  it("só mostra em Entrar os avisos conhecidos, cada um com sua mensagem", () => {
+    expect(erroDoGoogle.safeParse("google").success).toBe(true);
+    expect(erroDoGoogle.safeParse("qualquer-coisa").success).toBe(false);
+    expect(erroDoGoogle.safeParse(undefined).success).toBe(false);
+    expect(MENSAGEM_DO_ERRO_DO_GOOGLE["muitas-tentativas"]).toBe(mensagemDoErroDeConta("over_request_rate_limit"));
+  });
+});
+
+describe("o nome na navbar", () => {
+  it("usa o nome do Criar conta antes do que o Google manda", () => {
+    expect(nomeParaMostrar({ nome: " Bia ", full_name: "Beatriz Souza" }, "bia@exemplo.com")).toBe("Bia");
+  });
+
+  it("usa o nome do Google para quem entrou com o Google", () => {
+    expect(nomeParaMostrar({ full_name: "Beatriz Souza", name: "Beatriz" }, "bia@exemplo.com")).toBe("Beatriz Souza");
+    expect(nomeParaMostrar({ name: "Beatriz" }, "bia@exemplo.com")).toBe("Beatriz");
+  });
+
+  it("cai no e-mail sem nome nenhum, com nome em branco ou que não é texto", () => {
+    expect(nomeParaMostrar(undefined, "bia@exemplo.com")).toBe("bia@exemplo.com");
+    expect(nomeParaMostrar({ nome: "   ", full_name: 42 }, "bia@exemplo.com")).toBe("bia@exemplo.com");
   });
 });
