@@ -6,7 +6,8 @@ import { redis } from "../redis";
 /**
  * Limite de pedidos com contador no Redis (decisão do Lucas, 10/12/2026).
  * Não há bloqueio de conta: contra força bruta valem este limite, o limite por IP
- * e o CAPTCHA do Supabase Auth.
+ * e o CAPTCHA do Supabase Auth. Limite estourado vai para o registro de acesso
+ * (exigirDentroDoLimiteComRegistro, em registro-de-acesso.ts).
  */
 const REGRAS = {
   /** Entrar, criar conta, esqueci minha senha: por IP. */
@@ -38,7 +39,11 @@ function limitador(tipo: TipoLimite): Ratelimit {
 }
 
 export class LimiteExcedido extends Error {
-  constructor() {
+  /**
+   * @param primeiraRecusaDaJanela Verdadeiro só na primeira recusa de cada janela, a única que vai
+   * para o registro de acesso: quem insiste depois de barrado não enche a tabela.
+   */
+  constructor(readonly primeiraRecusaDaJanela: boolean) {
     super("Muitas tentativas. Espere um pouco e tente de novo.");
   }
 }
@@ -51,6 +56,13 @@ export async function ipDoPedido(): Promise<string> {
 
 /** Lança LimiteExcedido se a chave (IP ou id do usuário) passou do limite. */
 export async function exigirDentroDoLimite(tipo: TipoLimite, chave: string): Promise<void> {
-  const { success } = await limitador(tipo).limit(chave);
-  if (!success) throw new LimiteExcedido();
+  const { success, reset } = await limitador(tipo).limit(chave);
+  if (!success) throw new LimiteExcedido(await primeiraRecusaDaJanela(tipo, chave, reset));
+}
+
+/** Marca no Redis, até a janela acabar (`reset`, em milissegundos), que esta chave já foi recusada. */
+async function primeiraRecusaDaJanela(tipo: TipoLimite, chave: string, reset: number): Promise<boolean> {
+  const ateAJanelaAcabar = Math.max(1000, reset - Date.now());
+  const marcou = await redis().set(`partiu:recusa-registrada:${tipo}:${chave}`, 1, { nx: true, px: ateAJanelaAcabar });
+  return marcou === "OK";
 }

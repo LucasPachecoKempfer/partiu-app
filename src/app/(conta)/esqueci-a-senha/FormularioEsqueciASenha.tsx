@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { useActionState } from "react";
-import { Botao } from "@/componentes/Botao";
 import { pedirNovaSenha } from "@/servidor/acoes/conta";
+import { BotaoComCaptcha } from "../Captcha";
 import { ConfiraSeuEmail } from "../ConfiraSeuEmail";
 import { AvisoDeErro, CampoDaConta, TituloDaConta } from "../pecas";
 
@@ -29,9 +29,9 @@ export function FormularioEsqueciASenha() {
           erro={estado.erros?.email}
         />
         <AvisoDeErro texto={estado.erro} />
-        <Botao type="submit" disabled={enviando} className="w-full">
+        <BotaoComCaptcha renovarCom={estado} disabled={enviando} className="w-full">
           {enviando ? "Enviando…" : "Enviar link"}
-        </Botao>
+        </BotaoComCaptcha>
       </form>
       <p className="mt-6 text-center">
         <Link href="/entrar" className="font-bold text-mar hover:underline">

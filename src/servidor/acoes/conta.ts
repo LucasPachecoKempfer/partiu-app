@@ -4,18 +4,21 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import {
+  CAMPO_DO_CAPTCHA,
   confirmacaoDeLink,
   entradaNaConta,
   errosDosCampos,
   novaConta,
   novaSenha,
   pedidoComEmail,
+  tokenDoCaptcha,
   type ErrosDosCampos,
 } from "@/esquemas/conta";
 import { COOKIE_SEM_CONTA, DURACAO_DA_ESCOLHA_EM_SEGUNDOS } from "../escolha-de-entrada";
-import { exigirDentroDoLimite, ipDoPedido, LimiteExcedido } from "../seguranca/limite";
+import { ipDoPedido, LimiteExcedido } from "../seguranca/limite";
 import { exigirMesmaOrigem } from "../seguranca/origem";
 import { exigirUsuario, NaoEncontrado } from "../seguranca/posse";
+import { exigirDentroDoLimiteComRegistro, registrarAcesso } from "../seguranca/registro-de-acesso";
 import { clienteSupabase } from "../supabase";
 import { ERRO_INESPERADO_NA_CONTA, mensagemDoErroDeConta } from "./mensagens-de-conta";
 
@@ -24,6 +27,10 @@ import { ERRO_INESPERADO_NA_CONTA, mensagemDoErroDeConta } from "./mensagens-de-
  * Nova senha, Usar sem conta e Sair. Quem entra ainda não tem sessão, então o limite de pedidos é por IP
  * (10 em 5 minutos) e não passa por acaoProtegida. A senha nunca passa por aqui depois do
  * pedido: quem guarda e confere é o Supabase Auth.
+ *
+ * Entrar, Criar conta, Esqueci minha senha e os reenvios do link levam o token do CAPTCHA, que o
+ * Supabase Auth confere. Cada entrada, falha, cadastro, pedido de nova senha, troca de senha e
+ * saída vai para o registro de acesso.
  */
 
 /** O que o formulário mostra depois de mandar (useActionState). */
@@ -47,8 +54,9 @@ type Trabalho = (supabase: SupabaseClient) => Promise<EstadoDaConta | typeof PRO
 async function protegerPedido(valores: EstadoDaConta["valores"], trabalho: Trabalho) {
   try {
     await exigirMesmaOrigem();
-    await exigirDentroDoLimite("login", await ipDoPedido());
-    return await trabalho(await clienteSupabase());
+    const supabase = await clienteSupabase();
+    await exigirDentroDoLimiteComRegistro(supabase, "login", await ipDoPedido());
+    return await trabalho(supabase);
   } catch (erro) {
     if (erro instanceof LimiteExcedido) return { erro: erro.message, valores };
     if (erro instanceof NaoEncontrado) return { erro: mensagemDoErroDeConta("otp_expired"), valores };
@@ -64,6 +72,15 @@ function campo(formulario: FormData, nome: string): string {
   return typeof valor === "string" ? valor : "";
 }
 
+/**
+ * O token que a caixinha do CAPTCHA pôs no formulário. Sem token (ou com um que não parece token),
+ * vai sem: com o CAPTCHA ligado, o Supabase recusa e a pessoa lê "A conferência de segurança não passou".
+ */
+function captchaDoFormulario(formulario: FormData): string | undefined {
+  const token = tokenDoCaptcha.safeParse(campo(formulario, CAMPO_DO_CAPTCHA));
+  return token.success ? token.data : undefined;
+}
+
 export async function entrar(_anterior: EstadoDaConta, formulario: FormData): Promise<EstadoDaConta> {
   const campos = { email: campo(formulario, "email"), senha: campo(formulario, "senha") };
   const valores = { email: campos.email };
@@ -72,7 +89,12 @@ export async function entrar(_anterior: EstadoDaConta, formulario: FormData): Pr
 
   const resultado = await protegerPedido(valores, async (supabase) => {
     const { email, senha } = entrada.data;
-    const { error } = await supabase.auth.signInWithPassword({ email, password: senha });
+    const { error } = await supabase.auth.signInWithPassword({
+      email,
+      password: senha,
+      options: { captchaToken: captchaDoFormulario(formulario) },
+    });
+    await registrarAcesso(supabase, error ? "login_falhou" : "login_ok");
     if (!error) return PRONTO;
     // O Supabase só responde "falta confirmar" com a senha certa: não revela quem tem conta.
     return { erro: mensagemDoErroDeConta(error.code), valores, faltaConfirmar: error.code === "email_not_confirmed" };
@@ -95,8 +117,14 @@ export async function criarConta(_anterior: EstadoDaConta, formulario: FormData)
     const { nome, email, senha } = entrada.data;
     // Com um e-mail que já tem conta, o Supabase responde igual e não manda nada:
     // a tela não revela quem está cadastrado.
-    const { error } = await supabase.auth.signUp({ email, password: senha, options: { data: { nome } } });
-    return error ? { erro: mensagemDoErroDeConta(error.code), valores } : { enviadoPara: email };
+    const { error } = await supabase.auth.signUp({
+      email,
+      password: senha,
+      options: { data: { nome }, captchaToken: captchaDoFormulario(formulario) },
+    });
+    if (error) return { erro: mensagemDoErroDeConta(error.code), valores };
+    await registrarAcesso(supabase, "cadastro");
+    return { enviadoPara: email };
   });
   return resultado === PRONTO ? {} : resultado;
 }
@@ -108,7 +136,11 @@ export async function reenviarConfirmacao(_anterior: EstadoDaConta, formulario: 
 
   const { email } = entrada.data;
   const resultado = await protegerPedido({ email }, async (supabase) => {
-    const { error } = await supabase.auth.resend({ type: "signup", email });
+    const { error } = await supabase.auth.resend({
+      type: "signup",
+      email,
+      options: { captchaToken: captchaDoFormulario(formulario) },
+    });
     return error ? { erro: mensagemDoErroDeConta(error.code), enviadoPara: email } : { enviadoPara: email };
   });
   return resultado === PRONTO ? {} : resultado;
@@ -122,8 +154,12 @@ export async function pedirNovaSenha(_anterior: EstadoDaConta, formulario: FormD
 
   const { email } = entrada.data;
   const resultado = await protegerPedido({ email }, async (supabase) => {
-    const { error } = await supabase.auth.resetPasswordForEmail(email);
-    return error ? { erro: mensagemDoErroDeConta(error.code), valores: { email } } : { enviadoPara: email };
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      captchaToken: captchaDoFormulario(formulario),
+    });
+    if (error) return { erro: mensagemDoErroDeConta(error.code), valores: { email } };
+    await registrarAcesso(supabase, "recuperacao");
+    return { enviadoPara: email };
   });
   return resultado === PRONTO ? {} : resultado;
 }
@@ -143,7 +179,10 @@ export async function confirmarLink(_anterior: EstadoDaConta, formulario: FormDa
   const { token_hash, tipo } = entrada.data;
   const resultado = await protegerPedido({}, async (supabase) => {
     const { error } = await supabase.auth.verifyOtp({ token_hash, type: tipo === "senha" ? "recovery" : "email" });
-    return error ? { erro: mensagemDoErroDeConta(error.code) } : PRONTO;
+    if (error) return { erro: mensagemDoErroDeConta(error.code) };
+    // O link abre a sessão: conta como uma entrada.
+    await registrarAcesso(supabase, "login_ok");
+    return PRONTO;
   });
   if (resultado === PRONTO) redirect(tipo === "senha" ? "/nova-senha" : "/");
   return resultado;
@@ -160,7 +199,9 @@ export async function salvarNovaSenha(_anterior: EstadoDaConta, formulario: Form
   const resultado = await protegerPedido({}, async (supabase) => {
     await exigirUsuario(supabase);
     const { error } = await supabase.auth.updateUser({ password: entrada.data.senha });
-    return error ? { erro: mensagemDoErroDeConta(error.code) } : PRONTO;
+    if (error) return { erro: mensagemDoErroDeConta(error.code) };
+    await registrarAcesso(supabase, "senha_trocada");
+    return PRONTO;
   });
   if (resultado === PRONTO) redirect("/");
   return resultado;
@@ -174,6 +215,8 @@ export async function salvarNovaSenha(_anterior: EstadoDaConta, formulario: Form
 export async function sair(): Promise<void> {
   await exigirMesmaOrigem();
   const supabase = await clienteSupabase();
+  // Antes de sair, enquanto a sessão ainda diz quem é.
+  await registrarAcesso(supabase, "saida");
   await supabase.auth.signOut({ scope: "local" });
   redirect("/entrar");
 }

@@ -46,6 +46,9 @@ Exemplos: `feat(navbar): centraliza as abas como no protótipo`, `fix(proxy): li
 - Docker só no ambiente local e no CI (Supabase CLI + docker compose). Produção na Vercel, sem container.
 - Limite de pedidos com contador em Redis (Upstash em produção; Redis local no docker compose).
 - Sem bloqueio de conta por e-mail após falhas: contra força bruta valem o limite por IP e o CAPTCHA do Supabase, mais o nosso limite no Redis.
+- CAPTCHA: o Turnstile, da Cloudflare (decidido em 13/12/2026), em Entrar, Criar conta, Esqueci minha senha e nos reenvios do link. A caixinha só aparece quando a Cloudflare pede (`src/app/(conta)/Captcha.tsx`) e quem confere o token é o Supabase Auth. Local e CI usam as chaves de teste da Cloudflare (`TURNSTILE_SITE_KEY` no `.env.example`, a secreta em `supabase/config.jsonc`).
+- Registro de acesso numa tabela nossa (decidido em 13/12/2026): `registro_acesso` guarda entradas, falhas, cadastros, pedidos de nova senha, trocas de senha, saídas e limites estourados, com IP e navegador, por 90 dias. O servidor grava sem a chave secreta (`src/servidor/seguranca/registro-de-acesso.ts`); o banco só deixa inserir, e ninguém lê pelo app. Risco aceito: quem tiver a chave publicável consegue gravar linhas falsas.
+- E-mail de produção pelo Resend (decidido em 13/12/2026), no SMTP do Supabase Auth, com um domínio próprio. Passo a passo no README.
 - Pastas, arquivos e identificadores em português (exceto o que o Next.js exige, como `app/` e `proxy.ts`).
 - MVP sem assistente de IA: cronograma montado à mão primeiro. IA só na etapa 3.
 - Uma pessoa pode ter várias viagens, com uma ativa por vez (índice único parcial `(dono_id) where ativa`).
@@ -79,7 +82,8 @@ Exemplos: `feat(navbar): centraliza as abas como no protótipo`, `fix(proxy): li
 - RLS em todas as tabelas: `dono_id = auth.uid()`; atividade e turno_bloqueado checam o dono pela viagem. Tabela nova = RLS + políticas + teste em `testes/seguranca`.
 - SQL só pelo cliente do Supabase (consultas parametrizadas). Nunca concatenar texto do usuário em SQL.
 - Função nova no Postgres: security invoker (o padrão, para a RLS valer), `set search_path = ''` com nomes completos (`public.viagem`), nada de `EXECUTE` montando SQL com texto, e teste em `testes/seguranca` (`funcoes-do-banco.test.ts` confere as três regras em toda migração). As de apoio ficam no esquema `interno`, que a API não publica. As gravações do plano com conta são funções assim, que gravam tudo ou nada (`supabase/migrations/20261213000000_gravacoes_do_plano.sql`).
-- XSS: React escapa texto; proibido `dangerouslySetInnerHTML`; CSP com nonce por pedido em `src/proxy.ts`.
+- XSS: React escapa texto; proibido `dangerouslySetInnerHTML`; CSP com nonce por pedido em `src/proxy.ts`. A CSP de produção barra estilo inline, e o `<Image>` do Next sempre escreve um `style` no HTML: num componente desenhado no servidor, use `getImageProps` num `<img>` com classes (`src/app/(conta)/layout.tsx`). Em `npm run dev` o estilo inline é liberado, então confira com `npm run build` e `npm start`.
+- Cookies da sessão com HttpOnly, SameSite=Lax e, em produção, Secure (`src/servidor/cookies-da-sessao.ts`): o navegador nunca lê o token.
 - CSRF: ações só por POST, origem conferida contra `SITE_URL`, cookies SameSite=Lax, nada muda por GET.
 - DoS: limite de pedidos no Redis e corpo das ações limitado a 1 MB.
 - Segredos: `.env*` fora do Git e da imagem Docker; só `.env.example` entra. Nenhuma variável `NEXT_PUBLIC_`. `SUPABASE_SECRET_KEY` só nos testes, nunca no app nem na Vercel.
@@ -101,7 +105,7 @@ npm run typecheck
 npm test                    # unidade
 npx supabase start          # Supabase local em Docker; copie as chaves para .env.local
 docker compose up -d redis redis-http
-npm run test:seguranca      # RLS, funções do banco, injeção de SQL e limite de pedidos, contra o Supabase e o Redis locais
+npm run test:seguranca      # RLS, funções do banco, injeção de SQL, limite de pedidos, registro de acesso, CAPTCHA e sessão, contra o Supabase e o Redis locais
 npm run db:resetar          # recria o banco local a partir de supabase/migrations
 ```
 
@@ -112,6 +116,7 @@ Leia antes de implementar uma etapa. Comece por `docs/LEIAME.md`.
 - `docs/plano-mvp.md`: etapas 0 a 5 e o que entra em cada uma. As etapas 0 e 1 estão feitas; a 2 (contas) está em andamento.
 - `docs/modelo-de-dados.md`: entidades e as regras do encaixe, "Ficou para trás", "Se der tempo" e migração. O esquema real está em `supabase/migrations/` e vale mais que o doc.
 - `docs/arquitetura.md`: diagramas Mermaid (camadas, ER, login, criar atividade, migração) e onde fica cada proteção no código.
+- `docs/revisao-owasp.md`: revisão de segurança da etapa 2 (OWASP Top 10:2025), com os riscos aceitos e as pendências.
 - `docs/telas-que-faltam.md`: telas 12 a 20, que não estão no protótipo.
 - `docs/prototipo/`: uma imagem por prancha (00 a 11) em `pranchas/` e o HTML original. Ao construir uma tela, abra a imagem da prancha correspondente e siga o visual.
 

@@ -285,12 +285,12 @@ Segurança entra no desenho desde a primeira linha de código: cada requisito ab
 | Senha | Supabase Auth | bcrypt com salt em auth.users. Nenhuma tabela nossa guarda senha |
 | Sessão | Supabase Auth | Token de acesso curto e refresh token com rotação. Sair revoga; trocar a senha encerra as outras sessões |
 | Redefinição de senha | Supabase Auth | Link de uso único com validade curta |
-| Registro de acesso | Supabase Auth | Log de auditoria do próprio Auth (login, falha, troca de senha) |
+| Registro de acesso | Servidor do Partiu | Tabela `registro_acesso` (decidido pelo Lucas em 13/12/2026): entrada, falha, cadastro, pedido de nova senha, troca de senha, saída e limite estourado, com IP e navegador. O servidor só insere, sem a chave secreta; ninguém lê pelo app |
 
 ### Contas e senhas
 
 - Senha mínima de 10 caracteres e proteção contra senhas vazadas ligadas nas configurações do Supabase Auth.
-- Contra força bruta e credential stuffing: limites de taxa do Supabase Auth em login, cadastro e redefinição, mais CAPTCHA (Turnstile ou hCaptcha) no login e no cadastro.
+- Contra força bruta e credential stuffing: limites de taxa do Supabase Auth em login, cadastro e redefinição, mais o CAPTCHA Turnstile (decidido pelo Lucas em 13/12/2026) em Entrar, Criar conta, Esqueci minha senha e nos reenvios do link.
 - A mensagem de erro é a mesma para e-mail que não existe e senha errada ("E-mail ou senha incorretos"). "Esqueci minha senha" responde igual exista ou não a conta.
 - Confirmação de e-mail obrigatória antes de usar a conta.
 
@@ -332,7 +332,8 @@ Segurança entra no desenho desde a primeira linha de código: cada requisito ab
 ### LGPD
 
 - A pessoa pode baixar seus dados e apagar a conta. Apagar a conta remove viagens, atividades e sessões.
-- Logs não guardam conteúdo das atividades, só eventos de acesso, e são apagados depois de 90 dias. **[Suposição]**
+- Logs não guardam conteúdo das atividades, só eventos de acesso, e são apagados depois de 90 dias (decidido pelo Lucas em 13/12/2026; uma tarefa diária do `pg_cron` apaga o `registro_acesso` antigo).
+- Baixar os dados e apagar a conta ainda não existem: ficam para antes de abrir as contas ao público (`docs/revisao-owasp.md`).
 
 ## Perguntas em aberto
 

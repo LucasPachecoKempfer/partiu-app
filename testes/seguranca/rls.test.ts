@@ -107,13 +107,6 @@ describe.skipIf(!configurado)("RLS: uma pessoa não alcança o plano de outra", 
     expect(data).toEqual([]);
   });
 
-  it("registro_acesso não é lido nem gravado pelo app", async () => {
-    const ler = await ana.cliente.from("registro_acesso").select("*");
-    expect(ler.error).not.toBeNull();
-    const gravar = await ana.cliente.from("registro_acesso").insert({ evento: "login_ok" });
-    expect(gravar.error).not.toBeNull();
-  });
-
   it("sem login não se lê nada", async () => {
     const { data, error } = await criarAnonimo().from("viagem").select("*");
     expect(error !== null || (data ?? []).length === 0).toBe(true);

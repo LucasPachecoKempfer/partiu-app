@@ -1,10 +1,11 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { z } from "zod";
-import { exigirDentroDoLimite, LimiteExcedido, type TipoLimite } from "../seguranca/limite";
+import { LimiteExcedido, type TipoLimite } from "../seguranca/limite";
 import { ErroNoBanco } from "../plano/erro-no-banco";
 import { exigirMesmaOrigem } from "../seguranca/origem";
 import { exigirUsuario, NaoEncontrado } from "../seguranca/posse";
+import { exigirDentroDoLimiteComRegistro } from "../seguranca/registro-de-acesso";
 import { clienteSupabase } from "../supabase";
 
 export type Resultado<T> = { ok: true; dados: T } | { ok: false; erro: string };
@@ -31,7 +32,7 @@ export function acaoProtegida<E extends z.ZodType, T>(
       await exigirMesmaOrigem();
       const supabase = await clienteSupabase();
       const usuarioId = await exigirUsuario(supabase);
-      await exigirDentroDoLimite(limite, usuarioId);
+      await exigirDentroDoLimiteComRegistro(supabase, limite, usuarioId);
 
       const entrada = esquema.safeParse(entradaBruta);
       if (!entrada.success) return { ok: false, erro: "Dados inválidos." };

@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { useActionState } from "react";
-import { Botao } from "@/componentes/Botao";
 import { REGRA_DA_SENHA, TAMANHO_MINIMO_DA_SENHA } from "@/esquemas/conta";
 import { criarConta, reenviarConfirmacao } from "@/servidor/acoes/conta";
+import { BotaoComCaptcha } from "../Captcha";
 import { ConfiraSeuEmail } from "../ConfiraSeuEmail";
 import { AvisoDeErro, BotaoDoGoogle, CampoDaConta, CampoSenha, Separador, TituloDaConta } from "../pecas";
 
@@ -55,9 +55,9 @@ export function FormularioCriarConta() {
           erro={estado.erros?.senha}
         />
         <AvisoDeErro texto={estado.erro} />
-        <Botao type="submit" disabled={enviando} className="w-full">
+        <BotaoComCaptcha renovarCom={estado} disabled={enviando} className="w-full">
           {enviando ? "Criando…" : "Criar conta"}
-        </Botao>
+        </BotaoComCaptcha>
       </form>
       <div className="mt-6 grid gap-5">
         <Separador />

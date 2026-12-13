@@ -32,6 +32,15 @@ export function ambiente(): Ambiente {
   return cache;
 }
 
+/**
+ * Chave de site do CAPTCHA (Turnstile) das telas de conta. Não é segredo: ela vai para o navegador,
+ * pelas props, para desenhar a caixinha; a chave secreta fica só no Supabase, que confere o token.
+ * Sem ela, as telas não mostram o CAPTCHA, e o Supabase recusa entrar se o dele estiver ligado.
+ */
+export function chaveDoCaptcha(): string | undefined {
+  return process.env.TURNSTILE_SITE_KEY || undefined;
+}
+
 /** As contas (Supabase) só entram na etapa 2; até lá o app roda sem essas variáveis. */
 export function contasConfiguradas(): boolean {
   return Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_PUBLISHABLE_KEY);

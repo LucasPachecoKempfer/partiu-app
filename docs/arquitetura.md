@@ -106,7 +106,7 @@ erDiagram
 
 Turno, categoria, duração e estado são enums no Postgres e unions em `src/dominio/tipos.ts`, não tabelas.
 
-RLS: viagem usa `dono_id = auth.uid()`; atividade e turno_bloqueado checam o dono pela viagem (`eh_dono_da_viagem`); registro_acesso não tem política, então só o servidor com chave secreta grava e ninguém lê pelo app; `anon` não acessa nada.
+RLS: viagem usa `dono_id = auth.uid()`; atividade e turno_bloqueado checam o dono pela viagem (`eh_dono_da_viagem`); registro_acesso só aceita inserir, sem a chave secreta: quem não entrou grava sem dono, quem entrou grava com o próprio id, e ninguém lê, altera nem apaga pelo app (`supabase/migrations/20261213180000_registro_de_acesso.sql`); fora isso, `anon` não acessa nada.
 
 ## Fluxo de login (etapa 2)
 
@@ -120,20 +120,22 @@ sequenceDiagram
   participant R as Redis
   participant A as Supabase Auth
   P->>N: e-mail e senha
-  N->>S: POST ação entrar (HTTPS)
+  N->>N: Turnstile confere sozinho e põe o token no formulário
+  N->>S: POST ação entrar (HTTPS), com o token
   S->>S: confere Origin = SITE_URL
   S->>R: limite "login" por IP (10 em 5 min)
   alt passou do limite
+    S->>S: grava registro_acesso (limite_excedido, só a primeira recusa da janela)
     S-->>N: "Muitas tentativas. Espere um pouco."
   else dentro do limite
-    S->>A: signInWithPassword (bcrypt, CAPTCHA, limite por IP)
+    S->>A: signInWithPassword com o token (CAPTCHA, bcrypt, limite por IP)
     A-->>S: sessão ou erro
     S->>S: grava registro_acesso (login_ok ou login_falhou)
-    S-->>N: cookie HttpOnly, Secure, SameSite=Lax ou "E-mail ou senha não conferem."
+    S-->>N: cookie HttpOnly, Secure, SameSite=Lax ou "E-mail ou senha incorretos."
   end
 ```
 
-Cadastro e "Esqueci minha senha" seguem o mesmo desenho. O cadastro exige confirmação por e-mail, e a recuperação responde igual exista ou não a conta. Sem bloqueio de conta (decisão do Lucas).
+Cadastro e "Esqueci minha senha" seguem o mesmo desenho, com o CAPTCHA e o registro (cadastro, recuperacao). O cadastro exige confirmação por e-mail, e a recuperação responde igual exista ou não a conta. Sem bloqueio de conta (decisão do Lucas).
 
 ## Fluxo de criar atividade
 
@@ -200,7 +202,9 @@ As duas viagens ficam guardadas e a pessoa escolhe qual ver; atividades não sã
 | Exigência | Camada | Onde no código | Etapa |
 |---|---|---|---|
 | Senha com hash e sal | Supabase Auth (bcrypt) | nada nosso guarda senha; `supabase/config.jsonc` exige 10 caracteres com letras e números | 2 |
-| Força bruta e credential stuffing | Servidor + Supabase Auth | `src/servidor/seguranca/limite.ts` (Redis), CAPTCHA e limite por IP do Supabase | 2 |
+| Força bruta e credential stuffing | Servidor + Supabase Auth | `src/servidor/seguranca/limite.ts` (Redis), CAPTCHA Turnstile (`src/app/(conta)/Captcha.tsx`, conferido pelo Supabase) e limite por IP do Supabase; `testes/seguranca/sessao.test.ts` | 2 |
+| Sequestro de sessão | Servidor + Supabase Auth | cookies HttpOnly, Secure e SameSite=Lax (`src/servidor/cookies-da-sessao.ts`); trocar a senha encerra as outras sessões (`sessao.test.ts`) | 2 |
+| Registro de acesso | Servidor + Postgres | `src/servidor/seguranca/registro-de-acesso.ts`, tabela só de inserir, apagada depois de 90 dias; `registro-de-acesso.test.ts` | 2 |
 | SQL Injection | Servidor + Postgres | cliente do Supabase com consultas parametrizadas; funções do Postgres sem `EXECUTE` e com `search_path` vazio; `src/esquemas/` valida antes; `testes/seguranca/injecao-sql.test.ts` e `funcoes-do-banco.test.ts` | 2 |
 | XSS | Navegador + Borda | React escapa texto, sem `dangerouslySetInnerHTML`; CSP com nonce em `src/proxy.ts` | 0 |
 | CSRF | Servidor | `src/servidor/seguranca/origem.ts`, Origin conferido pelo Next.js, SameSite=Lax, nada muda por GET | 2 |
@@ -220,7 +224,7 @@ src/
   dominio/        tipos.ts, turnos.ts (depois: encaixe, estados, ritmo)
   esquemas/       Zod: viagem, atividade, comum
   repositorio/    tipos.ts (interface), local/ (IndexedDB, etapa 1), remoto/ (ações de servidor, etapa 2), migracao/ (leva o plano sem conta para a conta), ProvedorDoRepositorio (escolhe o modo pela sessão)
-  servidor/       server-only: ambiente, supabase, redis, seguranca/, acoes/ (protegida, conta, plano), plano/ (repositório no banco)
+  servidor/       server-only: ambiente, supabase, redis, seguranca/ (origem, limite, posse, registro de acesso), acoes/ (protegida, conta, plano, migracao), plano/ (repositório no banco)
   proxy.ts        CSP com nonce, renovação da sessão e desvio para Entrar (no Next 16 o middleware.ts virou proxy.ts)
 supabase/         config.jsonc, migrations/, seed.sql
 testes/           unidade/, seguranca/, apoio/ (contrato do repositório; e2e/ com Playwright ainda não criado)

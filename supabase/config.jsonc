@@ -246,12 +246,15 @@
       "web3": 30
     },
 
-    // Configure one of the supported captcha providers: `hcaptcha`, `turnstile`.
-    // "captcha": {
-    //   "enabled": true,
-    //   "provider": "hcaptcha",
-    //   "secret": ""
-    // },
+    // CAPTCHA em Entrar, Criar conta e Esqueci minha senha: o Turnstile, da Cloudflare (decidido pelo
+    // Lucas em 13/12/2026). Esta é a chave secreta de TESTE publicada pela Cloudflare, que aprova só o
+    // token falso "XXXX.DUMMY.TOKEN.XXXX" da chave de site de teste (TURNSTILE_SITE_KEY no .env.example).
+    // Não é segredo. A de produção vai só no painel do Supabase (Authentication > Attack Protection).
+    "captcha": {
+      "enabled": true,
+      "provider": "turnstile",
+      "secret": "1x0000000000000000000000000000000AA"
+    },
 
     "email": {
       // Allow/disallow the email provider. When false, users can't sign up or sign in with email.
