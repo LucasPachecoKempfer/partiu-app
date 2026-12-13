@@ -1,5 +1,6 @@
 "use client";
 
+import { Carregando } from "@/componentes/Carregando";
 import { ErroAoAbrirPlano } from "@/componentes/ErroAoAbrirPlano";
 import { useViagemAtiva } from "@/ganchos/useViagemAtiva";
 import { FormularioFerias } from "./FormularioFerias";
@@ -8,7 +9,7 @@ import { FormularioFerias } from "./FormularioFerias";
 export function ConfigurarFerias() {
   const estado = useViagemAtiva();
 
-  if (estado.situacao === "carregando") return null;
+  if (estado.situacao === "carregando") return <Carregando />;
   if (estado.situacao === "erro") return <ErroAoAbrirPlano motivo={estado.motivo} />;
   return <FormularioFerias viagem={estado.viagem} bloqueados={estado.bloqueados} />;
 }
