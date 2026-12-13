@@ -6,7 +6,7 @@ import { Botao } from "@/componentes/Botao";
 import { REGRA_DA_SENHA, TAMANHO_MINIMO_DA_SENHA } from "@/esquemas/conta";
 import { criarConta, reenviarConfirmacao } from "@/servidor/acoes/conta";
 import { ConfiraSeuEmail } from "../ConfiraSeuEmail";
-import { AvisoDeErro, CampoDaConta, CampoSenha, TituloDaConta } from "../pecas";
+import { AvisoDeErro, BotaoDoGoogle, CampoDaConta, CampoSenha, Separador, TituloDaConta } from "../pecas";
 
 /**
  * "Criar sua conta" (tela 12). A conta só passa a valer depois do link mandado por e-mail:
@@ -59,6 +59,10 @@ export function FormularioCriarConta() {
           {enviando ? "Criando…" : "Criar conta"}
         </Botao>
       </form>
+      <div className="mt-6 grid gap-5">
+        <Separador />
+        <BotaoDoGoogle />
+      </div>
       <p className="mt-6 text-center text-texto-suave">
         Já tem conta?{" "}
         <Link href="/entrar" className="font-bold text-mar hover:underline">

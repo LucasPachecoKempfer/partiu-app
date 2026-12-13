@@ -1,4 +1,4 @@
-import { REGRA_DA_SENHA } from "@/esquemas/conta";
+import { REGRA_DA_SENHA, type ErroDoGoogle } from "@/esquemas/conta";
 
 /**
  * O que a pessoa lê quando o Supabase Auth recusa um pedido. Os códigos vêm de `AuthError.code`.
@@ -13,6 +13,12 @@ const MENSAGEM_DO_CODIGO: Record<string, string> = {
   over_request_rate_limit: "Muitas tentativas. Espere um pouco e tente de novo.",
   over_email_send_rate_limit: "Já mandamos um e-mail há pouco. Espere um pouco antes de pedir outro.",
   user_banned: "Essa conta está bloqueada. Fale com a gente.",
+};
+
+/** O aviso em Entrar quando a entrada com o Google não deu certo. */
+export const MENSAGEM_DO_ERRO_DO_GOOGLE: Record<ErroDoGoogle, string> = {
+  google: "Não deu para entrar com o Google. Tente de novo.",
+  "muitas-tentativas": MENSAGEM_DO_CODIGO.over_request_rate_limit,
 };
 
 export const ERRO_INESPERADO_NA_CONTA = "Não deu para continuar agora. Tente de novo em instantes.";

@@ -55,6 +55,14 @@ export function BotaoLink({
   return <Link className={classesDoBotao(variante, compacto, className)} {...resto} />;
 }
 
+/**
+ * Um <a> comum com cara de botão, para rotas de servidor (como /entrar/google). O Link do Next
+ * pré-carrega o destino, e pré-carregar uma rota de servidor já a executaria.
+ */
+export function BotaoAncora({ variante = "principal", compacto = false, className = "", ...resto }: ComponentProps<"a"> & Opcoes) {
+  return <a className={classesDoBotao(variante, compacto, className)} {...resto} />;
+}
+
 /** Botão quadrado só com ícone (fechar, adicionar). O rótulo é obrigatório para leitores de tela. */
 export function BotaoIcone({
   icone,
