@@ -10,13 +10,17 @@ import { SemFerias } from "@/componentes/SemFerias";
 import type { Remarcacao } from "@/dominio/cronograma";
 import { dataNoFuso } from "@/dominio/datas";
 import { emQueDiaDasFerias, saudacao } from "@/dominio/inicio";
-import { fraseDoLugar } from "@/dominio/lugar-da-atividade";
+import { diasQueAindaDaoParaMarcar, fraseDoLugar } from "@/dominio/lugar-da-atividade";
 import { diaInicial, tituloDoDia } from "@/dominio/semana";
 import { sugestoesDoPlano, type Sugestao } from "@/dominio/sugestoes";
 import { turnoDeAgora } from "@/dominio/turnos";
+import type { AtividadeEntrada } from "@/esquemas/atividade";
 import { useAgora } from "@/ganchos/useAgora";
 import { useCronograma, type PlanoCarregado } from "@/ganchos/useCronograma";
 import type { Atividade } from "@/repositorio/tipos";
+import { mensagemDeQuemEntrou, rascunhoInicial } from "./cronograma/dados-atividade";
+import { GavetaNovaAtividade } from "./cronograma/GavetaNovaAtividade";
+import { useGavetaNovaAtividade } from "./cronograma/useGavetaNovaAtividade";
 import { PainelAssistente } from "./PainelAssistente";
 import { SugestoesParaVoce } from "./SugestoesParaVoce";
 import { TurnosDoDia } from "./TurnosDoDia";
@@ -24,7 +28,8 @@ import { TurnosDoDia } from "./TurnosDoDia";
 /** Abre o plano salvo e mostra o dia de hoje, ou o convite para planejar. */
 export function PainelInicio() {
   const agora = useAgora();
-  const { estado, erroAoSalvar, marcarFeita, remarcar, voltarComoEstava } = useCronograma(agora);
+  const { estado, erroAoSalvar, marcarFeita, remarcar, voltarComoEstava, adicionar, desfazerAdicionar } =
+    useCronograma(agora);
 
   if (estado.situacao === "carregando") return <Carregando />;
   if (estado.situacao === "erro") return <ErroAoAbrirPlano motivo={estado.motivo} />;
@@ -37,12 +42,26 @@ export function PainelInicio() {
       aoMarcarFeita={marcarFeita}
       aoRemarcar={remarcar}
       aoVoltarComoEstava={voltarComoEstava}
+      aoAdicionar={adicionar}
+      aoDesfazerAdicionar={desfazerAdicionar}
     />
   );
 }
 
-/** O aviso com Desfazer depois de aceitar uma sugestão. Guarda a versão de antes, para voltar a ela. */
-type SugestaoAceita = { anterior: Atividade; mensagem: string };
+/**
+ * O aviso com Desfazer. Desfazer uma sugestão aceita volta à versão de antes, que o aviso
+ * guarda; desfazer uma ideia guardada pela gaveta apaga o que entrou.
+ */
+type AvisoComDesfazer = { mensagem: string } & (
+  | { desfazer: "voltar_como_estava"; anterior: Atividade }
+  | { desfazer: "apagar"; salvas: Atividade[] }
+);
+
+/** Com uma chave por atividade e tipo de aviso, um aviso novo no lugar de outro recomeça a contagem. */
+function chaveDoAviso(aviso: AvisoComDesfazer): string {
+  const atividade = aviso.desfazer === "apagar" ? aviso.salvas[0] : aviso.anterior;
+  return `${aviso.desfazer} ${atividade.id}`;
+}
 
 /**
  * O Início (prancha 03): a saudação, os três turnos do dia com o de agora em destaque, o
@@ -56,6 +75,8 @@ function Inicio({
   aoMarcarFeita,
   aoRemarcar,
   aoVoltarComoEstava,
+  aoAdicionar,
+  aoDesfazerAdicionar,
 }: {
   plano: PlanoCarregado;
   agora: Date;
@@ -63,6 +84,8 @@ function Inicio({
   aoMarcarFeita: (atividade: Atividade, feita: boolean) => void;
   aoRemarcar: (atividade: Atividade, destino: Remarcacao | null) => Promise<Atividade | null>;
   aoVoltarComoEstava: (anterior: Atividade) => void;
+  aoAdicionar: (novas: AtividadeEntrada[]) => Promise<Atividade[]>;
+  aoDesfazerAdicionar: (ids: string[]) => void;
 }) {
   const { viagem, atividades, bloqueados } = plano;
   const hoje = dataNoFuso(agora, viagem.fuso);
@@ -72,24 +95,45 @@ function Inicio({
 
   // As sugestões dispensadas com "Agora não", pelo id da atividade, até recarregar a página.
   const [dispensadas, setDispensadas] = useState<ReadonlySet<string>>(() => new Set());
-  const [aviso, setAviso] = useState<SugestaoAceita | null>(null);
+  const [aviso, setAviso] = useState<AvisoComDesfazer | null>(null);
   const esconderAviso = useCallback(() => setAviso(null), []);
   const sugestoes = sugestoesDoPlano({ viagem, atividades, bloqueados, agora }, dispensadas);
+  const gaveta = useGavetaNovaAtividade(plano, agora, aoAdicionar);
+  const diasParaEscolher = diasQueAindaDaoParaMarcar(viagem, agora);
 
   async function adicionar({ atividade, lugar }: Sugestao<Atividade>) {
     setAviso(null);
     const salva = await aoRemarcar(atividade, lugar);
     if (!salva) return; // o erro já aparece na tela
-    setAviso({ anterior: atividade, mensagem: `${salva.titulo} entrou ${fraseDoLugar(lugar)}.` });
+    setAviso({
+      desfazer: "voltar_como_estava",
+      anterior: atividade,
+      mensagem: `${salva.titulo} entrou ${fraseDoLugar(lugar)}.`,
+    });
+  }
+
+  // O convite das sugestões abre a gaveta já no Se der tempo: é de lá que elas vêm.
+  function guardarIdeia() {
+    setAviso(null);
+    const inicial = rascunhoInicial(diaMostrado, diasParaEscolher, hoje, agora, viagem.fuso);
+    gaveta.abrir({ ...inicial, quando: "se_der_tempo" });
+  }
+
+  async function salvarIdeia() {
+    const novaAtividade = await gaveta.salvar();
+    if (!novaAtividade) return;
+    const { salvas, lugar } = novaAtividade;
+    setAviso({ desfazer: "apagar", salvas, mensagem: mensagemDeQuemEntrou(salvas, lugar) });
   }
 
   function dispensar({ atividade }: Sugestao<Atividade>) {
     setDispensadas((anteriores) => new Set(anteriores).add(atividade.id));
   }
 
-  function desfazer({ anterior }: SugestaoAceita) {
+  function desfazer(avisoDesfeito: AvisoComDesfazer) {
     setAviso(null);
-    aoVoltarComoEstava(anterior);
+    if (avisoDesfeito.desfazer === "voltar_como_estava") aoVoltarComoEstava(avisoDesfeito.anterior);
+    else aoDesfazerAdicionar(avisoDesfeito.salvas.map((atividade) => atividade.id));
   }
 
   return (
@@ -141,11 +185,27 @@ function Inicio({
         <PainelAssistente />
       </div>
 
-      <SugestoesParaVoce sugestoes={sugestoes} aoAdicionar={adicionar} aoDispensar={dispensar} />
+      <SugestoesParaVoce
+        sugestoes={sugestoes}
+        aoAdicionar={adicionar}
+        aoDispensar={dispensar}
+        aoGuardarIdeia={guardarIdeia}
+      />
+
+      <GavetaNovaAtividade
+        key={gaveta.aberturas}
+        rascunho={gaveta.rascunho}
+        lugar={gaveta.lugar}
+        plano={plano}
+        diasParaEscolher={diasParaEscolher}
+        aoMudar={gaveta.mudar}
+        aoFechar={gaveta.fechar}
+        aoSalvar={salvarIdeia}
+      />
 
       {aviso && (
         <AvisoDesfazer
-          key={aviso.anterior.id}
+          key={chaveDoAviso(aviso)}
           mensagem={aviso.mensagem}
           aoDesfazer={() => desfazer(aviso)}
           aoSumir={esconderAviso}

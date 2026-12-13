@@ -1,5 +1,5 @@
 import { encaixar, type ContextoEncaixe } from "@/dominio/encaixe";
-import { proximaOrdem, type LugarDaAtividade } from "@/dominio/lugar-da-atividade";
+import { fraseDoLugar, proximaOrdem, type LugarDaAtividade } from "@/dominio/lugar-da-atividade";
 import type { AtividadeNoPlano } from "@/dominio/plano";
 import { lugaresDaRepeticao } from "@/dominio/repetir";
 import { TURNO_NA_FRASE, type Categoria, type Duracao, type Turno } from "@/dominio/tipos";
@@ -162,6 +162,18 @@ export function montarAtividades(
     }),
     serie_id: serieId,
   }));
+}
+
+/**
+ * O aviso depois de salvar a gaveta: "Café na padaria entrou na quinta, 24, de manhã.",
+ * "... entrou em Se der tempo." ou, repetindo, "..., e se repete nos 10 dias seguintes."
+ */
+export function mensagemDeQuemEntrou(salvas: readonly { titulo: string }[], lugar: LugarDaAtividade): string {
+  const [primeira, ...copias] = salvas;
+  const entrou = `${primeira.titulo} entrou ${fraseDoLugar(lugar)}`;
+  if (copias.length === 0) return `${entrou}.`;
+  if (copias.length === 1) return `${entrou}, e se repete no dia seguinte.`;
+  return `${entrou}, e se repete nos ${copias.length} dias seguintes.`;
 }
 
 /**
