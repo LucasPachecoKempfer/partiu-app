@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { useActionState, useEffect, useState } from "react";
-import { Botao } from "@/componentes/Botao";
 import { Icone } from "@/componentes/Icone";
 import type { EstadoDaConta } from "@/servidor/acoes/conta";
+import { BotaoComCaptcha } from "./Captcha";
 import { AvisoDeErro } from "./pecas";
 
 /** Quanto esperar para liberar o "Reenviar": evita mandar vários e-mails seguidos (tela 13, estado B). */
@@ -46,9 +46,14 @@ export function ConfiraSeuEmail({ email, reenviar }: { email: string; reenviar: 
             Mandamos de novo.
           </p>
         )}
-        <Botao type="submit" variante="secundario" disabled={segundos > 0 || enviando} className="w-full">
+        <BotaoComCaptcha
+          renovarCom={estado}
+          variante="secundario"
+          disabled={segundos > 0 || enviando}
+          className="w-full"
+        >
           {segundos > 0 ? `Reenviar em ${segundos} s` : "Reenviar"}
-        </Botao>
+        </BotaoComCaptcha>
       </form>
       <p className="mt-6 text-center">
         <Link href="/entrar" className="font-bold text-mar hover:underline">

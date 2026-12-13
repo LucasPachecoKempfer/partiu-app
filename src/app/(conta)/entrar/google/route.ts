@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { contasConfiguradas } from "@/servidor/ambiente";
 import { enderecoDaVolta, voltarParaEntrar } from "@/servidor/entrada-com-google";
-import { exigirDentroDoLimite, ipDoPedido, LimiteExcedido } from "@/servidor/seguranca/limite";
+import { ipDoPedido, LimiteExcedido } from "@/servidor/seguranca/limite";
+import { exigirDentroDoLimiteComRegistro } from "@/servidor/seguranca/registro-de-acesso";
 import { clienteSupabase } from "@/servidor/supabase";
 
 /**
@@ -13,14 +14,14 @@ import { clienteSupabase } from "@/servidor/supabase";
 export async function GET() {
   if (!contasConfiguradas()) return new NextResponse(null, { status: 404 });
 
+  const supabase = await clienteSupabase();
   try {
-    await exigirDentroDoLimite("login", await ipDoPedido());
+    await exigirDentroDoLimiteComRegistro(supabase, "login", await ipDoPedido());
   } catch (erro) {
     if (erro instanceof LimiteExcedido) return voltarParaEntrar("muitas-tentativas");
     throw erro;
   }
 
-  const supabase = await clienteSupabase();
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: "google",
     options: { redirectTo: enderecoDaVolta(), skipBrowserRedirect: true },

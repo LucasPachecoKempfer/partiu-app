@@ -92,7 +92,7 @@ docker compose up -d redis redis-http
 npm run test:seguranca
 ```
 
-Os comandos funcionam no bash e no PowerShell. Para rodar o app também em container, use `docker compose up`, depois do `npx supabase start`. Os e-mails de conta (confirmação e nova senha) não saem do computador: abra o Mailpit em http://127.0.0.1:54324.
+Os comandos funcionam no bash e no PowerShell. Para rodar o app também em container, use `docker compose up`, depois do `npx supabase start`. Os e-mails de conta (confirmação e nova senha) não saem do computador: abra o Mailpit em http://127.0.0.1:54324. O CAPTCHA local usa as chaves de teste da Cloudflare, que sempre aprovam, mas o Supabase ainda consulta a Cloudflare: entrar e criar conta precisam de internet.
 
 **Entrar com Google no ambiente local** (opcional; sem isso, o botão leva a um aviso de erro):
 
@@ -149,11 +149,13 @@ O projeto nasceu com segurança desde a etapa 0, antes de existir qualquer dado 
 - **RLS em todas as tabelas**, com testes que tentam ler e alterar dados de outra pessoa.
 - **Injeção de SQL:** só consultas parametrizadas pelo cliente do Supabase. As funções do Postgres que gravam o plano não montam SQL com texto, e um teste confere isso em toda migração.
 - **XSS e CSRF:** o React escapa texto e HTML cru é proibido; CSP com nonce por pedido; ações só por POST, com a origem conferida e cookies SameSite=Lax.
-- **Força bruta e DoS:** limite de pedidos no Redis, mais o limite por IP e o CAPTCHA do Supabase Auth; o corpo das ações vai até 1 MB.
+- **Força bruta e DoS:** limite de pedidos no Redis, mais o limite por IP e o CAPTCHA (Turnstile) do Supabase Auth; o corpo das ações vai até 1 MB.
+- **Sessão:** cookies HttpOnly, Secure e SameSite=Lax, que nenhum script da página lê. Trocar a senha encerra as sessões dos outros aparelhos.
+- **Registro de acesso:** entradas, falhas, cadastros, trocas de senha, saídas e limites estourados ficam 90 dias na tabela `registro_acesso`, que o app só consegue inserir.
 - **Segredos:** `.env*` fica fora do Git e da imagem Docker. Nenhuma variável `NEXT_PUBLIC_`, e o CI faz varredura com Gitleaks.
 - **Dependências:** Dependabot toda semana e `npm audit` no CI.
 
-Os detalhes, com diagramas, estão em [docs/arquitetura.md](docs/arquitetura.md).
+Os detalhes, com diagramas, estão em [docs/arquitetura.md](docs/arquitetura.md). A revisão pelo OWASP Top 10:2025, com os riscos aceitos, está em [docs/revisao-owasp.md](docs/revisao-owasp.md).
 
 ## Roteiro
 
@@ -184,16 +186,26 @@ O plano completo, com o que entra em cada etapa e as decisões em aberto, está 
 | [plano-mvp.md](docs/plano-mvp.md) | Etapas, o que entra no MVP, segurança por etapa e decisões em aberto |
 | [modelo-de-dados.md](docs/modelo-de-dados.md) | Entidades e as regras do encaixe, do Ficou para trás, do Se der tempo e da migração |
 | [arquitetura.md](docs/arquitetura.md) | Diagramas de camadas, banco, login, criar atividade e migração |
+| [revisao-owasp.md](docs/revisao-owasp.md) | Revisão de segurança da etapa 2: consertos, riscos aceitos e pendências |
 | [telas-que-faltam.md](docs/telas-que-faltam.md) | Telas que ainda não estão no protótipo |
 | [prototipo/](docs/prototipo/LEIAME.md) | Uma imagem por prancha do protótipo e o HTML original |
 
 ## Publicar na Vercel
 
 1. Importe o repositório na Vercel, que detecta o Next.js sozinha.
-2. Cadastre `SITE_URL`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `UPSTASH_REDIS_REST_URL` e `UPSTASH_REDIS_REST_TOKEN`. Não cadastre a `SUPABASE_SECRET_KEY`, que serve só para os testes. Sem as duas do Supabase, o site funciona só sem conta: Entrar e Criar conta não aparecem e o Início abre direto. Com elas, a primeira tela é Entrar, com a opção "Usar sem conta".
-3. No painel do Supabase, em Authentication:
+2. Cadastre `SITE_URL`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `TURNSTILE_SITE_KEY`, `UPSTASH_REDIS_REST_URL` e `UPSTASH_REDIS_REST_TOKEN`. Não cadastre a `SUPABASE_SECRET_KEY`, que serve só para os testes. Sem as duas do Supabase, o site funciona só sem conta: Entrar e Criar conta não aparecem e o Início abre direto. Com elas, a primeira tela é Entrar, com a opção "Usar sem conta".
+3. Aplique as migrações no projeto do Supabase de produção: `npx supabase link --project-ref <projeto>` e depois `npx supabase db push`. Uma delas liga o `pg_cron`, que apaga o registro de acesso com mais de 90 dias.
+4. CAPTCHA, no painel da Cloudflare (conta grátis), em Turnstile > Add widget: nome "Partiu", o domínio do site (sem `localhost`) e o modo "Managed". A chave de site vai na `TURNSTILE_SITE_KEY` da Vercel; a chave secreta vai só no Supabase (passo 5). As de teste do `.env.example` e do `supabase/config.jsonc` aprovam qualquer um: não use em produção.
+5. No painel do Supabase, em Authentication:
    - URL Configuration: Site URL igual ao `SITE_URL`.
+   - Sign In / Providers > Email: confirmar o e-mail ligado, troca de senha segura ligada, senha de no mínimo 10 caracteres com letras e números (as mesmas regras do `supabase/config.jsonc`).
+   - Attack Protection: ligue o CAPTCHA, escolha o Turnstile e cole a chave secreta da Cloudflare. A partir daí, Entrar, Criar conta e Esqueci minha senha sem o token são recusados.
    - Emails: os modelos "Confirm signup" e "Reset password" com o assunto e o texto de `supabase/templates/` (`confirmar-cadastro.html` e `nova-senha.html`). O link deles abre `/confirmar`, onde um botão confirma; com o modelo padrão do Supabase, o link não funciona.
-   - Emails > SMTP: um serviço de envio de e-mail. O envio padrão do Supabase manda poucos e-mails por hora e serve só para teste.
+   - Emails > SMTP: o Resend (passo 6). O envio padrão do Supabase só manda para quem é da equipe do projeto, e poucos por hora.
    - Sign In / Providers > Google: ligue e cole o ID e a chave de um cliente do Google Cloud só para produção, com o redirecionamento `https://<projeto>.supabase.co/auth/v1/callback` e a origem do site. Em URL Configuration > Redirect URLs, acrescente `<SITE_URL>/entrar/google/volta`. No Google Cloud, publique o app (sai do modo de teste) para qualquer pessoa conseguir entrar.
-4. No GitHub, proteja a `main` exigindo o CI verde antes do merge.
+6. E-mail de produção pelo Resend (3.000 por mês no plano grátis). Ele exige um domínio próprio:
+   - Em Domains > Add Domain, cadastre o domínio e copie os registros DNS que o Resend mostra (SPF e DKIM) para o painel de quem vende o domínio. Espere o Resend marcar o domínio como verificado.
+   - Em API Keys, crie uma chave só com permissão de envio, restrita a esse domínio.
+   - No SMTP do Supabase: servidor `smtp.resend.com`, porta `465`, usuário `resend`, senha igual à chave do Resend, remetente `nao-responda@<domínio>` com o nome "Partiu".
+   - Em Authentication > Rate Limits, o limite de e-mails por hora pode subir depois do SMTP próprio.
+7. No GitHub, proteja a `main` exigindo o CI verde antes do merge.

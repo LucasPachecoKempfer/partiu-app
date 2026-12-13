@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { codigoDaVolta } from "@/esquemas/conta";
 import { contasConfiguradas } from "@/servidor/ambiente";
 import { irPara, voltarParaEntrar } from "@/servidor/entrada-com-google";
+import { registrarAcesso } from "@/servidor/seguranca/registro-de-acesso";
 import { clienteSupabase } from "@/servidor/supabase";
 
 /**
@@ -21,6 +22,7 @@ export async function GET(request: NextRequest) {
 
   const supabase = await clienteSupabase();
   const { error } = await supabase.auth.exchangeCodeForSession(codigo.data);
+  await registrarAcesso(supabase, error ? "login_falhou" : "login_ok");
   if (error) {
     console.error("Entrar com Google: a troca do código pela sessão falhou.", error.code ?? error.name);
     return voltarParaEntrar("google");

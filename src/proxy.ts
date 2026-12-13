@@ -1,11 +1,15 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { OPCOES_DOS_COOKIES_DA_SESSAO } from "./servidor/cookies-da-sessao";
 import { COOKIE_SEM_CONTA, precisaPassarPorEntrar } from "./servidor/escolha-de-entrada";
+
+/** De onde vem o CAPTCHA das telas de conta (o Turnstile, da Cloudflare): o script e a caixinha. */
+const ORIGEM_DO_CAPTCHA = "https://challenges.cloudflare.com";
 
 /**
  * Roda antes de cada página:
  * - Content-Security-Policy com nonce novo por pedido (contra XSS). Next.js aplica o nonce
- *   nos próprios scripts; nenhum script de fora é permitido.
+ *   nos próprios scripts; o único script de fora é o do CAPTCHA, quando ele está configurado.
  * - Com as contas configuradas (etapa 2): renova a sessão do Supabase e manda para Entrar
  *   quem ainda não entrou nem escolheu "Usar sem conta".
  * Os demais cabeçalhos (HSTS etc.) ficam em next.config.ts, para valer também nos arquivos estáticos.
@@ -24,6 +28,7 @@ export async function proxy(request: NextRequest) {
   const chave = process.env.SUPABASE_PUBLISHABLE_KEY;
   if (url && chave) {
     const supabase = createServerClient(url, chave, {
+      cookieOptions: OPCOES_DOS_COOKIES_DA_SESSAO,
       cookies: {
         getAll: () => request.cookies.getAll(),
         setAll(lista, cabecalhosCache) {
@@ -52,9 +57,16 @@ export async function proxy(request: NextRequest) {
 
 function politicaDeConteudo(nonce: string): string {
   const dev = process.env.NODE_ENV === "development";
+  // Vale em todas as páginas, e não só nas de conta: quem vai do Início para Entrar pela navbar
+  // continua com a CSP da primeira página aberta.
+  const captcha = process.env.TURNSTILE_SITE_KEY ? ` ${ORIGEM_DO_CAPTCHA}` : "";
   return [
     "default-src 'self'",
-    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${dev ? " 'unsafe-eval'" : ""}`,
+    // Com 'strict-dynamic', o que vale é o nonce: o script do CAPTCHA entra porque o nosso código,
+    // que tem o nonce, é quem o carrega. A origem dele fica para navegadores antigos.
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${captcha}${dev ? " 'unsafe-eval'" : ""}`,
+    // A caixinha do CAPTCHA é um iframe da Cloudflare. Nenhum outro site entra em iframe.
+    `frame-src 'self'${captcha}`,
     // Em dev o Next injeta CSS inline nas próprias ferramentas (painel de erros), sem nonce.
     `style-src 'self' ${dev ? "'unsafe-inline'" : `'nonce-${nonce}'`}`,
     "img-src 'self' blob: data:",

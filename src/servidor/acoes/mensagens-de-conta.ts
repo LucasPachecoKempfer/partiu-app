@@ -13,6 +13,7 @@ const MENSAGEM_DO_CODIGO: Record<string, string> = {
   over_request_rate_limit: "Muitas tentativas. Espere um pouco e tente de novo.",
   over_email_send_rate_limit: "Já mandamos um e-mail há pouco. Espere um pouco antes de pedir outro.",
   user_banned: "Essa conta está bloqueada. Fale com a gente.",
+  captcha_failed: "A conferência de segurança não passou. Recarregue a página e tente de novo.",
 };
 
 /** O aviso em Entrar quando a entrada com o Google não deu certo. */

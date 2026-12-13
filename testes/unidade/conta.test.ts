@@ -8,6 +8,7 @@ import {
   novaConta,
   novaSenha,
   REGRA_DA_SENHA,
+  tokenDoCaptcha,
 } from "@/esquemas/conta";
 import {
   ERRO_INESPERADO_NA_CONTA,
@@ -100,6 +101,23 @@ describe("mensagens dos erros do Supabase Auth", () => {
   it("código desconhecido ou ausente vira a mensagem genérica", () => {
     expect(mensagemDoErroDeConta("algo_novo")).toBe(ERRO_INESPERADO_NA_CONTA);
     expect(mensagemDoErroDeConta(undefined)).toBe(ERRO_INESPERADO_NA_CONTA);
+  });
+
+  it("CAPTCHA recusado pede para recarregar a página, sem culpar a pessoa", () => {
+    expect(mensagemDoErroDeConta("captcha_failed")).toBe(
+      "A conferência de segurança não passou. Recarregue a página e tente de novo.",
+    );
+  });
+});
+
+describe("o token do CAPTCHA", () => {
+  it("aceita um token do Turnstile", () => {
+    expect(tokenDoCaptcha.safeParse("XXXX.DUMMY.TOKEN.XXXX").success).toBe(true);
+  });
+
+  it("não repassa token vazio nem maior que os 2048 caracteres do Turnstile", () => {
+    expect(tokenDoCaptcha.safeParse("").success).toBe(false);
+    expect(tokenDoCaptcha.safeParse("x".repeat(2049)).success).toBe(false);
   });
 });
 

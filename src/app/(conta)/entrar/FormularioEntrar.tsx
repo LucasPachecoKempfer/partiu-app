@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useActionState } from "react";
 import { Botao } from "@/componentes/Botao";
 import { entrar, reenviarConfirmacao, usarSemConta } from "@/servidor/acoes/conta";
+import { BotaoComCaptcha } from "../Captcha";
 import { ConfiraSeuEmail } from "../ConfiraSeuEmail";
 import { AvisoDeErro, BotaoDoGoogle, CampoDaConta, CampoSenha, Separador, TituloDaConta } from "../pecas";
 
@@ -48,18 +49,18 @@ export function FormularioEntrar({ erroDoGoogle }: { erroDoGoogle?: string }) {
           </p>
         </div>
         <AvisoDeErro texto={estado.erro} />
-        <Botao type="submit" disabled={enviando} className="w-full">
+        <BotaoComCaptcha renovarCom={estado} disabled={enviando} className="w-full">
           {enviando ? "Entrando…" : "Entrar"}
-        </Botao>
+        </BotaoComCaptcha>
       </form>
 
       {estado.faltaConfirmar && (
         <form action={reenviar} className="mt-3">
           <input type="hidden" name="email" value={estado.valores?.email ?? ""} />
           <AvisoDeErro texto={reenvio.erro} />
-          <Botao type="submit" variante="texto" disabled={reenviando} className="w-full">
+          <BotaoComCaptcha renovarCom={reenvio} variante="texto" disabled={reenviando} className="w-full">
             Mandar o link de confirmação de novo
-          </Botao>
+          </BotaoComCaptcha>
         </form>
       )}
 

@@ -51,6 +51,15 @@ export const novaSenha = z
     error: "As duas senhas precisam ser iguais.",
   });
 
+/**
+ * O campo escondido onde a caixinha do CAPTCHA (Turnstile) põe o token, dentro do formulário.
+ * Quem confere o token é o Supabase Auth: o servidor só repassa.
+ */
+export const CAMPO_DO_CAPTCHA = "captcha";
+
+/** Um token do Turnstile tem até 2048 caracteres. Vazio ou fora disso não é repassado. */
+export const tokenDoCaptcha = z.string().min(1).max(2048);
+
 /** O link dos e-mails (supabase/templates): o tipo diz se confirma o cadastro ou abre a troca de senha. */
 export const TIPOS_DE_LINK = ["cadastro", "senha"] as const;
 export type TipoDeLink = (typeof TIPOS_DE_LINK)[number];

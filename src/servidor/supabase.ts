@@ -2,6 +2,7 @@ import "server-only";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { ambiente } from "./ambiente";
+import { OPCOES_DOS_COOKIES_DA_SESSAO } from "./cookies-da-sessao";
 
 /**
  * Cliente do Supabase com a sessão da pessoa (chave publicável + cookie de sessão).
@@ -14,6 +15,7 @@ export async function clienteSupabase() {
   const loja = await cookies();
 
   return createServerClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+    cookieOptions: OPCOES_DOS_COOKIES_DA_SESSAO,
     cookies: {
       getAll: () => loja.getAll(),
       setAll(lista) {

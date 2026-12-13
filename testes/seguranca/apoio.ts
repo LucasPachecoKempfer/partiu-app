@@ -13,6 +13,12 @@ const CHAVE_SECRETA = process.env.SUPABASE_SECRET_KEY ?? ""; // só nos testes; 
 
 export const configurado = Boolean(URL_DO_SUPABASE && CHAVE_PUBLICAVEL && CHAVE_SECRETA);
 
+/**
+ * O Supabase local tem o CAPTCHA ligado, com a chave secreta de teste da Cloudflare
+ * (supabase/config.jsonc), que aprova este token falso. Sem token, entrar é recusado.
+ */
+export const TOKEN_DE_TESTE_DO_CAPTCHA = "XXXX.DUMMY.TOKEN.XXXX";
+
 /** Cada cliente guarda a sessão só na memória do teste, sem renovar sozinho. */
 const opcoes = { auth: { persistSession: false, autoRefreshToken: false } };
 
@@ -39,10 +45,19 @@ export async function criarPessoa(admin: SupabaseClient): Promise<PessoaDeTeste>
   const email = `teste-${randomUUID()}@exemplo.test`;
   const senha = `Senha-${randomUUID()}`;
   const { id } = await criarConta(admin, email, senha);
+  return { id, cliente: await entrar(email, senha) };
+}
+
+/** Entra com e-mail e senha num cliente novo, passando o CAPTCHA de teste. */
+export async function entrar(email: string, senha: string): Promise<SupabaseClient> {
   const cliente = criarAnonimo();
-  const login = await cliente.auth.signInWithPassword({ email, password: senha });
+  const login = await cliente.auth.signInWithPassword({
+    email,
+    password: senha,
+    options: { captchaToken: TOKEN_DE_TESTE_DO_CAPTCHA },
+  });
   if (login.error) throw login.error;
-  return { id, cliente };
+  return cliente;
 }
 
 /** Uma conta que nunca entra (não gasta o limite de entradas); o plano dela é montado pelo admin. */
