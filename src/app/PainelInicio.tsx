@@ -3,6 +3,7 @@
 import { useCallback, useState } from "react";
 import { AvisoDesfazer } from "@/componentes/AvisoDesfazer";
 import { BotaoLink } from "@/componentes/Botao";
+import { Carregando } from "@/componentes/Carregando";
 import { ErroAoAbrirPlano } from "@/componentes/ErroAoAbrirPlano";
 import { GradeComLateral } from "@/componentes/GradeComLateral";
 import { SemFerias } from "@/componentes/SemFerias";
@@ -25,7 +26,7 @@ export function PainelInicio() {
   const agora = useAgora();
   const { estado, erroAoSalvar, marcarFeita, remarcar, voltarComoEstava } = useCronograma(agora);
 
-  if (estado.situacao === "carregando") return null;
+  if (estado.situacao === "carregando") return <Carregando />;
   if (estado.situacao === "erro") return <ErroAoAbrirPlano motivo={estado.motivo} />;
   if (estado.situacao === "sem_viagem") return <SemFerias />;
   return (

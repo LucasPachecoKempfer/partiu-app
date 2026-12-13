@@ -3,6 +3,7 @@
 import { useCallback, useRef, useState } from "react";
 import { AvisoDesfazer } from "@/componentes/AvisoDesfazer";
 import { Botao } from "@/componentes/Botao";
+import { Carregando } from "@/componentes/Carregando";
 import { ConfirmarApagar } from "@/componentes/ConfirmarApagar";
 import { ErroAoAbrirPlano } from "@/componentes/ErroAoAbrirPlano";
 import { GradeComLateral } from "@/componentes/GradeComLateral";
@@ -36,7 +37,7 @@ export function PainelCronograma() {
   const { estado, erroAoSalvar, marcarFeita, remarcar, renomear, adicionar, desfazerAdicionar, apagar, restaurar } =
     useCronograma(agora);
 
-  if (estado.situacao === "carregando") return null;
+  if (estado.situacao === "carregando") return <Carregando />;
   if (estado.situacao === "erro") return <ErroAoAbrirPlano motivo={estado.motivo} />;
   if (estado.situacao === "sem_viagem") return <SemFerias />;
   return (
