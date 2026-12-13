@@ -2,6 +2,7 @@ import { Botao } from "@/componentes/Botao";
 import { periodoDaViagem } from "@/dominio/datas";
 import { datasSaoValidas } from "@/dominio/periodo";
 import { ROTULO_GOSTO, ROTULO_QUEM_VAI, ROTULO_RITMO, type Gosto } from "@/dominio/tipos";
+import { useModoDoPlano } from "@/repositorio/ProvedorDoRepositorio";
 import type { RascunhoDasFerias } from "./dados-ferias";
 
 /**
@@ -20,6 +21,7 @@ export function ResumoFerias({
   falhouAoSalvar: boolean;
 }) {
   const ritmo = ROTULO_RITMO[rascunho.ritmo];
+  const modo = useModoDoPlano();
   const { data_inicio: inicio, data_fim: fim } = rascunho;
 
   const linhas = [
@@ -46,7 +48,9 @@ export function ResumoFerias({
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-4 border-t border-borda px-5 py-5 sm:px-7">
-        <p className="text-menor text-texto-suave">Sem conta, o plano fica salvo neste navegador.</p>
+        <p className="text-menor text-texto-suave">
+          {modo === "conta" ? "O plano fica salvo na sua conta." : "Sem conta, o plano fica salvo neste navegador."}
+        </p>
         <Botao type="submit" disabled={salvando}>
           {salvando ? "Salvando…" : "Salvar férias"}
         </Botao>

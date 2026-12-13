@@ -10,7 +10,7 @@ import { dentroDasDatas } from "@/dominio/periodo";
 import { GOSTOS, QUEM_VAI, RITMOS, ROTULO_GOSTO, ROTULO_QUEM_VAI, ROTULO_RITMO, type Gosto } from "@/dominio/tipos";
 import type { TurnoBloqueadoEntrada } from "@/esquemas/turno-bloqueado";
 import type { ViagemCarregada } from "@/ganchos/useViagemAtiva";
-import { repositorio } from "@/repositorio";
+import { useRepositorio } from "@/repositorio/ProvedorDoRepositorio";
 import { CampoDatas, ID_CAMPO_IDA } from "./CampoDatas";
 import {
   rascunhoInicial,
@@ -34,6 +34,7 @@ const ERRO_DO_CAMPO: Partial<Record<keyof RascunhoDasFerias, keyof ErrosFerias>>
 /** Formulário de criar ou editar as férias. Nada é gravado antes de "Salvar férias". */
 export function FormularioFerias({ viagem, bloqueados }: ViagemCarregada) {
   const router = useRouter();
+  const repositorioAtual = useRepositorio();
   const [rascunho, setRascunho] = useState(() => rascunhoInicial(viagem));
   const [bloqueios, setBloqueios] = useState<TurnoBloqueadoEntrada[]>(bloqueados);
   const [erros, setErros] = useState<ErrosFerias>({});
@@ -85,7 +86,7 @@ export function FormularioFerias({ viagem, bloqueados }: ViagemCarregada) {
     setFalhouAoSalvar(false);
     try {
       // Viagem e turnos ocupados numa gravação só: ou entra tudo, ou nada.
-      await repositorio().salvarViagem(rascunho, bloqueiosNasDatas);
+      await repositorioAtual.salvarViagem(rascunho, bloqueiosNasDatas);
     } catch (erro) {
       console.error("Não deu para salvar as férias", erro);
       setFalhouAoSalvar(true);

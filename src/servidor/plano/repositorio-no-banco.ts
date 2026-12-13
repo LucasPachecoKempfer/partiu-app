@@ -1,0 +1,139 @@
+import "server-only";
+import type { PostgrestError, SupabaseClient } from "@supabase/supabase-js";
+import { atividadeEntrada, type AtividadeEntrada } from "@/esquemas/atividade";
+import { turnoBloqueadoEntrada, type TurnoBloqueadoEntrada } from "@/esquemas/turno-bloqueado";
+import { viagemEntrada, type ViagemEntrada } from "@/esquemas/viagem";
+import { montarPlanoAtivo } from "@/repositorio/plano-ativo";
+import type { Atividade, Repositorio, TurnoBloqueado, Viagem } from "@/repositorio/tipos";
+import {
+  COLUNAS_DA_ATIVIDADE,
+  COLUNAS_DA_VIAGEM,
+  COLUNAS_DO_BLOQUEIO,
+  paraAtividade,
+  paraBloqueio,
+  paraViagem,
+} from "./linhas";
+import { ErroNoBanco } from "./erro-no-banco";
+
+/**
+ * O plano com conta, no Supabase: a mesma interface do repositório do navegador, rodando no
+ * servidor com o cliente da sessão da pessoa, então a RLS vale em tudo. As gravações são funções
+ * do Postgres (supabase/migrations/20261213000000_gravacoes_do_plano.sql), que gravam tudo ou nada.
+ * Tudo passa pelos mesmos esquemas Zod do navegador antes de chegar ao banco.
+ *
+ * No app, quem chama são as ações de servidor (src/servidor/acoes/plano.ts), depois de conferir
+ * origem, sessão, limite de pedidos e posse. `usuarioId` vem da sessão, nunca do pedido.
+ */
+export function criarRepositorioNoBanco(supabase: SupabaseClient, usuarioId: string): Repositorio {
+  /** Uma função do Postgres; a resposta já vem no formato da tabela. */
+  async function chamar<Linha>(funcao: string, argumentos: Record<string, unknown>): Promise<Linha> {
+    const { data, error } = await supabase.rpc(funcao, argumentos);
+    if (error) throw new ErroNoBanco(error);
+    return data as Linha;
+  }
+
+  /** As consultas sem o tipo das tabelas (o projeto não gera tipos do banco): a conversão fica em linhas.ts. */
+  function conferir<Linha>({ data, error }: { data: unknown; error: PostgrestError | null }): Linha {
+    if (error) throw new ErroNoBanco(error);
+    return data as Linha;
+  }
+
+  async function viagemAtiva(): Promise<Viagem | null> {
+    const linha = conferir<Viagem | null>(
+      await supabase
+        .from("viagem")
+        .select(COLUNAS_DA_VIAGEM)
+        .eq("dono_id", usuarioId)
+        .eq("ativa", true)
+        .maybeSingle(),
+    );
+    return linha ? paraViagem(linha) : null;
+  }
+
+  /** Atividades da viagem, sem as apagadas, na ordem em que entraram. */
+  async function listarAtividades(viagemId: string): Promise<Atividade[]> {
+    const linhas = conferir<Atividade[]>(
+      await supabase
+        .from("atividade")
+        .select(COLUNAS_DA_ATIVIDADE)
+        .eq("viagem_id", viagemId)
+        .is("apagado_em", null)
+        .order("criado_em")
+        .order("id"), // as cópias de "Repetir todo dia" entram no mesmo instante
+    );
+    return linhas.map(paraAtividade);
+  }
+
+  async function listarBloqueados(viagemId: string): Promise<TurnoBloqueado[]> {
+    const linhas = conferir<TurnoBloqueado[]>(
+      await supabase
+        .from("turno_bloqueado")
+        .select(COLUNAS_DO_BLOQUEIO)
+        .eq("viagem_id", viagemId)
+        .order("data")
+        .order("turno"), // a ordem do tipo turno no banco: manhã, tarde, noite
+    );
+    return linhas.map(paraBloqueio);
+  }
+
+  async function salvarAtividades(entradas: AtividadeEntrada[]): Promise<Atividade[]> {
+    const atividades = entradas.map((entrada) => atividadeEntrada.parse(entrada));
+    const salvas = await chamar<Atividade[]>("salvar_atividades", { atividades });
+    return salvas.map(paraAtividade);
+  }
+
+  async function marcarApagadas(ids: string[], apagada: boolean): Promise<void> {
+    await chamar("marcar_atividades_apagadas", { ids, apagada });
+  }
+
+  const repositorioNoBanco: Repositorio = {
+    viagemAtiva,
+    planoAtivo: () => montarPlanoAtivo(repositorioNoBanco),
+
+    async listarViagens() {
+      const linhas = conferir<Viagem[]>(
+        await supabase
+          .from("viagem")
+          .select(COLUNAS_DA_VIAGEM)
+          .eq("dono_id", usuarioId)
+          .order("criado_em", { ascending: false }), // mais nova primeiro
+      );
+      return linhas.map(paraViagem);
+    },
+
+    async salvarViagem(entrada: ViagemEntrada, substituirTurnosBloqueados?: TurnoBloqueadoEntrada[]) {
+      const viagem = viagemEntrada.parse(entrada);
+      const bloqueios = substituirTurnosBloqueados?.map((bloqueio) => turnoBloqueadoEntrada.parse(bloqueio));
+      // Sem a lista, o argumento nem vai: a função entende que os turnos ocupados ficam como estão.
+      const argumentos = bloqueios ? { entrada: viagem, bloqueios } : { entrada: viagem };
+      return paraViagem(await chamar<Viagem>("salvar_viagem", argumentos));
+    },
+
+    async ativarViagem(id: string) {
+      await chamar("ativar_viagem", { id_da_viagem: id });
+    },
+
+    listarAtividades,
+
+    async salvarAtividade(entrada: AtividadeEntrada) {
+      const [salva] = await salvarAtividades([entrada]);
+      return salva;
+    },
+
+    salvarAtividades,
+    apagarAtividades: (ids: string[]) => marcarApagadas(ids, true),
+    desfazerApagar: (ids: string[]) => marcarApagadas(ids, false),
+
+    listarBloqueados,
+
+    async bloquearTurno(entrada: TurnoBloqueadoEntrada) {
+      const bloqueio = turnoBloqueadoEntrada.parse(entrada);
+      return paraBloqueio(await chamar<TurnoBloqueado>("bloquear_turno", { entrada: bloqueio }));
+    },
+
+    async desbloquearTurno(id: string) {
+      conferir(await supabase.from("turno_bloqueado").delete().eq("id", id));
+    },
+  };
+  return repositorioNoBanco;
+}

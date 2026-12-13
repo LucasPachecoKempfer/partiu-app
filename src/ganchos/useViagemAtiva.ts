@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { repositorio } from "@/repositorio";
 import { motivoDoErro, type MotivoDoErroAoAbrir } from "@/repositorio/erros";
-import type { TurnoBloqueado, Viagem } from "@/repositorio/tipos";
+import { useRepositorio } from "@/repositorio/ProvedorDoRepositorio";
+import type { Repositorio, TurnoBloqueado, Viagem } from "@/repositorio/tipos";
 
 export type ViagemCarregada = { viagem: Viagem | null; bloqueados: TurnoBloqueado[] };
 
@@ -14,11 +14,12 @@ export type EstadoDaViagem =
 
 /** A viagem ativa e os turnos bloqueados dela, lidos do repositório quando a tela abre. */
 export function useViagemAtiva(): EstadoDaViagem {
+  const repositorioAtual = useRepositorio();
   const [estado, setEstado] = useState<EstadoDaViagem>({ situacao: "carregando" });
 
   useEffect(() => {
     let telaFechou = false;
-    carregarViagemAtiva()
+    carregarViagemAtiva(repositorioAtual)
       .then((carregada) => {
         if (!telaFechou) setEstado({ situacao: "pronta", ...carregada });
       })
@@ -29,14 +30,13 @@ export function useViagemAtiva(): EstadoDaViagem {
     return () => {
       telaFechou = true;
     };
-  }, []);
+  }, [repositorioAtual]);
 
   return estado;
 }
 
-async function carregarViagemAtiva(): Promise<ViagemCarregada> {
-  const repositorioAtual = repositorio();
-  const viagem = await repositorioAtual.viagemAtiva();
-  const bloqueados = viagem ? await repositorioAtual.listarBloqueados(viagem.id) : [];
-  return { viagem, bloqueados };
+/** Uma leitura só (planoAtivo): com conta, é uma chamada ao servidor. */
+async function carregarViagemAtiva(repositorioAtual: Repositorio): Promise<ViagemCarregada> {
+  const plano = await repositorioAtual.planoAtivo();
+  return { viagem: plano?.viagem ?? null, bloqueados: plano?.bloqueados ?? [] };
 }

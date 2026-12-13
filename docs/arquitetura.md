@@ -156,11 +156,13 @@ sequenceDiagram
   else com conta (etapa 2)
     Rp->>S: ação de servidor
     S->>S: origem, sessão, limite, Zod .strict(), posse da viagem
-    S->>B: insert/upsert como a pessoa
+    S->>B: função salvar_atividades, como a pessoa (tudo ou nada)
     B-->>S: RLS confere o dono de novo
   end
   Rp-->>T: ok, mostra aviso com Desfazer
 ```
+
+Com conta, as gravações são funções do Postgres (`supabase/migrations/20261213000000_gravacoes_do_plano.sql`), chamadas por `src/servidor/plano/repositorio-no-banco.ts`. Cada uma grava tudo ou nada, com as mesmas regras do IndexedDB: as cópias de "Repetir todo dia" entram juntas, e encurtar a viagem manda o que ficou fora para "Se der tempo" na mesma gravação. Elas rodam como quem chamou (security invoker, então a RLS vale), com `search_path` vazio e sem montar SQL com texto. Os mesmos testes de contrato (`testes/apoio/contrato-do-repositorio.ts`) rodam contra o IndexedDB e contra o Supabase.
 
 Ativar uma viagem desativa a anterior na mesma transação; o índice único barra duas ativas.
 
@@ -194,10 +196,10 @@ Se a conta já tem viagem ativa, as duas ficam guardadas e a pessoa escolhe qual
 |---|---|---|---|
 | Senha com hash e sal | Supabase Auth (bcrypt) | nada nosso guarda senha; `supabase/config.jsonc` exige 10 caracteres com letras e números | 2 |
 | Força bruta e credential stuffing | Servidor + Supabase Auth | `src/servidor/seguranca/limite.ts` (Redis), CAPTCHA e limite por IP do Supabase | 2 |
-| SQL Injection | Servidor + Postgres | cliente do Supabase com consultas parametrizadas; `src/esquemas/` valida antes | 2 |
+| SQL Injection | Servidor + Postgres | cliente do Supabase com consultas parametrizadas; funções do Postgres sem `EXECUTE` e com `search_path` vazio; `src/esquemas/` valida antes; `testes/seguranca/injecao-sql.test.ts` e `funcoes-do-banco.test.ts` | 2 |
 | XSS | Navegador + Borda | React escapa texto, sem `dangerouslySetInnerHTML`; CSP com nonce em `src/proxy.ts` | 0 |
 | CSRF | Servidor | `src/servidor/seguranca/origem.ts`, Origin conferido pelo Next.js, SameSite=Lax, nada muda por GET | 2 |
-| IDOR e escalada | Servidor + Postgres | `src/servidor/seguranca/posse.ts`, esquemas `.strict()`, RLS na migração, `testes/seguranca/rls.test.ts` | 2 |
+| IDOR e escalada | Servidor + Postgres | `src/servidor/seguranca/posse.ts`, esquemas `.strict()`, RLS na migração, `testes/seguranca/rls.test.ts` e `plano-entre-pessoas.test.ts` | 2 |
 | DoS | Borda + Servidor | firewall da Vercel; limite no Redis; corpo das ações até 1 MB (`next.config.ts`) | 0 e 2 |
 | Segredos fora do Git | Repositório e CI | `.gitignore`, `.dockerignore`, `.env.example`, Gitleaks no CI | 0 |
 | TLS em trânsito | Borda + Supabase | HSTS em `next.config.ts`, `upgrade-insecure-requests` na CSP | 0 |
@@ -212,11 +214,11 @@ src/
   estilos/        tokens.css
   dominio/        tipos.ts, turnos.ts (depois: encaixe, estados, ritmo)
   esquemas/       Zod: viagem, atividade, comum
-  repositorio/    tipos.ts (interface), local/ (IndexedDB, etapa 1), remoto/ (etapa 2)
-  servidor/       server-only: ambiente, supabase, redis, seguranca/, acoes/protegida.ts
+  repositorio/    tipos.ts (interface), local/ (IndexedDB, etapa 1), remoto/ (ações de servidor, etapa 2), ProvedorDoRepositorio (escolhe o modo pela sessão)
+  servidor/       server-only: ambiente, supabase, redis, seguranca/, acoes/ (protegida, conta, plano), plano/ (repositório no banco)
   proxy.ts        CSP com nonce, renovação da sessão e desvio para Entrar (no Next 16 o middleware.ts virou proxy.ts)
 supabase/         config.jsonc, migrations/, seed.sql
-testes/           unidade/, seguranca/ (e2e/ com Playwright ainda não criado)
+testes/           unidade/, seguranca/, apoio/ (contrato do repositório; e2e/ com Playwright ainda não criado)
 docs/             estes documentos e o protótipo
 ```
 

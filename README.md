@@ -6,7 +6,7 @@ Planejador de férias que divide cada dia em três turnos fixos (**Manhã**, **T
 
 ![Início do Partiu: os três turnos de hoje, o painel do assistente e as sugestões para você](docs/imagens/inicio.png)
 
-> **Em desenvolvimento.** O MVP (etapa 1) já roda inteiro no navegador, sem conta: o plano fica salvo no próprio aparelho (IndexedDB). Contas, assistente com IA e catálogo de destinos vêm nas próximas etapas ([roteiro](#roteiro)).
+> **Em desenvolvimento.** O MVP (etapa 1) roda inteiro no navegador, sem conta: o plano fica salvo no próprio aparelho (IndexedDB). As contas (etapa 2) estão em andamento: com conta, o plano já fica salvo no banco. Assistente com IA e catálogo de destinos vêm nas próximas etapas ([roteiro](#roteiro)).
 
 ## Sumário
 
@@ -43,6 +43,7 @@ Planejador de férias que divide cada dia em três turnos fixos (**Manhã**, **T
 - **Início:** saudação, "Dia 5 de 16 das férias", os turnos de hoje e as **Sugestões para você**, que tiram itens do Ficou para trás e do Se der tempo e já mostram o turno livre onde cada um entra.
 - **Apagar:** pede confirmação antes. Depois, um aviso com **Desfazer** traz a atividade de volta.
 - **Renomear:** o lápis ao lado da atividade troca o nome, com **Desfazer**. Numa cópia de Repetir todo dia, dá para mudar também as próximas.
+- **Conta:** entrar com e-mail e senha ou com o Google. Com conta, o plano fica salvo no banco e abre em qualquer computador; sem conta, continua só no navegador.
 - **Erros com saída:** se o plano não abre (janela anônima, outra aba segurando o banco, versão antiga da página), a tela diz o motivo e oferece Recarregar. Um endereço que não existe mostra uma página 404 com o caminho de volta.
 - **Acessibilidade:** botão **Aa** para aumentar o texto (100, 115 e 130%), navegação por teclado e leitor de tela.
 - **Responsivo:** desenhado para 1440 px. Abaixo disso o layout se reorganiza até o celular; em telas grandes ele cresce até 1,25x.
@@ -108,7 +109,7 @@ Os comandos funcionam no bash e no PowerShell. Para rodar o app também em conta
 | `npm run lint` | ESLint |
 | `npm run typecheck` | Tipos do TypeScript, com os tipos das rotas gerados pelo Next.js |
 | `npm test` | Testes de unidade |
-| `npm run test:seguranca` | Tenta ler e alterar dados de outra pessoa e estourar o limite de pedidos, contra o Supabase e o Redis locais. Tudo tem que falhar. |
+| `npm run test:seguranca` | Contra o Supabase e o Redis locais: tenta ler e alterar o plano de outra pessoa, injetar SQL e estourar o limite de pedidos (tudo tem que falhar), e roda no banco os mesmos testes do repositório do navegador. |
 | `npm run db:iniciar` e `npm run db:parar` | Liga e desliga o Supabase local |
 | `npm run db:resetar` | Recria o banco local a partir de `supabase/migrations` |
 
@@ -123,16 +124,17 @@ src/
   dominio/        regras puras e testadas: turnos, datas, encaixe, ritmo, sugestões, mês
   esquemas/       esquemas Zod da viagem, da atividade e do turno ocupado
   ganchos/        hooks do React que abrem e gravam o plano
-  repositorio/    a interface que as telas usam: local (IndexedDB) hoje, remoto depois
-  servidor/       só roda no servidor: Supabase, Redis, ações protegidas e segurança
+  repositorio/    a interface que as telas usam: local (IndexedDB) sem conta, remoto (ações de servidor) com conta
+  servidor/       só roda no servidor: Supabase, Redis, ações protegidas, o plano no banco e segurança
   estilos/        tokens do guia visual: cores, fontes e escala do texto
   imagens/        fotos provisórias até o catálogo de destinos
   proxy.ts        CSP com nonce por pedido e renovação da sessão
 supabase/
-  migrations/     tabelas, índices e políticas RLS
+  migrations/     tabelas, índices, políticas RLS e as funções que gravam o plano
 testes/
-  unidade/        regras do domínio, esquemas, repositório local e formulários
-  seguranca/      acesso entre usuários (RLS) e limite de pedidos
+  unidade/        regras do domínio, esquemas, repositórios e formulários
+  seguranca/      acesso entre usuários (RLS e funções do banco), injeção de SQL, repositório no banco e limite de pedidos
+  apoio/          o contrato que os dois repositórios cumprem
 docs/             plano, modelo de dados, arquitetura, telas que faltam e protótipo
 ```
 
@@ -145,6 +147,7 @@ O projeto nasceu com segurança desde a etapa 0, antes de existir qualquer dado 
 - **O navegador nunca grava no banco.** Toda gravação passa por uma ação de servidor no molde de [`acaoProtegida`](src/servidor/acoes/protegida.ts): confere a origem, a sessão, o limite de pedidos, o Zod e a posse. Depois disso ainda vem o RLS do banco.
 - **O dono do dado vem da sessão**, nunca do corpo do pedido. Os esquemas Zod de entrada são `.strict()` e recusam campos a mais.
 - **RLS em todas as tabelas**, com testes que tentam ler e alterar dados de outra pessoa.
+- **Injeção de SQL:** só consultas parametrizadas pelo cliente do Supabase. As funções do Postgres que gravam o plano não montam SQL com texto, e um teste confere isso em toda migração.
 - **XSS e CSRF:** o React escapa texto e HTML cru é proibido; CSP com nonce por pedido; ações só por POST, com a origem conferida e cookies SameSite=Lax.
 - **Força bruta e DoS:** limite de pedidos no Redis, mais o limite por IP e o CAPTCHA do Supabase Auth; o corpo das ações vai até 1 MB.
 - **Segredos:** `.env*` fica fora do Git e da imagem Docker. Nenhuma variável `NEXT_PUBLIC_`, e o CI faz varredura com Gitleaks.
@@ -158,7 +161,7 @@ Os detalhes, com diagramas, estão em [docs/arquitetura.md](docs/arquitetura.md)
 | --- | --- | --- |
 | 0. Fundação | Estrutura, guia visual, componentes base, segurança e CI | Feita |
 | 1. MVP | Cronograma montado à mão, sem conta, salvo no navegador | Feita |
-| 2. Contas | Entrar com e-mail e senha ou com o Google, plano no banco e migração do plano local com os mesmos ids | A fazer |
+| 2. Contas | Entrar com e-mail e senha ou com o Google, plano no banco e migração do plano local com os mesmos ids | Em andamento |
 | 3. Assistente | IA que sugere programas para os turnos livres; nada entra sem um toque | A fazer |
 | 4. Destinos | Catálogo de lugares e rascunho automático das férias | A fazer |
 | 5. Refinamentos | Voz, app de celular e modo escuro | A fazer |
@@ -172,6 +175,7 @@ O plano completo, com o que entra em cada etapa e as decisões em aberto, está 
 - Commits e títulos seguem o [Conventional Commits](https://www.conventionalcommits.org/pt-br/), em português: `feat(cronograma): mostra o mês aberto ao lado da semana`.
 - Antes de abrir o pull request, rode `npm run lint`, `npm run typecheck` e `npm test`.
 - Tabela nova no banco precisa de RLS, das políticas e de um teste em `testes/seguranca`.
+- Função nova no Postgres roda como quem chama (security invoker), com `search_path` vazio e sem `EXECUTE`; o `testes/seguranca/funcoes-do-banco.test.ts` confere.
 
 ## Documentação
 

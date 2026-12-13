@@ -18,6 +18,10 @@ const TEXTO: Record<MotivoDoErroAoAbrir, { titulo: string; explicacao: string }>
     titulo: "Esta página está desatualizada",
     explicacao: "O plano foi salvo por uma versão mais nova do Partiu. Recarregue a página para abrir.",
   },
+  servidor: {
+    titulo: "Não deu para abrir o plano da sua conta",
+    explicacao: "O plano continua guardado na sua conta. Confira a internet e recarregue a página.",
+  },
   desconhecido: {
     titulo: "Não deu para abrir o plano salvo",
     explicacao: "Algo deu errado ao ler o plano neste navegador. Recarregue a página para tentar de novo.",

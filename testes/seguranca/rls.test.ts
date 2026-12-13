@@ -6,26 +6,9 @@
  * Sem as variáveis abaixo eles são pulados (por exemplo, no `npm test` comum).
  */
 import { randomUUID } from "node:crypto";
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-
-const URL = process.env.SUPABASE_URL;
-const PUBLICAVEL = process.env.SUPABASE_PUBLISHABLE_KEY;
-const SECRETA = process.env.SUPABASE_SECRET_KEY; // só nos testes; o app nunca usa
-
-const configurado = Boolean(URL && PUBLICAVEL && SECRETA);
-const opcoes = { auth: { persistSession: false, autoRefreshToken: false } };
-
-async function criarPessoa(admin: SupabaseClient) {
-  const email = `teste-${randomUUID()}@exemplo.test`;
-  const senha = `Senha-${randomUUID()}`;
-  const { data, error } = await admin.auth.admin.createUser({ email, password: senha, email_confirm: true });
-  if (error || !data.user) throw error ?? new Error("usuário não criado");
-  const cliente = createClient(URL!, PUBLICAVEL!, opcoes);
-  const login = await cliente.auth.signInWithPassword({ email, password: senha });
-  if (login.error) throw login.error;
-  return { id: data.user.id, cliente };
-}
+import { apagarContas, configurado, criarAdmin, criarAnonimo, criarPessoa, type PessoaDeTeste } from "./apoio";
 
 function novaViagem(extra: Record<string, unknown> = {}) {
   return {
@@ -39,13 +22,13 @@ function novaViagem(extra: Record<string, unknown> = {}) {
 
 describe.skipIf(!configurado)("RLS: uma pessoa não alcança o plano de outra", () => {
   let admin: SupabaseClient;
-  let ana: Awaited<ReturnType<typeof criarPessoa>>;
-  let bia: Awaited<ReturnType<typeof criarPessoa>>;
+  let ana: PessoaDeTeste;
+  let bia: PessoaDeTeste;
   const viagemDaAna = novaViagem();
   const atividadeDaAna = { id: randomUUID(), viagem_id: viagemDaAna.id, titulo: "Pão de Açúcar", duracao: "turno_todo" };
 
   beforeAll(async () => {
-    admin = createClient(URL!, SECRETA!, opcoes);
+    admin = criarAdmin();
     ana = await criarPessoa(admin);
     bia = await criarPessoa(admin);
     const novaViagemDaAna = await ana.cliente.from("viagem").insert(viagemDaAna);
@@ -54,10 +37,7 @@ describe.skipIf(!configurado)("RLS: uma pessoa não alcança o plano de outra", 
     expect(novaAtividadeDaAna.error).toBeNull();
   });
 
-  afterAll(async () => {
-    if (!admin) return;
-    await Promise.all([ana, bia].filter(Boolean).map((pessoa) => admin.auth.admin.deleteUser(pessoa.id)));
-  });
+  afterAll(() => apagarContas(admin, [ana, bia]));
 
   it("a dona lê a própria viagem", async () => {
     const { data } = await ana.cliente.from("viagem").select("id").eq("id", viagemDaAna.id);
@@ -135,8 +115,7 @@ describe.skipIf(!configurado)("RLS: uma pessoa não alcança o plano de outra", 
   });
 
   it("sem login não se lê nada", async () => {
-    const anonimo = createClient(URL!, PUBLICAVEL!, opcoes);
-    const { data, error } = await anonimo.from("viagem").select("*");
+    const { data, error } = await criarAnonimo().from("viagem").select("*");
     expect(error !== null || (data ?? []).length === 0).toBe(true);
   });
 });

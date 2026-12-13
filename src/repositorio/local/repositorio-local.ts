@@ -3,6 +3,7 @@ import { atividadeEntrada, type AtividadeEntrada } from "@/esquemas/atividade";
 import { turnoBloqueadoEntrada, type TurnoBloqueadoEntrada } from "@/esquemas/turno-bloqueado";
 import { viagemEntrada, type ViagemEntrada } from "@/esquemas/viagem";
 import { ErroAoAbrir } from "../erros";
+import { montarPlanoAtivo } from "../plano-ativo";
 import type { Atividade, Repositorio, TurnoBloqueado, Viagem } from "../tipos";
 import { abrirBanco, concluir, esperar, INDICES, NOME_DO_BANCO, TABELAS } from "./banco";
 
@@ -237,7 +238,7 @@ export function criarRepositorioLocal(opcoes: OpcoesRepositorioLocal = {}): Repo
   // O que as telas usam (interface Repositorio)
   // ---------------------------------------------------------------------------
 
-  return {
+  const repositorioLocal: RepositorioLocal = {
     fechar() {
       conexao?.then((banco) => banco.close()).catch(() => {});
       conexao = null;
@@ -247,6 +248,8 @@ export function criarRepositorioLocal(opcoes: OpcoesRepositorioLocal = {}): Repo
       const viagens = await lerTodos<Viagem>(TABELAS.viagens);
       return viagens.find((viagem) => viagem.ativa) ?? null;
     },
+
+    planoAtivo: () => montarPlanoAtivo(repositorioLocal),
 
     async listarViagens() {
       const viagens = await lerTodos<Viagem>(TABELAS.viagens);
@@ -348,6 +351,7 @@ export function criarRepositorioLocal(opcoes: OpcoesRepositorioLocal = {}): Repo
       });
     },
   };
+  return repositorioLocal;
 }
 
 // -----------------------------------------------------------------------------

@@ -1,0 +1,145 @@
+/**
+ * O caminho do navegador até as ações de servidor, com ações de mentira no lugar das de verdade.
+ * As ações em si (e o banco) são testadas em testes/seguranca.
+ */
+import { describe, expect, it } from "vitest";
+import type { AtividadeEntrada } from "@/esquemas/atividade";
+import type { TurnoBloqueadoEntrada } from "@/esquemas/turno-bloqueado";
+import { ErroAoAbrir } from "@/repositorio/erros";
+import type { AcoesDoPlano } from "@/repositorio/remoto/acoes-do-plano";
+import { criarRepositorioRemoto } from "@/repositorio/remoto/repositorio-remoto";
+import type { Atividade, PlanoAtivo, Viagem } from "@/repositorio/tipos";
+
+const RIO: Viagem = {
+  id: "8c6f7f0e-3b0a-4a51-9a0e-2f8f3f1d2a11",
+  nome_destino: "Rio de Janeiro",
+  fuso: "America/Sao_Paulo",
+  data_inicio: "2026-12-19",
+  data_fim: "2027-01-03",
+  ritmo: 2,
+  gostos: [],
+  ativa: true,
+  criado_em: "2026-12-13T12:00:00+00:00",
+  atualizado_em: "2026-12-13T12:00:00+00:00",
+};
+
+const ALMOCO: AtividadeEntrada = {
+  id: "5a0c1e2f-7d4b-4c8e-9f1a-6b3d2e4f5a66",
+  viagem_id: RIO.id,
+  titulo: "Almoço no Bar Urca",
+  data: "2026-12-22",
+  turno: "tarde",
+  duracao: "rapidinho",
+  prioridade: "normal",
+  ao_ar_livre: false,
+  data_fixa: false,
+  ordem: 0,
+  estado: "planejada",
+};
+
+/** Cada teste troca só as ações que usa; chamar qualquer outra é um erro do teste. */
+function acoes(usadas: Partial<AcoesDoPlano>): AcoesDoPlano {
+  const naoUsada = async () => {
+    throw new Error("Ação que este teste não esperava.");
+  };
+  return {
+    lerPlanoAtivo: naoUsada,
+    lerViagemAtiva: naoUsada,
+    lerViagens: naoUsada,
+    lerAtividades: naoUsada,
+    lerBloqueados: naoUsada,
+    salvarViagem: naoUsada,
+    ativarViagem: naoUsada,
+    salvarAtividades: naoUsada,
+    apagarAtividades: naoUsada,
+    desfazerApagar: naoUsada,
+    bloquearTurno: naoUsada,
+    desbloquearTurno: naoUsada,
+    ...usadas,
+  };
+}
+
+describe("repositório com conta (chama as ações de servidor)", () => {
+  describe("leituras", () => {
+    it("devolve o que a ação leu", async () => {
+      const plano: PlanoAtivo = { viagem: RIO, atividades: [], bloqueados: [] };
+      const repositorio = criarRepositorioRemoto(acoes({ lerPlanoAtivo: async () => ({ ok: true, dados: plano }) }));
+      await expect(repositorio.planoAtivo()).resolves.toEqual(plano);
+    });
+
+    it("leitura recusada pelo servidor vira o erro ao abrir com o motivo servidor", async () => {
+      const repositorio = criarRepositorioRemoto(
+        acoes({ lerPlanoAtivo: async () => ({ ok: false, erro: "Muitas tentativas. Espere um pouco." }) }),
+      );
+      const erro = await repositorio.planoAtivo().catch((falha: unknown) => falha);
+      expect(erro).toBeInstanceOf(ErroAoAbrir);
+      expect(erro).toMatchObject({ motivo: "servidor", message: "Muitas tentativas. Espere um pouco." });
+    });
+
+    it("sem resposta do servidor (sem internet), também é o motivo servidor, e guarda a causa", async () => {
+      const semInternet = new TypeError("Failed to fetch");
+      const repositorio = criarRepositorioRemoto(
+        acoes({
+          lerViagemAtiva: async () => {
+            throw semInternet;
+          },
+        }),
+      );
+      const erro = await repositorio.viagemAtiva().catch((falha: unknown) => falha);
+      expect(erro).toMatchObject({ motivo: "servidor", cause: semInternet });
+    });
+  });
+
+  describe("gravações", () => {
+    it("manda a viagem e os turnos ocupados juntos, numa ação só", async () => {
+      let recebido: unknown;
+      const repositorio = criarRepositorioRemoto(
+        acoes({
+          salvarViagem: async (entrada) => {
+            recebido = entrada;
+            return { ok: true, dados: RIO };
+          },
+        }),
+      );
+      const ceia: TurnoBloqueadoEntrada = {
+        id: "0b5c7e5e-8a52-4d4f-a2a2-1f4a2c3b4d5e",
+        viagem_id: RIO.id,
+        data: "2026-12-24",
+        turno: "noite",
+      };
+      await expect(repositorio.salvarViagem(RIO, [ceia])).resolves.toEqual(RIO);
+      expect(recebido).toEqual({ viagem: RIO, bloqueios: [ceia] });
+    });
+
+    it("salvar uma atividade manda uma lista de uma e devolve a salva", async () => {
+      const salva: Atividade = {
+        ...ALMOCO,
+        feita_em: null,
+        criado_em: RIO.criado_em,
+        atualizado_em: RIO.criado_em,
+        apagado_em: null,
+      };
+      let recebido: unknown;
+      const repositorio = criarRepositorioRemoto(
+        acoes({
+          salvarAtividades: async (lista) => {
+            recebido = lista;
+            return { ok: true, dados: [salva] };
+          },
+        }),
+      );
+      await expect(repositorio.salvarAtividade(ALMOCO)).resolves.toEqual(salva);
+      expect(recebido).toEqual([ALMOCO]);
+    });
+
+    it("gravação recusada vira um erro com a mensagem do servidor, sem a tela de erro ao abrir", async () => {
+      const repositorio = criarRepositorioRemoto(
+        acoes({ salvarAtividades: async () => ({ ok: false, erro: "Dados inválidos." }) }),
+      );
+      const erro = await repositorio.salvarAtividade(ALMOCO).catch((falha: unknown) => falha);
+      expect(erro).toBeInstanceOf(Error);
+      expect(erro).not.toBeInstanceOf(ErroAoAbrir);
+      expect(erro).toMatchObject({ message: "Dados inválidos." });
+    });
+  });
+});
