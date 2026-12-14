@@ -16,14 +16,37 @@ export function ehPaginaDoPlanejador(caminho: string): boolean {
   return PAGINAS_DO_PLANEJADOR.some((pagina) => caminho === pagina || caminho.startsWith(`${pagina}/`));
 }
 
+/** Entrar com o aviso de que a sessão terminou (`?aviso=` em src/esquemas/conta.ts). */
+export const ENTRAR_COM_SESSAO_ACABADA = "/entrar?aviso=sessao-acabou";
+
+/**
+ * Se o pedido trouxe os cookies da sessão do Supabase (`sb-<projeto>-auth-token`, às vezes em
+ * pedaços .0, .1). O cookie do verificador do PKCE, que só diz que alguém começou a entrar com o
+ * Google, não conta.
+ */
+export function trouxeCookieDeSessao(nomesDosCookies: readonly string[]): boolean {
+  return nomesDosCookies.some(
+    (nome) => nome.startsWith("sb-") && nome.includes("-auth-token") && !nome.endsWith("-code-verifier"),
+  );
+}
+
 type Visita = {
   caminho: string;
   temSessao: boolean;
+  /** O pedido trouxe os cookies de uma sessão, mas ela não vale mais (venceu ou foi encerrada). */
+  sessaoAcabou: boolean;
   escolheuSemConta: boolean;
 };
 
-/** Quem ainda não entrou nem escolheu seguir sem conta vai para Entrar antes de abrir o planejador. */
-export function precisaPassarPorEntrar({ caminho, temSessao, escolheuSemConta }: Visita): boolean {
-  if (temSessao || escolheuSemConta) return false;
-  return ehPaginaDoPlanejador(caminho);
+/**
+ * Para onde mandar antes de abrir o planejador, ou null para abrir:
+ * - quem ainda não entrou nem escolheu seguir sem conta vai para Entrar;
+ * - quem tinha sessão e ela acabou sem a pessoa sair (troca de senha em outro aparelho, por
+ *   exemplo) vai para Entrar com o aviso, mesmo que um dia tenha usado sem conta: abrir o modo sem
+ *   conta mostraria o plano vazio do navegador, e o da conta pareceria perdido.
+ */
+export function paraOndeAntesDoPlanejador({ caminho, temSessao, sessaoAcabou, escolheuSemConta }: Visita): string | null {
+  if (temSessao || !ehPaginaDoPlanejador(caminho)) return null;
+  if (sessaoAcabou) return ENTRAR_COM_SESSAO_ACABADA;
+  return escolheuSemConta ? null : "/entrar";
 }

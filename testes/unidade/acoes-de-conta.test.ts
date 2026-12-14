@@ -1,11 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { criarConta, pedirNovaSenha, reenviarConfirmacao, sair } from "@/servidor/acoes/conta";
+import { confirmarLink, criarConta, entrar, pedirNovaSenha, reenviarConfirmacao, sair } from "@/servidor/acoes/conta";
 import { ERRO_INESPERADO_NA_CONTA } from "@/servidor/acoes/mensagens-de-conta";
 import { LimiteExcedido } from "@/servidor/seguranca/limite";
 
 // As ações de conta sem Supabase, Redis nem Next: cada peça de fora é de mentira.
 const falsos = vi.hoisted(() => ({
   signUp: vi.fn(),
+  signInWithPassword: vi.fn(),
+  verifyOtp: vi.fn(),
+  esquecerUsoSemConta: vi.fn(),
   resend: vi.fn(),
   resetPasswordForEmail: vi.fn(),
   signOut: vi.fn(),
@@ -19,6 +22,8 @@ vi.mock("@/servidor/supabase", () => ({
   clienteSupabase: async () => ({
     auth: {
       signUp: falsos.signUp,
+      signInWithPassword: falsos.signInWithPassword,
+      verifyOtp: falsos.verifyOtp,
       resend: falsos.resend,
       resetPasswordForEmail: falsos.resetPasswordForEmail,
       signOut: falsos.signOut,
@@ -37,6 +42,10 @@ vi.mock("@/servidor/seguranca/limite", async (importarOriginal) => ({
   exigirDentroDoLimite: falsos.exigirDentroDoLimite,
 }));
 vi.mock("next/navigation", () => ({ redirect: falsos.redirect }));
+vi.mock("@/servidor/escolha-sem-conta", () => ({
+  esquecerUsoSemConta: falsos.esquecerUsoSemConta,
+  lembrarUsoSemConta: vi.fn(),
+}));
 vi.mock("next/headers", () => ({ cookies: async () => ({ set: vi.fn() }) }));
 
 const EMAIL = "bia@exemplo.com";
@@ -142,5 +151,26 @@ describe("sair", () => {
     expect(falsos.registrarAcesso).not.toHaveBeenCalled();
     expect(falsos.signOut).toHaveBeenCalledTimes(2);
     expect(falsos.redirect).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("entrar na conta esquece o \"Usar sem conta\" deste navegador", () => {
+  it("ao entrar com e-mail e senha", async () => {
+    falsos.signInWithPassword.mockResolvedValue({ error: null });
+    await entrar({}, formulario({ email: EMAIL, senha: "praia2026sol" }));
+    expect(falsos.esquecerUsoSemConta).toHaveBeenCalled();
+    expect(falsos.redirect).toHaveBeenCalledWith("/");
+  });
+
+  it("ao entrar pelo link do e-mail", async () => {
+    falsos.verifyOtp.mockResolvedValue({ error: null });
+    await confirmarLink({}, formulario({ token_hash: "pkce_0123456789abcdef", tipo: "cadastro" }));
+    expect(falsos.esquecerUsoSemConta).toHaveBeenCalled();
+  });
+
+  it("com a senha errada, não mexe em nada", async () => {
+    falsos.signInWithPassword.mockResolvedValue({ error: { code: "invalid_credentials" } });
+    await entrar({}, formulario({ email: EMAIL, senha: "praia2026sol" }));
+    expect(falsos.esquecerUsoSemConta).not.toHaveBeenCalled();
   });
 });

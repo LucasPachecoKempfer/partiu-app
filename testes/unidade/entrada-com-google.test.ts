@@ -10,6 +10,7 @@ const falsos = vi.hoisted(() => ({
   registrarAcesso: vi.fn(),
   signInWithOAuth: vi.fn(),
   exchangeCodeForSession: vi.fn(),
+  esquecerUsoSemConta: vi.fn(),
 }));
 
 vi.mock("@/servidor/ambiente", () => ({
@@ -25,6 +26,7 @@ vi.mock("@/servidor/seguranca/registro-de-acesso", () => ({
   exigirDentroDoLimiteComRegistro: falsos.exigirDentroDoLimite,
   registrarAcesso: falsos.registrarAcesso,
 }));
+vi.mock("@/servidor/escolha-sem-conta", () => ({ esquecerUsoSemConta: falsos.esquecerUsoSemConta }));
 vi.mock("@/servidor/seguranca/limite", async (importarOriginal) => ({
   ...(await importarOriginal<typeof import("@/servidor/seguranca/limite")>()),
   ipDoPedido: async () => "203.0.113.7",
@@ -82,10 +84,22 @@ describe("voltar do Google", () => {
     vi.restoreAllMocks();
   });
 
-  it("com o código certo, entra, registra a entrada e abre o Início", async () => {
+  it("com o código certo, entra, registra a entrada, esquece o \"Usar sem conta\" e abre o Início", async () => {
     const resposta = await volta("code=codigo-do-google");
     expect(resposta.headers.get("location")).toBe("http://localhost:3000/");
     expect(falsos.registrarAcesso).toHaveBeenCalledWith(expect.anything(), "login_ok");
+    expect(falsos.esquecerUsoSemConta).toHaveBeenCalled();
+  });
+
+  it("quando o Supabase volta com erro, registra os códigos limpos no log e volta para Entrar", async () => {
+    const resposta = await volta("error=server_error&error_code=unexpected_failure%3Cscript%3E&error_description=Database+error");
+    expect(resposta.headers.get("location")).toBe(ENTRAR_COM_AVISO);
+    expect(console.error).toHaveBeenCalledWith(
+      "Entrar com Google: o Supabase voltou com erro.",
+      "server_error",
+      "unexpected_failurescript",
+    );
+    expect(falsos.exchangeCodeForSession).not.toHaveBeenCalled();
   });
 
   it("conta no limite de pedidos por IP antes de trocar o código", async () => {

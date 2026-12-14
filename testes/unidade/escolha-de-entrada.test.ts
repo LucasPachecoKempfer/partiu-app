@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { ehPaginaDoPlanejador, precisaPassarPorEntrar } from "@/servidor/escolha-de-entrada";
+import {
+  ehPaginaDoPlanejador,
+  ENTRAR_COM_SESSAO_ACABADA,
+  paraOndeAntesDoPlanejador,
+  trouxeCookieDeSessao,
+} from "@/servidor/escolha-de-entrada";
 
 describe("as páginas do planejador", () => {
   it("são o Início, o Cronograma, Destinos e Configurar férias", () => {
@@ -16,23 +21,42 @@ describe("as páginas do planejador", () => {
 });
 
 describe("a primeira tela", () => {
-  const primeiraVisita = { caminho: "/", temSessao: false, escolheuSemConta: false };
+  const primeiraVisita = { caminho: "/", temSessao: false, sessaoAcabou: false, escolheuSemConta: false };
 
   it("é Entrar para quem nunca entrou nem escolheu seguir sem conta", () => {
-    expect(precisaPassarPorEntrar(primeiraVisita)).toBe(true);
-    expect(precisaPassarPorEntrar({ ...primeiraVisita, caminho: "/cronograma" })).toBe(true);
+    expect(paraOndeAntesDoPlanejador(primeiraVisita)).toBe("/entrar");
+    expect(paraOndeAntesDoPlanejador({ ...primeiraVisita, caminho: "/cronograma" })).toBe("/entrar");
   });
 
   it("é o planejador para quem já entrou na conta", () => {
-    expect(precisaPassarPorEntrar({ ...primeiraVisita, temSessao: true })).toBe(false);
+    expect(paraOndeAntesDoPlanejador({ ...primeiraVisita, temSessao: true })).toBeNull();
   });
 
   it("é o planejador para quem escolheu Usar sem conta", () => {
-    expect(precisaPassarPorEntrar({ ...primeiraVisita, escolheuSemConta: true })).toBe(false);
+    expect(paraOndeAntesDoPlanejador({ ...primeiraVisita, escolheuSemConta: true })).toBeNull();
+  });
+
+  it("é Entrar com o aviso para quem teve a sessão encerrada, mesmo que um dia tenha usado sem conta", () => {
+    const sessaoAcabou = { ...primeiraVisita, sessaoAcabou: true };
+    expect(paraOndeAntesDoPlanejador(sessaoAcabou)).toBe(ENTRAR_COM_SESSAO_ACABADA);
+    expect(paraOndeAntesDoPlanejador({ ...sessaoAcabou, escolheuSemConta: true })).toBe(ENTRAR_COM_SESSAO_ACABADA);
   });
 
   it("não desvia quem abre as próprias telas de conta", () => {
-    expect(precisaPassarPorEntrar({ ...primeiraVisita, caminho: "/entrar" })).toBe(false);
-    expect(precisaPassarPorEntrar({ ...primeiraVisita, caminho: "/confirmar" })).toBe(false);
+    expect(paraOndeAntesDoPlanejador({ ...primeiraVisita, caminho: "/entrar" })).toBeNull();
+    expect(paraOndeAntesDoPlanejador({ ...primeiraVisita, caminho: "/confirmar", sessaoAcabou: true })).toBeNull();
+  });
+});
+
+describe("os cookies da sessão do Supabase", () => {
+  it("são os do token, inteiros ou em pedaços", () => {
+    expect(trouxeCookieDeSessao(["sb-127-auth-token"])).toBe(true);
+    expect(trouxeCookieDeSessao(["partiu-sem-conta", "sb-abc-auth-token.0", "sb-abc-auth-token.1"])).toBe(true);
+  });
+
+  it("não incluem o verificador do Google nem outros cookies", () => {
+    expect(trouxeCookieDeSessao(["sb-127-auth-token-code-verifier"])).toBe(false);
+    expect(trouxeCookieDeSessao(["partiu-sem-conta", "outro"])).toBe(false);
+    expect(trouxeCookieDeSessao([])).toBe(false);
   });
 });

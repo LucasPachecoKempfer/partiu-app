@@ -82,8 +82,11 @@ export const ERROS_DO_GOOGLE = ["google", "muitas-tentativas"] as const;
 export type ErroDoGoogle = (typeof ERROS_DO_GOOGLE)[number];
 export const erroDoGoogle = z.enum(ERROS_DO_GOOGLE);
 
-/** `/entrar?aviso=`: o que deu certo antes de chegar a Entrar (a conta apagada, em Perfil e conta). */
-export const avisoDeEntrar = z.enum(["conta-apagada"]);
+/**
+ * `/entrar?aviso=`: por que a pessoa chegou a Entrar. A conta foi apagada (Perfil e conta), ou a
+ * sessão terminou sem a pessoa sair (o proxy e o repositório remoto mandam para cá).
+ */
+export const avisoDeEntrar = z.enum(["conta-apagada", "sessao-acabou"]);
 
 /** Os campos com problema e a primeira mensagem de cada um, para mostrar embaixo do campo. */
 export type ErrosDosCampos = Partial<Record<string, string>>;

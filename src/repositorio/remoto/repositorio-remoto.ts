@@ -1,4 +1,5 @@
 import type { Resultado } from "@/servidor/acoes/protegida";
+import { ENTRAR_COM_SESSAO_ACABADA } from "@/servidor/escolha-de-entrada";
 import { ErroAoAbrir } from "../erros";
 import type { Repositorio } from "../tipos";
 import type { AcoesDoPlano } from "./acoes-do-plano";
@@ -11,11 +12,27 @@ import type { AcoesDoPlano } from "./acoes-do-plano";
  * `acoes` é ACOES_DO_PLANO (./acoes-do-plano.ts) no app; os testes passam ações de mentira.
  * `antesDeLer` roda antes de cada leitura: no app, leva para a conta o plano sem conta que ainda
  * estiver no navegador (src/repositorio/migracao/antes-de-ler.ts), para a tela já abrir com ele.
+ * `aoPerderASessao` roda quando o servidor diz que a sessão acabou: no app, vai para Entrar com o
+ * aviso. Tentar de novo não adiantaria, e a página precisa abrir de novo, já sem a conta.
  */
 export function criarRepositorioRemoto(
   acoes: AcoesDoPlano,
   antesDeLer: () => Promise<void> = async () => {},
+  aoPerderASessao: () => void = irParaEntrar,
 ): Repositorio {
+  /** Sem sessão, leva para Entrar; o erro segue para quem chamou, que não continua como se tivesse dado certo. */
+  function conferirASessao(resultado: Resultado<unknown>) {
+    if (!resultado.ok && resultado.motivo === "sem_sessao") aoPerderASessao();
+  }
+
+  /** Uma gravação recusada vira um erro com a mensagem curta do servidor; as telas mostram o aviso delas. */
+  async function gravar<Dados>(chamada: Promise<Resultado<Dados>>): Promise<Dados> {
+    const resultado = await chamada;
+    conferirASessao(resultado);
+    if (!resultado.ok) throw new Error(resultado.erro);
+    return resultado.dados;
+  }
+
   /**
    * Uma leitura que não deu certo vira ErroAoAbrir("servidor"), e a tela de erro explica e oferece
    * recarregar. Vale também quando a chamada nem chega ao servidor (sem internet).
@@ -28,6 +45,7 @@ export function criarRepositorioRemoto(
     } catch (erro) {
       throw new ErroAoAbrir("servidor", "O servidor não respondeu.", { cause: erro });
     }
+    conferirASessao(resultado);
     if (!resultado.ok) throw new ErroAoAbrir("servidor", resultado.erro);
     return resultado.dados;
   }
@@ -53,9 +71,7 @@ export function criarRepositorioRemoto(
   };
 }
 
-/** Uma gravação recusada vira um erro com a mensagem curta do servidor; as telas mostram o aviso delas. */
-async function gravar<Dados>(chamada: Promise<Resultado<Dados>>): Promise<Dados> {
-  const resultado = await chamada;
-  if (!resultado.ok) throw new Error(resultado.erro);
-  return resultado.dados;
+/** Uma página nova, e não uma navegação do Next: o layout precisa ler de novo que não há sessão. */
+function irParaEntrar() {
+  window.location.assign(ENTRAR_COM_SESSAO_ACABADA);
 }

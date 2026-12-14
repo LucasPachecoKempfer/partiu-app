@@ -174,4 +174,41 @@ describe("repositório com conta (chama as ações de servidor)", () => {
       expect(erro).toMatchObject({ message: "Dados inválidos." });
     });
   });
+
+  describe("quando a sessão acabou", () => {
+    const SEM_SESSAO = { ok: false as const, erro: "Sua sessão terminou. Entre de novo.", motivo: "sem_sessao" as const };
+
+    it("numa leitura, leva para Entrar e a tela não abre como se tivesse lido", async () => {
+      let levouParaEntrar = 0;
+      const repositorio = criarRepositorioRemoto(
+        acoes({ lerPlanoAtivo: async () => SEM_SESSAO }),
+        async () => {},
+        () => levouParaEntrar++,
+      );
+      await expect(repositorio.planoAtivo()).rejects.toBeInstanceOf(ErroAoAbrir);
+      expect(levouParaEntrar).toBe(1);
+    });
+
+    it("numa gravação, leva para Entrar e a gravação falha", async () => {
+      let levouParaEntrar = 0;
+      const repositorio = criarRepositorioRemoto(
+        acoes({ salvarAtividades: async () => SEM_SESSAO }),
+        async () => {},
+        () => levouParaEntrar++,
+      );
+      await expect(repositorio.salvarAtividade(ALMOCO)).rejects.toThrow("Sua sessão terminou");
+      expect(levouParaEntrar).toBe(1);
+    });
+
+    it("outras recusas não levam para Entrar", async () => {
+      let levouParaEntrar = 0;
+      const repositorio = criarRepositorioRemoto(
+        acoes({ salvarAtividades: async () => ({ ok: false, erro: "Muitas tentativas. Espere um pouco e tente de novo." }) }),
+        async () => {},
+        () => levouParaEntrar++,
+      );
+      await expect(repositorio.salvarAtividade(ALMOCO)).rejects.toThrow();
+      expect(levouParaEntrar).toBe(0);
+    });
+  });
 });
