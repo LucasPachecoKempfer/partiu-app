@@ -2,3 +2,5 @@
 # 844f976: token_hash de exemplo nos testes, trocado por TOKEN_DE_EXEMPLO no commit seguinte.
 844f976e952dd9082206afc04ea907cb8ab580dd:testes/unidade/conta.test.ts:generic-api-key:75
 844f976e952dd9082206afc04ea907cb8ab580dd:testes/unidade/conta.test.ts:generic-api-key:80
+# 778611c: token_hash de exemplo em acoes-de-conta.test.ts, trocado por um texto sem cara de chave no commit seguinte.
+778611c68811f165cf082d794a1986dace4fd565:testes/unidade/acoes-de-conta.test.ts:generic-api-key:167

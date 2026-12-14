@@ -164,7 +164,7 @@ describe("entrar na conta esquece o \"Usar sem conta\" deste navegador", () => {
 
   it("ao entrar pelo link do e-mail", async () => {
     falsos.verifyOtp.mockResolvedValue({ error: null });
-    await confirmarLink({}, formulario({ token_hash: "pkce_0123456789abcdef", tipo: "cadastro" }));
+    await confirmarLink({}, formulario({ token_hash: "token-de-exemplo-do-link", tipo: "cadastro" }));
     expect(falsos.esquecerUsoSemConta).toHaveBeenCalled();
   });
 
