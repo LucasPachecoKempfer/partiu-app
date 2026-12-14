@@ -253,7 +253,7 @@ O banco marca de novo `criado_em` e, nas atividades feitas, `feita_em`: elas pas
 
 ### Avisos
 
-- A faixa "Você está sem conta. O plano fica salvo só neste navegador." aparece enquanto houver plano local não enviado. Ainda não existe, nem o botão abaixo.
+- A faixa "Você está sem conta. O plano fica salvo só neste navegador." aparece embaixo da navbar enquanto houver plano neste navegador, só com as contas ligadas (`src/componentes/AvisoSemConta.tsx`).
 - O botão "Criar conta para não perder" leva para o cadastro e, ao voltar, roda a migração acima.
 - Sair da conta não traz o plano de volta para o modo sem conta. **[Suposição]**
 
