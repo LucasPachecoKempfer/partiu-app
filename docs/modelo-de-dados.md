@@ -333,7 +333,7 @@ Segurança entra no desenho desde a primeira linha de código: cada requisito ab
 
 - A pessoa pode baixar seus dados e apagar a conta. Apagar a conta remove viagens, atividades e sessões.
 - Logs não guardam conteúdo das atividades, só eventos de acesso, e são apagados depois de 90 dias (decidido pelo Lucas em 13/12/2026; uma tarefa diária do `pg_cron` apaga o `registro_acesso` antigo).
-- Baixar os dados e apagar a conta ainda não existem: ficam para antes de abrir as contas ao público (`docs/revisao-owasp.md`).
+- Os dois ficam em Perfil e conta (`/conta`). Baixar meus dados monta um arquivo JSON com a conta, as viagens, as atividades (as apagadas com Desfazer também) e os turnos ocupados (`src/servidor/dados-da-conta.ts`). Excluir conta pede o e-mail digitado e chama `apagar_minha_conta()` (`supabase/migrations/20261213200000_apagar_a_conta.sql`), que apaga o usuário do Supabase Auth: perfil, viagens, atividades, turnos ocupados e sessões vão junto, e o registro de acesso fica sem o dono.
 
 ## Perguntas em aberto
 

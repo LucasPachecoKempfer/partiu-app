@@ -53,6 +53,7 @@ Planejador de férias que divide cada dia em três turnos fixos (**Manhã**, **T
 - **Plano na conta:** com conta, o plano fica no banco e abre em qualquer computador. Sem conta, continua só no navegador.
 - **Aviso sem conta:** quem usa sem conta e já tem um plano vê, embaixo da navbar, que ele fica só neste navegador, com o botão "Criar conta para não perder".
 - **Levar o plano para a conta:** ao entrar, o plano feito sem conta neste navegador sobe para a conta com os mesmos ids. Se a conta já tinha outro, o Partiu pergunta qual ver.
+- **Perfil e conta:** pelo menu do avatar, a pessoa baixa um arquivo com todos os seus dados ou apaga a conta com o plano inteiro, depois de digitar o e-mail.
 - **CAPTCHA que quase nunca aparece:** o Turnstile, da Cloudflare, confere sozinho e só pede para marcar a caixinha quando desconfia.
 
 **Em todas as telas**
@@ -146,7 +147,7 @@ Pastas, arquivos e nomes no código estão em português, menos o que o Next.js 
 
 ```
 src/
-  app/            rotas: Início (/), /cronograma, /ferias, /destinos e /guia-visual
+  app/            rotas: Início (/), /cronograma, /ferias, /destinos, /conta e /guia-visual
     (conta)/      Entrar, Criar conta, Esqueci minha senha, Nova senha, o link dos e-mails e o CAPTCHA
   componentes/    peças da interface: botões, gaveta, aviso com Desfazer, navbar, confirmação, carregando
   dominio/        regras puras e testadas: turnos, datas, encaixe, ritmo, sugestões, mês
@@ -201,7 +202,7 @@ Os detalhes, com diagramas, estão em [docs/arquitetura.md](docs/arquitetura.md)
 | 4. Destinos | Catálogo de lugares e rascunho automático das férias | A fazer |
 | 5. Refinamentos | Voz, app de celular e modo escuro | A fazer |
 
-Ainda faltam, da etapa 2, baixar os dados e apagar a conta, antes de abrir as contas ao público. O plano completo, com o que entra em cada etapa e as decisões em aberto, está em [docs/plano-mvp.md](docs/plano-mvp.md).
+O plano completo, com o que entra em cada etapa e as decisões em aberto, está em [docs/plano-mvp.md](docs/plano-mvp.md).
 
 ## Como contribuir
 
@@ -210,7 +211,7 @@ Ainda faltam, da etapa 2, baixar os dados e apagar a conta, antes de abrir as co
 - Commits e títulos seguem o [Conventional Commits](https://www.conventionalcommits.org/pt-br/), em português: `feat(cronograma): mostra o mês aberto ao lado da semana`.
 - Antes de abrir o pull request, rode `npm run lint`, `npm run typecheck` e `npm test`.
 - Tabela nova no banco precisa de RLS, das políticas e de um teste em `testes/seguranca`.
-- Função nova no Postgres roda como quem chama (security invoker), com `search_path` vazio e sem `EXECUTE`; o `testes/seguranca/funcoes-do-banco.test.ts` confere.
+- Função nova no Postgres roda como quem chama (security invoker), com `search_path` vazio e sem `EXECUTE`; o `testes/seguranca/funcoes-do-banco.test.ts` confere. A única exceção é apagar a conta, que só alcança a pessoa da sessão.
 
 ## Documentação
 

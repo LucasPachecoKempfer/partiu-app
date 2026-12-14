@@ -18,7 +18,8 @@ export type EventoDeAcesso =
   | "recuperacao"
   | "senha_trocada"
   | "saida"
-  | "limite_excedido";
+  | "limite_excedido"
+  | "conta_apagada";
 
 /** O mesmo teto da coluna agente: um navegador com um user-agent enorme não derruba a gravação. */
 const TAMANHO_MAXIMO_DO_AGENTE = 300;

@@ -16,6 +16,9 @@ const PASTA_DAS_MIGRACOES = join(process.cwd(), "supabase", "migrations");
 const PODEM_PASSAR_POR_CIMA_DA_RLS: Record<string, string> = {
   "public.criar_perfil": "gatilho do Supabase Auth: cria o perfil de quem acabou de criar a conta",
   "public.eh_dono_da_viagem": "as políticas de atividade e turno ocupado consultam a viagem através dela",
+  // Decidido pelo Lucas em 13/12/2026: o Supabase não deixa apagar o próprio usuário pela API, e a
+  // chave secreta não vai para o app. Apaga só auth.uid() e não recebe argumento (apagar-a-conta.test.ts).
+  "public.apagar_minha_conta": "apagar a conta (LGPD): apaga do Supabase Auth só a pessoa da sessão",
 };
 
 type FuncaoDoBanco = { nome: string; atributos: string; corpo: string };

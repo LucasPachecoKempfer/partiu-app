@@ -10,9 +10,10 @@ import { AvisoDeErro, BotaoDoGoogle, CampoDaConta, CampoSenha, Separador, Titulo
 
 /**
  * "Entrar na sua conta" (prancha 02). Deu certo, a ação leva ao Início.
- * `erroDoGoogle` é o aviso de quando a entrada com o Google voltou sem dar certo.
+ * `erroDoGoogle` é o aviso de quando a entrada com o Google voltou sem dar certo; `aviso`, o de
+ * algo que deu certo antes de chegar aqui (a conta apagada).
  */
-export function FormularioEntrar({ erroDoGoogle }: { erroDoGoogle?: string }) {
+export function FormularioEntrar({ erroDoGoogle, aviso }: { erroDoGoogle?: string; aviso?: string }) {
   const [estado, enviar, enviando] = useActionState(entrar, { erro: erroDoGoogle });
   const [reenvio, reenviar, reenviando] = useActionState(reenviarConfirmacao, {});
 
@@ -22,6 +23,11 @@ export function FormularioEntrar({ erroDoGoogle }: { erroDoGoogle?: string }) {
   return (
     <>
       <TituloDaConta titulo="Entrar na sua conta" subtitulo="Seu plano de férias está esperando por você." />
+      {aviso && (
+        <p role="status" className="-mt-2 mb-5 rounded-cartao bg-mar-claro px-4 py-3 font-semibold text-mar">
+          {aviso}
+        </p>
+      )}
       <form action={enviar} noValidate className="grid gap-5">
         <CampoDaConta
           id="entrar-email"
