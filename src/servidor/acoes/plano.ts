@@ -6,7 +6,7 @@ import { id } from "@/esquemas/comum";
 import { turnoBloqueadoEntrada } from "@/esquemas/turno-bloqueado";
 import { viagemEntrada } from "@/esquemas/viagem";
 import { criarRepositorioNoBanco } from "../plano/repositorio-no-banco";
-import { exigirViagemDoUsuario } from "../seguranca/posse";
+import { exigirViagensDoUsuario } from "../seguranca/posse";
 import { acaoProtegida, type ContextoDaAcao } from "./protegida";
 
 /**
@@ -31,13 +31,6 @@ const viagemComTurnosOcupados = z
 
 function planoDaPessoa({ supabase, usuarioId }: ContextoDaAcao) {
   return criarRepositorioNoBanco(supabase, usuarioId);
-}
-
-/** Cada viagem das atividades precisa ser da pessoa; a lista inteira cai se uma não for. */
-async function exigirViagensDoUsuario({ supabase, usuarioId }: ContextoDaAcao, viagemIds: string[]) {
-  for (const viagemId of new Set(viagemIds)) {
-    await exigirViagemDoUsuario(supabase, viagemId, usuarioId);
-  }
 }
 
 // ---------------------------------------------------------------------------

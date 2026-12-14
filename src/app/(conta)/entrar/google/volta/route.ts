@@ -2,13 +2,22 @@ import { NextResponse, type NextRequest } from "next/server";
 import { codigoDaVolta } from "@/esquemas/conta";
 import { contasConfiguradas } from "@/servidor/ambiente";
 import { irPara, voltarParaEntrar } from "@/servidor/entrada-com-google";
-import { registrarAcesso } from "@/servidor/seguranca/registro-de-acesso";
+import { ipDoPedido, LimiteExcedido } from "@/servidor/seguranca/limite";
+import { exigirDentroDoLimiteComRegistro, registrarAcesso } from "@/servidor/seguranca/registro-de-acesso";
 import { clienteSupabase } from "@/servidor/supabase";
+
+/**
+ * Sem o verificador do PKCE neste navegador, a troca falha antes de chegar ao Supabase: ninguém
+ * começou a entrar por aqui, é um link solto ou plantado.
+ */
+const SEM_O_VERIFICADOR = "pkce_code_verifier_not_found";
 
 /**
  * A volta do Google (passo 3 em entrada-com-google.ts): troca o código pela sessão e abre o Início.
  * Precisa ser GET porque quem chama é o redirecionamento do Supabase; a troca só funciona com o
  * verificador do PKCE gravado neste navegador na ida.
+ * Como a ida, conta no limite de pedidos por IP: sem ele, quem chama este endereço em loop
+ * faria o Supabase trabalhar à toa. Qualquer falha volta para Entrar com o aviso, e não numa página 500.
  */
 export async function GET(request: NextRequest) {
   if (!contasConfiguradas()) return new NextResponse(null, { status: 404 });
@@ -20,12 +29,31 @@ export async function GET(request: NextRequest) {
   const codigo = codigoDaVolta.safeParse(parametros.get("code"));
   if (!codigo.success) return voltarParaEntrar("google");
 
-  const supabase = await clienteSupabase();
-  const { error } = await supabase.auth.exchangeCodeForSession(codigo.data);
-  await registrarAcesso(supabase, error ? "login_falhou" : "login_ok");
-  if (error) {
-    console.error("Entrar com Google: a troca do código pela sessão falhou.", error.code ?? error.name);
+  try {
+    return await trocarCodigoPelaSessao(codigo.data);
+  } catch (erro) {
+    if (erro instanceof LimiteExcedido) return voltarParaEntrar("muitas-tentativas");
+    // Só o tipo do erro, como nas ações de conta.
+    console.error("Entrar com Google: erro inesperado na volta.", erro instanceof Error ? erro.name : "desconhecido");
     return voltarParaEntrar("google");
   }
-  return irPara("/");
+}
+
+/**
+ * Confere o limite de pedidos e troca o código pela sessão. A falha só vai para o registro de
+ * acesso quando alguém de fato tentou entrar: um link sem o verificador encheria a tabela com
+ * pedidos que nem chegaram ao Supabase.
+ */
+async function trocarCodigoPelaSessao(codigo: string): Promise<NextResponse> {
+  const supabase = await clienteSupabase();
+  await exigirDentroDoLimiteComRegistro(supabase, "login", await ipDoPedido());
+
+  const { error } = await supabase.auth.exchangeCodeForSession(codigo);
+  if (!error) {
+    await registrarAcesso(supabase, "login_ok");
+    return irPara("/");
+  }
+  if (error.code !== SEM_O_VERIFICADOR) await registrarAcesso(supabase, "login_falhou");
+  console.error("Entrar com Google: a troca do código pela sessão falhou.", error.code ?? error.name);
+  return voltarParaEntrar("google");
 }

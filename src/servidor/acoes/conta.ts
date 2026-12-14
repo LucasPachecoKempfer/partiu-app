@@ -1,6 +1,6 @@
 "use server";
 
-import type { SupabaseClient } from "@supabase/supabase-js";
+import type { AuthError, SupabaseClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import {
@@ -15,7 +15,7 @@ import {
   type ErrosDosCampos,
 } from "@/esquemas/conta";
 import { COOKIE_SEM_CONTA, DURACAO_DA_ESCOLHA_EM_SEGUNDOS } from "../escolha-de-entrada";
-import { ipDoPedido, LimiteExcedido } from "../seguranca/limite";
+import { exigirDentroDoLimite, ipDoPedido, LimiteExcedido } from "../seguranca/limite";
 import { exigirMesmaOrigem } from "../seguranca/origem";
 import { exigirUsuario, NaoEncontrado } from "../seguranca/posse";
 import { exigirDentroDoLimiteComRegistro, registrarAcesso } from "../seguranca/registro-de-acesso";
@@ -64,6 +64,16 @@ async function protegerPedido(valores: EstadoDaConta["valores"], trabalho: Traba
     console.error("Erro em ação de conta", erro instanceof Error ? erro.name : "desconhecido");
     return { erro: ERRO_INESPERADO_NA_CONTA, valores };
   }
+}
+
+/**
+ * O Supabase só recusa por "e-mail mandado há pouco" quando o e-mail tem conta: para um e-mail sem
+ * conta ele responde que mandou. Mostrar a recusa revelaria quem está cadastrado, então ela vale
+ * como envio, e o e-mail anterior continua valendo. Quem insiste demais esbarra no nosso limite
+ * por IP, que não diz nada sobre o e-mail.
+ */
+function mandouHaPouco(error: AuthError): boolean {
+  return error.code === "over_email_send_rate_limit";
 }
 
 /** Um campo do formulário como texto. Arquivo ou campo ausente viram texto vazio. */
@@ -122,8 +132,8 @@ export async function criarConta(_anterior: EstadoDaConta, formulario: FormData)
       password: senha,
       options: { data: { nome }, captchaToken: captchaDoFormulario(formulario) },
     });
-    if (error) return { erro: mensagemDoErroDeConta(error.code), valores };
-    await registrarAcesso(supabase, "cadastro");
+    if (error && !mandouHaPouco(error)) return { erro: mensagemDoErroDeConta(error.code), valores };
+    if (!error) await registrarAcesso(supabase, "cadastro");
     return { enviadoPara: email };
   });
   return resultado === PRONTO ? {} : resultado;
@@ -141,7 +151,8 @@ export async function reenviarConfirmacao(_anterior: EstadoDaConta, formulario: 
       email,
       options: { captchaToken: captchaDoFormulario(formulario) },
     });
-    return error ? { erro: mensagemDoErroDeConta(error.code), enviadoPara: email } : { enviadoPara: email };
+    if (error && !mandouHaPouco(error)) return { erro: mensagemDoErroDeConta(error.code), enviadoPara: email };
+    return { enviadoPara: email };
   });
   return resultado === PRONTO ? {} : resultado;
 }
@@ -157,8 +168,8 @@ export async function pedirNovaSenha(_anterior: EstadoDaConta, formulario: FormD
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
       captchaToken: captchaDoFormulario(formulario),
     });
-    if (error) return { erro: mensagemDoErroDeConta(error.code), valores: { email } };
-    await registrarAcesso(supabase, "recuperacao");
+    if (error && !mandouHaPouco(error)) return { erro: mensagemDoErroDeConta(error.code), valores: { email } };
+    if (!error) await registrarAcesso(supabase, "recuperacao");
     return { enviadoPara: email };
   });
   return resultado === PRONTO ? {} : resultado;
@@ -216,9 +227,29 @@ export async function sair(): Promise<void> {
   await exigirMesmaOrigem();
   const supabase = await clienteSupabase();
   // Antes de sair, enquanto a sessão ainda diz quem é.
-  await registrarAcesso(supabase, "saida");
+  await registrarSaida(supabase);
   await supabase.auth.signOut({ scope: "local" });
   redirect("/entrar");
+}
+
+/**
+ * Só quem tem sessão vai para o registro, e dentro do limite de gravações da pessoa: sem isso, um
+ * script chamando Sair em loop, com ou sem sessão, encheria a tabela. Sair funciona sempre; o que
+ * o limite corta é só a linha no registro.
+ */
+async function registrarSaida(supabase: SupabaseClient): Promise<void> {
+  const { data } = await supabase.auth.getClaims();
+  const usuarioId = data?.claims.sub;
+  if (!usuarioId) return;
+  try {
+    await exigirDentroDoLimite("gravacao", usuarioId);
+  } catch (erro) {
+    if (!(erro instanceof LimiteExcedido)) {
+      console.error("Sair: o limite de pedidos falhou.", erro instanceof Error ? erro.name : "desconhecido");
+    }
+    return;
+  }
+  await registrarAcesso(supabase, "saida");
 }
 
 /** "Usar sem conta" em Entrar: guarda a escolha para o planejador abrir direto das próximas vezes. */
