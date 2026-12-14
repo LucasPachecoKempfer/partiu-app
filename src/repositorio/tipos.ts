@@ -15,6 +15,9 @@ export type TurnoBloqueado = TurnoBloqueadoEntrada;
 /** A viagem ativa com tudo o que as telas mostram dela. */
 export type PlanoAtivo = { viagem: Viagem; atividades: Atividade[]; bloqueados: TurnoBloqueado[] };
 
+/** A viagem ativa e os turnos ocupados, sem as atividades: o que a tela Férias mostra. */
+export type ViagemComBloqueados = Omit<PlanoAtivo, "atividades">;
+
 /**
  * A interface única que as telas usam. Duas implementações:
  * - local/  : IndexedDB, modo sem conta (etapa 1)
@@ -28,6 +31,8 @@ export interface Repositorio {
    * Com conta, é uma chamada ao servidor em vez de três.
    */
   planoAtivo(): Promise<PlanoAtivo | null>;
+  /** Como planoAtivo, sem as atividades: uma viagem longa tem milhares, e a tela Férias não usa. */
+  viagemAtivaComBloqueados(): Promise<ViagemComBloqueados | null>;
   listarViagens(): Promise<Viagem[]>;
   /**
    * Cria ou atualiza, tudo ou nada. Uma viagem nova nasce ativa se nenhuma outra estiver ativa.

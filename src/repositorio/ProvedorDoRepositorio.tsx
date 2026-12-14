@@ -6,7 +6,10 @@ import { PerguntaSeLevaPlano } from "@/componentes/PerguntaSeLevaPlano";
 import { repositorioDoModo, type ModoDoPlano } from ".";
 import type { Repositorio } from "./tipos";
 
-const ContextoDoModo = createContext<ModoDoPlano>("navegador");
+/** O modo e, com conta, de quem é: o repositório da conta guarda o plano de uma pessoa só. */
+type Contexto = { modo: ModoDoPlano; contaId: string };
+
+const ContextoDoModo = createContext<Contexto>({ modo: "navegador", contaId: "" });
 
 /**
  * Diz às telas onde o plano fica. O layout raiz escolhe pela sessão: com conta, o plano vem do
@@ -19,16 +22,19 @@ const ContextoDoModo = createContext<ModoDoPlano>("navegador");
  */
 export function ProvedorDoRepositorio({
   modo,
+  contaId = "",
   emailDaConta = "",
   children,
 }: {
   modo: ModoDoPlano;
+  /** A id de quem entrou: outra pessoa entrando na mesma aba ganha outro repositório, sem o plano guardado da anterior. */
+  contaId?: string;
   /** O e-mail de quem entrou, que a pergunta "Levar o plano?" mostra. */
   emailDaConta?: string;
   children: ReactNode;
 }) {
   return (
-    <ContextoDoModo value={modo}>
+    <ContextoDoModo value={{ modo, contaId }}>
       {children}
       {modo === "conta" && (
         <>
@@ -41,10 +47,11 @@ export function ProvedorDoRepositorio({
 }
 
 export function useModoDoPlano(): ModoDoPlano {
-  return use(ContextoDoModo);
+  return use(ContextoDoModo).modo;
 }
 
 /** O repositório que as telas usam: o mesmo jeito de ler e gravar nos dois modos. */
 export function useRepositorio(): Repositorio {
-  return repositorioDoModo(useModoDoPlano());
+  const { modo, contaId } = use(ContextoDoModo);
+  return repositorioDoModo(modo, contaId);
 }

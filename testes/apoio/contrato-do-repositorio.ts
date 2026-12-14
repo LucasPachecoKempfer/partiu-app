@@ -373,5 +373,37 @@ export function contratoDoRepositorio(novoRepositorio: () => Promise<Repositorio
       expect(plano?.atividades).toEqual([almoco]);
       expect(plano?.bloqueados).toEqual([ceia]);
     });
+
+    it("vem igual às leituras de cada parte, na mesma ordem", async () => {
+      await repositorio.salvarViagem(RIO);
+      // As cópias de "Repetir todo dia" entram juntas: a ordem desempata pela id.
+      await repositorio.salvarAtividades([
+        atividade({ titulo: "Praia", turno: "manha", horario: "08:30", nota: "Levar guarda-sol", categoria: "ar_livre" }),
+        atividade({ titulo: "Museu", data: null, turno: null, turno_preferido: "tarde", prioridade: "alta" }),
+        atividade({ titulo: "Feita", estado: "feita" }),
+      ]);
+      await repositorio.bloquearTurno(turnoOcupado("2026-12-25", "manha"));
+      await repositorio.bloquearTurno(turnoOcupado("2026-12-24", "noite"));
+      await repositorio.bloquearTurno(turnoOcupado("2026-12-24", "manha"));
+
+      const plano = await repositorio.planoAtivo();
+      expect(plano?.viagem).toEqual(await repositorio.viagemAtiva());
+      expect(plano?.atividades).toEqual(await repositorio.listarAtividades(RIO.id));
+      expect(plano?.bloqueados).toEqual(await repositorio.listarBloqueados(RIO.id));
+    });
+
+    it("sem viagem ativa, não há plano", async () => {
+      expect(await repositorio.planoAtivo()).toBeNull();
+      expect(await repositorio.viagemAtivaComBloqueados()).toBeNull();
+    });
+
+    it("para a tela Férias, a viagem e os turnos ocupados, sem as atividades", async () => {
+      await repositorio.salvarViagem(RIO);
+      await repositorio.salvarAtividade(atividade());
+      const ceia = await repositorio.bloquearTurno(turnoOcupado("2026-12-24", "noite"));
+
+      const lida = await repositorio.viagemAtivaComBloqueados();
+      expect(lida).toEqual({ viagem: await repositorio.viagemAtiva(), bloqueados: [ceia] });
+    });
   });
 }

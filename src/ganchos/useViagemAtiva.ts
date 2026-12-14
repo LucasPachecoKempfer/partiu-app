@@ -35,8 +35,8 @@ export function useViagemAtiva(): EstadoDaViagem {
   return estado;
 }
 
-/** Uma leitura só (planoAtivo): com conta, é uma chamada ao servidor. */
+/** Uma leitura só, sem as atividades, que a tela Férias não usa: com conta, é uma chamada ao servidor. */
 async function carregarViagemAtiva(repositorioAtual: Repositorio): Promise<ViagemCarregada> {
-  const plano = await repositorioAtual.planoAtivo();
-  return { viagem: plano?.viagem ?? null, bloqueados: plano?.bloqueados ?? [] };
+  const lida = await repositorioAtual.viagemAtivaComBloqueados();
+  return { viagem: lida?.viagem ?? null, bloqueados: lida?.bloqueados ?? [] };
 }

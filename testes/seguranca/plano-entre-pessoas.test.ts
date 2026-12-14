@@ -162,10 +162,20 @@ describe.skipIf(!configurado)("gravações do plano: uma pessoa não alcança o 
       expect((await planoDaBia.listarViagens()).map((salva) => salva.id)).not.toContain(viagemDaAna.id);
     });
 
+    it("a leitura do plano numa ida só traz só o plano de quem chamou", async () => {
+      const plano = await planoDaBia.planoAtivo();
+      expect(plano?.viagem.id).toBe(viagemDaBia.id);
+      const idsLidos = [...(plano?.atividades ?? []), ...(plano?.bloqueados ?? [])].map((lido) => lido.id);
+      expect(idsLidos).not.toContain(almocoDaAna.id);
+      expect(idsLidos).not.toContain(ceiaDaAna.id);
+      expect((await planoDaBia.viagemAtivaComBloqueados())?.viagem.id).toBe(viagemDaBia.id);
+    });
+
     it("a RLS segura a leitura mesmo se o servidor errar quem é a pessoa", async () => {
       // No app, a id vem da sessão. Aqui a Bia, com a própria sessão, finge ser a Ana.
       const comAIdDaAna = criarRepositorioNoBanco(bia.cliente, ana.id);
       expect(await comAIdDaAna.viagemAtiva()).toBeNull();
+      expect((await comAIdDaAna.planoAtivo())?.viagem.id).toBe(viagemDaBia.id);
       expect(await comAIdDaAna.listarViagens()).toEqual([]);
     });
   });
@@ -230,6 +240,7 @@ describe.skipIf(!configurado)("gravações do plano: uma pessoa não alcança o 
         marcar_atividades_apagadas: { ids: [almocoDaAna.id], apagada: true },
         marcar_ficou_para_tras: { ids: [almocoDaAna.id] },
         bloquear_turno: { entrada: turnoOcupado(viagemDaAna.id, "2026-12-26") },
+        ler_plano_ativo: {},
       };
       for (const [funcao, argumentos] of Object.entries(chamadas)) {
         const { error } = await anonimo.rpc(funcao, argumentos);

@@ -3,8 +3,14 @@ import type { PostgrestError, SupabaseClient } from "@supabase/supabase-js";
 import { atividadeEntrada, type AtividadeEntrada } from "@/esquemas/atividade";
 import { turnoBloqueadoEntrada, type TurnoBloqueadoEntrada } from "@/esquemas/turno-bloqueado";
 import { viagemEntrada, type ViagemEntrada } from "@/esquemas/viagem";
-import { montarPlanoAtivo } from "@/repositorio/plano-ativo";
-import type { Atividade, Repositorio, TurnoBloqueado, Viagem } from "@/repositorio/tipos";
+import type {
+  Atividade,
+  PlanoAtivo,
+  Repositorio,
+  TurnoBloqueado,
+  Viagem,
+  ViagemComBloqueados,
+} from "@/repositorio/tipos";
 import {
   COLUNAS_DA_ATIVIDADE,
   COLUNAS_DA_VIAGEM,
@@ -80,6 +86,21 @@ export function criarRepositorioNoBanco(supabase: SupabaseClient, usuarioId: str
     return linhas.map(paraBloqueio);
   }
 
+  /**
+   * O plano ativo numa ida só ao banco (supabase/migrations/20261215000000_ler_plano_ativo.sql),
+   * em vez de ler a viagem e depois, com a id dela, as atividades e os turnos ocupados.
+   */
+  async function lerPlanoAtivo(comAtividades: boolean) {
+    type Lido = { viagem: Viagem; atividades: Atividade[] | null; bloqueados: TurnoBloqueado[] } | null;
+    const lido = await chamar<Lido>("ler_plano_ativo", { com_atividades: comAtividades });
+    if (!lido) return null;
+    return {
+      viagem: paraViagem(lido.viagem),
+      atividades: (lido.atividades ?? []).map(paraAtividade),
+      bloqueados: lido.bloqueados.map(paraBloqueio),
+    };
+  }
+
   async function salvarAtividades(entradas: AtividadeEntrada[]): Promise<Atividade[]> {
     const atividades = entradas.map((entrada) => atividadeEntrada.parse(entrada));
     const salvas = await chamar<Atividade[]>("salvar_atividades", { atividades });
@@ -92,7 +113,11 @@ export function criarRepositorioNoBanco(supabase: SupabaseClient, usuarioId: str
 
   const repositorioNoBanco: Repositorio = {
     viagemAtiva,
-    planoAtivo: () => montarPlanoAtivo(repositorioNoBanco),
+    planoAtivo: (): Promise<PlanoAtivo | null> => lerPlanoAtivo(true),
+    async viagemAtivaComBloqueados(): Promise<ViagemComBloqueados | null> {
+      const plano = await lerPlanoAtivo(false);
+      return plano && { viagem: plano.viagem, bloqueados: plano.bloqueados };
+    },
 
     async listarViagens() {
       const linhas = conferir<Viagem[]>(

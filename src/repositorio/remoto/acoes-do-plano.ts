@@ -8,6 +8,7 @@ import {
   lerBloqueados,
   lerPlanoAtivo,
   lerViagemAtiva,
+  lerViagemAtivaComBloqueados,
   lerViagens,
   marcarFicouParaTras,
   salvarAtividades,
@@ -20,6 +21,7 @@ import {
  */
 export const ACOES_DO_PLANO = {
   lerPlanoAtivo,
+  lerViagemAtivaComBloqueados,
   lerViagemAtiva,
   lerViagens,
   lerAtividades,
