@@ -14,6 +14,7 @@ import {
   paraViagem,
 } from "./linhas";
 import { ErroNoBanco } from "./erro-no-banco";
+import { lerTodasAsLinhas } from "./todas-as-linhas";
 
 /**
  * O plano com conta, no Supabase: a mesma interface do repositório do navegador, rodando no
@@ -50,28 +51,31 @@ export function criarRepositorioNoBanco(supabase: SupabaseClient, usuarioId: str
     return linha ? paraViagem(linha) : null;
   }
 
-  /** Atividades da viagem, sem as apagadas, na ordem em que entraram. */
+  /** Atividades da viagem, sem as apagadas, na ordem em que entraram. Uma viagem longa passa de 1.000. */
   async function listarAtividades(viagemId: string): Promise<Atividade[]> {
-    const linhas = conferir<Atividade[]>(
-      await supabase
+    const linhas = await lerTodasAsLinhas<Atividade>((de, ate) =>
+      supabase
         .from("atividade")
         .select(COLUNAS_DA_ATIVIDADE)
         .eq("viagem_id", viagemId)
         .is("apagado_em", null)
         .order("criado_em")
-        .order("id"), // as cópias de "Repetir todo dia" entram no mesmo instante
+        .order("id") // as cópias de "Repetir todo dia" entram no mesmo instante
+        .range(de, ate),
     );
     return linhas.map(paraAtividade);
   }
 
+  /** Até três por dia: numa viagem de um ano, passa de 1.000. */
   async function listarBloqueados(viagemId: string): Promise<TurnoBloqueado[]> {
-    const linhas = conferir<TurnoBloqueado[]>(
-      await supabase
+    const linhas = await lerTodasAsLinhas<TurnoBloqueado>((de, ate) =>
+      supabase
         .from("turno_bloqueado")
         .select(COLUNAS_DO_BLOQUEIO)
         .eq("viagem_id", viagemId)
         .order("data")
-        .order("turno"), // a ordem do tipo turno no banco: manhã, tarde, noite
+        .order("turno") // a ordem do tipo turno no banco: manhã, tarde, noite (um por dia e turno)
+        .range(de, ate),
     );
     return linhas.map(paraBloqueio);
   }
@@ -123,6 +127,11 @@ export function criarRepositorioNoBanco(supabase: SupabaseClient, usuarioId: str
     salvarAtividades,
     apagarAtividades: (ids: string[]) => marcarApagadas(ids, true),
     desfazerApagar: (ids: string[]) => marcarApagadas(ids, false),
+
+    async marcarComoFicouParaTras(ids: string[]) {
+      const marcadas = await chamar<Atividade[]>("marcar_ficou_para_tras", { ids });
+      return marcadas.map(paraAtividade);
+    },
 
     listarBloqueados,
 

@@ -155,6 +155,31 @@ export function contratoDoRepositorio(novoRepositorio: () => Promise<Repositorio
       expect(await repositorio.listarAtividades(RIO.id)).toHaveLength(2);
     });
 
+    it("Ficou para trás muda só o estado das planejadas, e ignora as outras", async () => {
+      const planejada = atividade({ titulo: "Almoço no Bar Urca" });
+      const feita = atividade({ estado: "feita" });
+      const apagada = atividade();
+      const seDerTempo = atividade({ data: null, turno: null });
+      await repositorio.salvarAtividades([planejada, feita, apagada, seDerTempo]);
+      await repositorio.apagarAtividades([apagada.id]);
+      // Outro aparelho mudou o título depois que esta tela leu a atividade.
+      await repositorio.salvarAtividade({ ...planejada, titulo: "Almoço na Urca" });
+
+      const ids = [planejada.id, feita.id, apagada.id, seDerTempo.id, crypto.randomUUID()];
+      const marcadas = await repositorio.marcarComoFicouParaTras(ids);
+      expect(marcadas.map((marcada) => [marcada.id, marcada.estado, marcada.titulo])).toEqual([
+        [planejada.id, "ficou_para_tras", "Almoço na Urca"],
+      ]);
+
+      const estados = Object.fromEntries(
+        (await repositorio.listarAtividades(RIO.id)).map((salva) => [salva.id, salva.estado]),
+      );
+      expect(estados).toEqual({ [planejada.id]: "ficou_para_tras", [feita.id]: "feita", [seDerTempo.id]: "planejada" });
+
+      // Marcar de novo não muda nada.
+      expect(await repositorio.marcarComoFicouParaTras([planejada.id])).toEqual([]);
+    });
+
     it("tudo ou nada: apagar com uma id que não existe não apaga nenhuma", async () => {
       const almoco = atividade();
       await repositorio.salvarAtividade(almoco);

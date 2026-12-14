@@ -200,6 +200,22 @@ export function criarRepositorioLocal(opcoes: OpcoesRepositorioLocal = {}): Repo
     });
   }
 
+  async function marcarComoFicouParaTras(ids: string[]): Promise<Atividade[]> {
+    return gravar([TABELAS.atividades], async (transacao) => {
+      const atividades = transacao.objectStore(TABELAS.atividades);
+      const momento = agora();
+      const marcadas: Atividade[] = [];
+      for (const id of new Set(ids)) {
+        const atividade = await esperar<Atividade | undefined>(atividades.get(id));
+        if (!atividade || atividade.estado !== "planejada" || !atividade.data || atividade.apagado_em) continue;
+        const marcada: Atividade = { ...atividade, estado: "ficou_para_tras", atualizado_em: momento };
+        await esperar(atividades.put(marcada));
+        marcadas.push(marcada);
+      }
+      return marcadas;
+    });
+  }
+
   /** Confere e grava uma atividade dentro da transação de quem chamou. */
   async function gravarAtividade(transacao: IDBTransaction, dados: AtividadeEntrada, momento: string) {
     const viagem = await buscarViagem(transacao, dados.viagem_id);
@@ -330,6 +346,7 @@ export function criarRepositorioLocal(opcoes: OpcoesRepositorioLocal = {}): Repo
 
     apagarAtividades: (ids: string[]) => marcarApagadas(ids, true),
     desfazerApagar: (ids: string[]) => marcarApagadas(ids, false),
+    marcarComoFicouParaTras,
 
     async listarBloqueados(viagemId: string) {
       const bloqueios = await lerTodos<TurnoBloqueado>(TABELAS.bloqueados, viagemId);

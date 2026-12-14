@@ -4,7 +4,7 @@ import type { LugarDaAtividade } from "@/dominio/lugar-da-atividade";
 import type { AtividadeEntrada } from "@/esquemas/atividade";
 import type { PlanoCarregado } from "@/ganchos/useCronograma";
 import type { Atividade } from "@/repositorio/tipos";
-import { montarAtividades, ondeVaiEntrar, type RascunhoAtividade } from "./dados-atividade";
+import { criarIdsDaGaveta, montarAtividades, ondeVaiEntrar, type RascunhoAtividade } from "./dados-atividade";
 
 /** O que entrou ao salvar a gaveta: a atividade (com as cópias de "Repetir todo dia") e onde. */
 export type NovaAtividadeSalva = { salvas: Atividade[]; lugar: LugarDaAtividade };
@@ -25,10 +25,13 @@ export function useGavetaNovaAtividade(
   const [aberturas, setAberturas] = useState(0);
   // A mesma contagem, lida depois de gravar: se a gaveta foi reaberta no meio, não é a mesma.
   const aberturaAtual = useRef(0);
+  // Os ids desta abertura: salvar de novo depois de um erro não duplica o que já tinha entrado.
+  const idsDaAbertura = useRef(criarIdsDaGaveta(novoId));
   const lugar = rascunho ? ondeVaiEntrar(rascunho, { viagem, atividades, bloqueados, agora }) : null;
 
   function abrir(inicial: RascunhoAtividade) {
     setRascunho(inicial);
+    idsDaAbertura.current = criarIdsDaGaveta(novoId);
     aberturaAtual.current += 1;
     setAberturas(aberturaAtual.current);
   }
@@ -40,7 +43,7 @@ export function useGavetaNovaAtividade(
   async function salvar(): Promise<NovaAtividadeSalva | null> {
     if (!rascunho) return null;
     const abertura = aberturaAtual.current;
-    const salvas = await aoAdicionar(montarAtividades(rascunho, lugar, { viagem, atividades, novoId }));
+    const salvas = await aoAdicionar(montarAtividades(rascunho, lugar, { viagem, atividades, ids: idsDaAbertura.current }));
     if (aberturaAtual.current !== abertura) return null;
     setRascunho(null);
     return { salvas, lugar };

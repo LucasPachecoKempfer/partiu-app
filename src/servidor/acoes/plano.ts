@@ -93,6 +93,11 @@ export const desfazerApagar = acaoProtegida(listaDeIds, "gravacao", (ids, contex
   planoDaPessoa(contexto).desfazerApagar(ids),
 );
 
+/** Atividade de outra pessoa ou que não existe é ignorada: a RLS esconde a linha (função do banco). */
+export const marcarFicouParaTras = acaoProtegida(listaDeIds, "gravacao", (ids, contexto) =>
+  planoDaPessoa(contexto).marcarComoFicouParaTras(ids),
+);
+
 export const bloquearTurno = acaoProtegida(turnoBloqueadoEntrada, "gravacao", async (bloqueio, contexto) => {
   await exigirViagensDoUsuario(contexto, [bloqueio.viagem_id]);
   return planoDaPessoa(contexto).bloquearTurno(bloqueio);

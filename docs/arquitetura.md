@@ -166,6 +166,8 @@ sequenceDiagram
 
 Com conta, as gravações são funções do Postgres (`supabase/migrations/20261213000000_gravacoes_do_plano.sql`), chamadas por `src/servidor/plano/repositorio-no-banco.ts`. Cada uma grava tudo ou nada, com as mesmas regras do IndexedDB: as cópias de "Repetir todo dia" entram juntas, e encurtar a viagem manda o que ficou fora para "Se der tempo" na mesma gravação. Elas rodam como quem chamou (security invoker, então a RLS vale), com `search_path` vazio e sem montar SQL com texto. Os mesmos testes de contrato (`testes/apoio/contrato-do-repositorio.ts`) rodam contra o IndexedDB e contra o Supabase.
 
+As leituras do plano e o "Baixar meus dados" vêm em páginas de 1.000 linhas (`src/servidor/plano/todas-as-linhas.ts`): o PostgREST corta cada consulta em 1.000 sem avisar, e uma viagem de um ano passa disso (`testes/seguranca/plano-grande.test.ts`).
+
 Ativar uma viagem desativa a anterior na mesma transação; o índice único barra duas ativas.
 
 ## Fluxo de migração do plano sem conta para a conta

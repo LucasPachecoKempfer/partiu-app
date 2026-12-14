@@ -121,6 +121,11 @@ describe.skipIf(!configurado)("gravações do plano: uma pessoa não alcança o 
       await oPlanoDaAnaContinuaIgual();
     });
 
+    it("não marca como Ficou para trás a atividade de outra pessoa", async () => {
+      expect(await planoDaBia.marcarComoFicouParaTras([almocoDaAna.id])).toEqual([]);
+      await oPlanoDaAnaContinuaIgual();
+    });
+
     it("não ativa a viagem de outra pessoa", async () => {
       await expect(planoDaBia.ativarViagem(viagemDaAna.id)).rejects.toThrow("Viagem não encontrada");
       expect((await planoDaBia.viagemAtiva())?.id).toBe(viagemDaBia.id);
@@ -223,6 +228,7 @@ describe.skipIf(!configurado)("gravações do plano: uma pessoa não alcança o 
         ativar_viagem: { id_da_viagem: viagemDaAna.id },
         salvar_atividades: { atividades: [] },
         marcar_atividades_apagadas: { ids: [almocoDaAna.id], apagada: true },
+        marcar_ficou_para_tras: { ids: [almocoDaAna.id] },
         bloquear_turno: { entrada: turnoOcupado(viagemDaAna.id, "2026-12-26") },
       };
       for (const [funcao, argumentos] of Object.entries(chamadas)) {

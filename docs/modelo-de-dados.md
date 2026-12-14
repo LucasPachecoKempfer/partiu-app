@@ -209,6 +209,8 @@ Uma atividade vira "Ficou para trás" quando o dia dela termina e ninguém marco
 
 **[Suposição]** O corte às 4h é para a Noite (19h em diante) poder ir até de madrugada.
 
+Quem marca é o app, ao abrir o cronograma: tudo o que passou do corte vai numa gravação só (em lotes de 400), e o banco só muda o estado das que ainda estão planejadas, com data e não apagadas (`marcarComoFicouParaTras`; com conta, a função `marcar_ficou_para_tras`, `supabase/migrations/20261214120000_marcar_ficou_para_tras.sql`). Assim, uma cópia velha aberta em outra aba não desfaz um Feito nem uma edição feita depois.
+
 ### O que não vira "Ficou para trás"
 
 - Atividade com data fixa (Ceia de Natal): o compromisso passou, não dá para remarcar. Fica como planejada no dia, sem cobrança.
