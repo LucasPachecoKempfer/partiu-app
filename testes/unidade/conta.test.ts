@@ -15,7 +15,7 @@ import {
   MENSAGEM_DO_ERRO_DO_GOOGLE,
   mensagemDoErroDeConta,
 } from "@/servidor/acoes/mensagens-de-conta";
-import { nomeParaMostrar } from "@/servidor/nome-da-pessoa";
+import { nomeDaPessoa, primeiroNome } from "@/servidor/nome-da-pessoa";
 
 describe("criar conta", () => {
   const valida = { nome: "Bia", email: "bia@exemplo.com", senha: "praia2026sol" };
@@ -137,18 +137,24 @@ describe("entrar com Google", () => {
   });
 });
 
-describe("o nome na navbar", () => {
+describe("o nome da pessoa", () => {
   it("usa o nome do Criar conta antes do que o Google manda", () => {
-    expect(nomeParaMostrar({ nome: " Bia ", full_name: "Beatriz Souza" }, "bia@exemplo.com")).toBe("Bia");
+    expect(nomeDaPessoa({ nome: " Bia ", full_name: "Beatriz Souza" })).toBe("Bia");
   });
 
   it("usa o nome do Google para quem entrou com o Google", () => {
-    expect(nomeParaMostrar({ full_name: "Beatriz Souza", name: "Beatriz" }, "bia@exemplo.com")).toBe("Beatriz Souza");
-    expect(nomeParaMostrar({ name: "Beatriz" }, "bia@exemplo.com")).toBe("Beatriz");
+    expect(nomeDaPessoa({ full_name: "Beatriz Souza", name: "Beatriz" })).toBe("Beatriz Souza");
+    expect(nomeDaPessoa({ name: "Beatriz" })).toBe("Beatriz");
   });
 
-  it("cai no e-mail sem nome nenhum, com nome em branco ou que não é texto", () => {
-    expect(nomeParaMostrar(undefined, "bia@exemplo.com")).toBe("bia@exemplo.com");
-    expect(nomeParaMostrar({ nome: "   ", full_name: 42 }, "bia@exemplo.com")).toBe("bia@exemplo.com");
+  it("não tem nome sem nome nenhum, com nome em branco ou que não é texto", () => {
+    expect(nomeDaPessoa(undefined)).toBeNull();
+    expect(nomeDaPessoa({ nome: "   ", full_name: 42 })).toBeNull();
+  });
+
+  it("a saudação usa só o primeiro nome", () => {
+    expect(primeiroNome("Beatriz Souza")).toBe("Beatriz");
+    expect(primeiroNome("  Ana   Maria  Lima ")).toBe("Ana");
+    expect(primeiroNome("Bia")).toBe("Bia");
   });
 });

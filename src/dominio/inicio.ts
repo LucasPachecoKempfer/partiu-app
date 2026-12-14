@@ -3,15 +3,21 @@ import { contagemDasFerias } from "./semana";
 import { horarioNoFuso } from "./turnos";
 
 /**
- * O topo do Início (prancha 03): "Boa tarde" e "Rio de Janeiro. Dia 5 de 16 das férias.".
- * Sem conta não há nome, então a saudação fica sem o "Bia" do protótipo.
+ * O topo do Início (prancha 03): "Boa tarde, Bia" e "Rio de Janeiro. Dia 5 de 16 das férias.".
  */
 
 type DatasDaViagem = { data_inicio: string; data_fim: string };
 
-/** "Bom dia" das 5h às 11h59, "Boa tarde" até 18h59 e "Boa noite" depois, no fuso da viagem. */
-export function saudacao(instante: Date, fuso: string): string {
-  const hora = Number(horarioNoFuso(instante, fuso).slice(0, 2));
+/**
+ * "Bom dia" das 5h às 11h59, "Boa tarde" até 18h59 e "Boa noite" depois, no fuso da viagem,
+ * com o primeiro nome de quem tem conta. Sem conta, ou sem nome, fica só "Boa tarde".
+ */
+export function saudacao(instante: Date, fuso: string, primeiroNome: string | null = null): string {
+  const periodo = periodoDoDia(Number(horarioNoFuso(instante, fuso).slice(0, 2)));
+  return primeiroNome ? `${periodo}, ${primeiroNome}` : periodo;
+}
+
+function periodoDoDia(hora: number): string {
   if (hora >= 5 && hora < 12) return "Bom dia";
   if (hora >= 12 && hora < 19) return "Boa tarde";
   return "Boa noite";

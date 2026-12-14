@@ -18,6 +18,12 @@ describe("saudacao", () => {
     const instante = new Date(`2026-12-23T${horario}:00-03:00`);
     expect(saudacao(instante, SAO_PAULO)).toBe(esperada);
   });
+
+  it("com conta, chama a pessoa pelo primeiro nome", () => {
+    const tarde = new Date("2026-12-23T15:00:00-03:00");
+    expect(saudacao(tarde, SAO_PAULO, "Bia")).toBe("Boa tarde, Bia");
+    expect(saudacao(tarde, SAO_PAULO, null)).toBe("Boa tarde");
+  });
 });
 
 describe("emQueDiaDasFerias", () => {
