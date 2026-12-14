@@ -1,11 +1,14 @@
 import "server-only";
 import { cache } from "react";
 import { contasConfiguradas } from "./ambiente";
-import { nomeParaMostrar } from "./nome-da-pessoa";
+import { nomeDaPessoa, primeiroNome } from "./nome-da-pessoa";
 import { clienteSupabase } from "./supabase";
 
-/** Quem está com a sessão aberta, como a navbar mostra. */
-export type UsuarioDaSessao = { nome: string; email: string };
+/**
+ * Quem está com a sessão aberta: o nome e o e-mail como a navbar mostra, e o primeiro nome da
+ * saudação do Início, null quando a pessoa não tem nome (aí a navbar mostra o e-mail).
+ */
+export type UsuarioDaSessao = { nome: string; email: string; primeiroNome: string | null };
 
 /**
  * A pessoa com sessão neste navegador, ou null. Sem as contas configuradas (variáveis do
@@ -21,5 +24,6 @@ export const usuarioDaSessao = cache(async (): Promise<UsuarioDaSessao | null> =
   if (error || !claims?.sub) return null;
 
   const email = typeof claims.email === "string" ? claims.email : "";
-  return { nome: nomeParaMostrar(claims.user_metadata, email), email };
+  const nome = nomeDaPessoa(claims.user_metadata);
+  return { nome: nome ?? email, email, primeiroNome: nome ? primeiroNome(nome) : null };
 });

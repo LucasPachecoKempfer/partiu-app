@@ -25,8 +25,11 @@ import { PainelAssistente } from "./PainelAssistente";
 import { SugestoesParaVoce } from "./SugestoesParaVoce";
 import { TurnosDoDia } from "./TurnosDoDia";
 
-/** Abre o plano salvo e mostra o dia de hoje, ou o convite para planejar. */
-export function PainelInicio() {
+/**
+ * Abre o plano salvo e mostra o dia de hoje, ou o convite para planejar. O primeiro nome é o
+ * da saudação: null sem conta ou sem nome.
+ */
+export function PainelInicio({ primeiroNome }: { primeiroNome: string | null }) {
   const agora = useAgora();
   const { estado, erroAoSalvar, marcarFeita, remarcar, voltarComoEstava, adicionar, desfazerAdicionar } =
     useCronograma(agora);
@@ -38,6 +41,7 @@ export function PainelInicio() {
     <Inicio
       plano={estado}
       agora={agora}
+      primeiroNome={primeiroNome}
       erroAoSalvar={erroAoSalvar}
       aoMarcarFeita={marcarFeita}
       aoRemarcar={remarcar}
@@ -71,6 +75,7 @@ function chaveDoAviso(aviso: AvisoComDesfazer): string {
 function Inicio({
   plano,
   agora,
+  primeiroNome,
   erroAoSalvar,
   aoMarcarFeita,
   aoRemarcar,
@@ -80,6 +85,7 @@ function Inicio({
 }: {
   plano: PlanoCarregado;
   agora: Date;
+  primeiroNome: string | null;
   erroAoSalvar: string | null;
   aoMarcarFeita: (atividade: Atividade, feita: boolean) => void;
   aoRemarcar: (atividade: Atividade, destino: Remarcacao | null) => Promise<Atividade | null>;
@@ -141,7 +147,7 @@ function Inicio({
       <div className="flex flex-col gap-5">
         <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
           <div>
-            <h1 className="text-titulo-pagina">{saudacao(agora, viagem.fuso)}</h1>
+            <h1 className="text-titulo-pagina break-words">{saudacao(agora, viagem.fuso, primeiroNome)}</h1>
             <p className="mt-1 text-corpo text-texto-suave">
               {viagem.nome_destino}. {emQueDiaDasFerias(viagem, hoje)}
             </p>
