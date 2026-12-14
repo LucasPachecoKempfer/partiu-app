@@ -51,6 +51,7 @@ Planejador de férias que divide cada dia em três turnos fixos (**Manhã**, **T
 - **A primeira tela é Entrar:** com e-mail e senha, com o Google ou "Usar sem conta". A escolha de seguir sem conta fica lembrada no navegador.
 - **Criar conta e Esqueci minha senha:** a conta só vale depois do link mandado por e-mail, e o link abre uma página com um botão que confirma.
 - **Plano na conta:** com conta, o plano fica no banco e abre em qualquer computador. Sem conta, continua só no navegador.
+- **Aviso sem conta:** quem usa sem conta e já tem um plano vê, embaixo da navbar, que ele fica só neste navegador, com o botão "Criar conta para não perder".
 - **Levar o plano para a conta:** ao entrar, o plano feito sem conta neste navegador sobe para a conta com os mesmos ids. Se a conta já tinha outro, o Partiu pergunta qual ver.
 - **CAPTCHA que quase nunca aparece:** o Turnstile, da Cloudflare, confere sozinho e só pede para marcar a caixinha quando desconfia.
 
@@ -200,7 +201,7 @@ Os detalhes, com diagramas, estão em [docs/arquitetura.md](docs/arquitetura.md)
 | 4. Destinos | Catálogo de lugares e rascunho automático das férias | A fazer |
 | 5. Refinamentos | Voz, app de celular e modo escuro | A fazer |
 
-Ainda faltam, da etapa 2, a faixa "Você está sem conta" com o botão "Criar conta para não perder", e baixar os dados e apagar a conta, antes de abrir as contas ao público. O plano completo, com o que entra em cada etapa e as decisões em aberto, está em [docs/plano-mvp.md](docs/plano-mvp.md).
+Ainda faltam, da etapa 2, baixar os dados e apagar a conta, antes de abrir as contas ao público. O plano completo, com o que entra em cada etapa e as decisões em aberto, está em [docs/plano-mvp.md](docs/plano-mvp.md).
 
 ## Como contribuir
 

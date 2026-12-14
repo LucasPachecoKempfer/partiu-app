@@ -2,16 +2,25 @@ import Link from "next/link";
 import { sair } from "@/servidor/acoes/conta";
 import { contasConfiguradas } from "@/servidor/ambiente";
 import { usuarioDaSessao, type UsuarioDaSessao } from "@/servidor/sessao";
+import { AvisoSemConta } from "./AvisoSemConta";
 import { BarraDeNavegacao } from "./BarraDeNavegacao";
 
 /**
  * A navbar das páginas: a barra do protótipo com a conta à direita. Sem sessão, um "Entrar";
  * com sessão, a inicial do nome, que abre o menu com Sair. Sem as contas ligadas, fica o "?".
+ * Sem sessão, embaixo da barra vem o aviso "Você está sem conta"; sem as contas ligadas, não,
+ * porque não haveria conta para criar.
  */
 export async function Navbar({ ativo }: { ativo?: string }) {
   if (!contasConfiguradas()) return <BarraDeNavegacao ativo={ativo} />;
   const usuario = await usuarioDaSessao();
-  return <BarraDeNavegacao ativo={ativo} conta={usuario ? <MenuDaConta usuario={usuario} /> : <LinkEntrar />} />;
+  if (usuario) return <BarraDeNavegacao ativo={ativo} conta={<MenuDaConta usuario={usuario} />} />;
+  return (
+    <>
+      <BarraDeNavegacao ativo={ativo} conta={<LinkEntrar />} />
+      <AvisoSemConta />
+    </>
+  );
 }
 
 function LinkEntrar() {
