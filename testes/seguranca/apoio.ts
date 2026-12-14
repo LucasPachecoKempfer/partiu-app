@@ -2,7 +2,8 @@
  * O que os testes de segurança usam para falar com o Supabase local (`npx supabase start`).
  *
  * As chaves vêm do .env.local, lido pelo vitest.config.mts. Sem elas, `configurado` é falso e os
- * testes que dependem do banco são pulados, como no `npm test` comum.
+ * testes que dependem do banco são pulados. No CI isso nunca pode acontecer em silêncio:
+ * ambiente.test.ts falha se o Supabase ou o Redis locais não estiverem configurados.
  */
 import { randomUUID } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
@@ -12,6 +13,9 @@ const CHAVE_PUBLICAVEL = process.env.SUPABASE_PUBLISHABLE_KEY ?? "";
 const CHAVE_SECRETA = process.env.SUPABASE_SECRET_KEY ?? ""; // só nos testes; o app nunca usa
 
 export const configurado = Boolean(URL_DO_SUPABASE && CHAVE_PUBLICAVEL && CHAVE_SECRETA);
+
+/** O Redis do limite de pedidos (o local do docker compose, ou o Upstash se apontado). */
+export const redisConfigurado = Boolean(process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN);
 
 /**
  * O Supabase local tem o CAPTCHA ligado, com a chave secreta de teste da Cloudflare

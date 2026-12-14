@@ -12,6 +12,7 @@ import type { TurnoBloqueadoEntrada } from "@/esquemas/turno-bloqueado";
 import type { ViagemEntrada } from "@/esquemas/viagem";
 import type { Repositorio } from "@/repositorio/tipos";
 import { criarRepositorioNoBanco } from "@/servidor/plano/repositorio-no-banco";
+import { exigirViagensDoUsuario, NaoEncontrado } from "@/servidor/seguranca/posse";
 import { apagarContas, configurado, criarAdmin, criarAnonimo, criarPessoa, type PessoaDeTeste } from "./apoio";
 
 /** Códigos de erro do Postgres que dizem quem barrou o ataque. */
@@ -161,6 +162,30 @@ describe.skipIf(!configurado)("gravações do plano: uma pessoa não alcança o 
       const comAIdDaAna = criarRepositorioNoBanco(bia.cliente, ana.id);
       expect(await comAIdDaAna.viagemAtiva()).toBeNull();
       expect(await comAIdDaAna.listarViagens()).toEqual([]);
+    });
+  });
+
+  describe("a posse que as ações conferem antes do banco (exigirViagensDoUsuario)", () => {
+    const daBia = () => ({ supabase: bia.cliente, usuarioId: bia.id });
+
+    it("deixa passar as viagens da própria pessoa, mesmo repetidas", async () => {
+      await expect(exigirViagensDoUsuario(daBia(), [viagemDaBia.id, viagemDaBia.id])).resolves.toBeUndefined();
+    });
+
+    it("barra a lista inteira se uma viagem for de outra pessoa ou não existir", async () => {
+      const listasComIntrusa = [
+        [viagemDaAna.id],
+        [viagemDaBia.id, viagemDaAna.id],
+        [viagemDaBia.id, crypto.randomUUID()],
+      ];
+      for (const viagemIds of listasComIntrusa) {
+        await expect(exigirViagensDoUsuario(daBia(), viagemIds)).rejects.toBeInstanceOf(NaoEncontrado);
+      }
+    });
+
+    it("não acredita no dono que vem de fora: com o id da Ana, a sessão da Bia não vê a viagem dela", async () => {
+      const comODonoTrocado = { supabase: bia.cliente, usuarioId: ana.id };
+      await expect(exigirViagensDoUsuario(comODonoTrocado, [viagemDaAna.id])).rejects.toBeInstanceOf(NaoEncontrado);
     });
   });
 

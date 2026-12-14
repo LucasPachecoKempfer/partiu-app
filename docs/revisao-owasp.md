@@ -14,6 +14,15 @@ Resultado: **passa**. Três problemas foram achados e consertados neste PR. O qu
 2. **Foto das telas de conta fora do lugar em produção.** O `<Image>` do Next sempre escreve um atributo `style` no HTML, e a CSP de produção barra estilo inline. Como as telas de conta só existem com o Supabase configurado, a Vercel ainda não mostrava o defeito. A foto virou um `<img>` com as classes no lugar do estilo (`src/app/(conta)/layout.tsx`). As outras fotos do app são desenhadas no navegador e não têm o problema.
 3. **Registro de acesso vazio.** A tabela `registro_acesso` existia desde a etapa 0, mas ninguém gravava nela: o desenho previa a chave secreta no servidor, que nunca vai para o app. Agora o servidor grava com a sessão da pessoa (`src/servidor/seguranca/registro-de-acesso.ts`), e o banco só deixa inserir (`supabase/migrations/20261213180000_registro_de_acesso.sql`).
 
+## O que a revisão de fim de etapa achou e já consertou
+
+Em 14/12/2026, a revisão de código da etapa 2 inteira achou mais quatro problemas de segurança, consertados no PR de segurança que veio dela:
+
+1. **Registro de acesso enchido de fora.** A volta do Google e o Sair gravavam uma linha a cada pedido, sem limite: um script em loop chegaria ao teto do banco. A volta agora conta no limite de pedidos por IP e não grava nada quando falta o verificador do PKCE (ninguém começou a entrar por ali). O Sair só grava com sessão, dentro do limite de gravações da pessoa (`acoes-de-conta.test.ts`, `entrada-com-google.test.ts`).
+2. **"Já mandamos um e-mail" revelava quem tem conta.** O Supabase só recusa por e-mail mandado há pouco quando o e-mail tem conta. Em Esqueci minha senha, Reenviar e Criar conta, essa recusa agora responde como um envio (`acoes-de-conta.test.ts`).
+3. **Posse com uma consulta por viagem.** Um pedido de 400 atividades, cada uma de uma viagem diferente, fazia 400 consultas. Agora é uma só para a lista inteira (`plano-entre-pessoas.test.ts`).
+4. **Testes de segurança pulados em silêncio no CI.** Sem as chaves do Supabase, as suítes se pulavam e o check ficava verde. No CI, `ambiente.test.ts` agora falha.
+
 ## Por categoria
 
 | Categoria | Situação | Como o Partiu se protege |
@@ -23,10 +32,10 @@ Resultado: **passa**. Três problemas foram achados e consertados neste PR. O qu
 | A03 Cadeia de suprimentos | Passa | `package-lock.json` com `npm ci`, Dependabot toda semana, `npm audit --audit-level=high` e Gitleaks no CI. Imagem Docker de produção com usuário sem privilégio. |
 | A04 Criptografia | Passa | Senha só no Supabase Auth, com bcrypt e sal. HTTPS com HSTS; Supabase com TLS em trânsito e AES-256 em repouso. Cookie da sessão com Secure em produção. Ids e nonce com gerador criptográfico. |
 | A05 Injeção | Passa | Só consultas parametrizadas pelo cliente do Supabase. Funções do Postgres sem `EXECUTE` e com `search_path` vazio, conferidas em toda migração (`funcoes-do-banco.test.ts`). Teste de injeção de SQL (`injecao-sql.test.ts`). XSS: React escapa texto, nada de `dangerouslySetInnerHTML` nem `innerHTML`. |
-| A06 Design inseguro | Passa | Limites de pedidos no Redis por IP (contas) e por pessoa (plano), mais os do Supabase. Mensagens que não revelam quem tem conta. Confirmação de e-mail antes de usar a conta. O plano do navegador passa pela mesma validação de qualquer pedido ao subir. Gravações tudo ou nada. |
+| A06 Design inseguro | Passa | Limites de pedidos no Redis por IP (contas) e por pessoa (plano), mais os do Supabase. Mensagens que não revelam quem tem conta, nem quando o Supabase recusa um e-mail mandado há pouco. Confirmação de e-mail antes de usar a conta. O plano do navegador passa pela mesma validação de qualquer pedido ao subir. Gravações tudo ou nada. |
 | A07 Autenticação | Passa | CAPTCHA (Turnstile) em Entrar, Criar conta, Esqueci minha senha e nos reenvios do link, conferido pelo Supabase. Sem o token, o Supabase recusa (`sessao.test.ts`). Senha de 10 caracteres com letras e números. Trocar a senha encerra as sessões dos outros aparelhos (`sessao.test.ts`). Entrar com Google com PKCE, contra CSRF de login. Tokens de acesso de 1 hora, com rotação do refresh token. |
 | A08 Integridade | Passa | Nada desserializa objeto de fora sem Zod. A `main` é protegida e só recebe código com o CI verde. A Vercel publica a partir dela. |
-| A09 Registro e alerta | Passa, com o conserto 3 | `registro_acesso` guarda entradas, falhas, cadastros, pedidos de nova senha, trocas de senha, saídas, contas apagadas e limites estourados, com IP e navegador, por 90 dias. Limite estourado entra uma vez por janela, para quem insiste não encher a tabela. Os logs do servidor levam só o tipo e o código do erro, nunca e-mail, senha ou plano. |
+| A09 Registro e alerta | Passa, com o conserto 3 | `registro_acesso` guarda entradas, falhas, cadastros, pedidos de nova senha, trocas de senha, saídas, contas apagadas e limites estourados, com IP e navegador, por 90 dias. Limite estourado entra uma vez por janela, para quem insiste não encher a tabela; a volta do Google conta no limite por IP, e Sair só grava com sessão. Os logs do servidor levam só o tipo e o código do erro, nunca e-mail, senha ou plano. |
 | A10 Condições de exceção | Passa | Toda ação de servidor tem um `catch` que devolve mensagem curta e registra só o tipo do erro (`src/servidor/acoes/protegida.ts`, `conta.ts`). Telas com `error.tsx`. Redis com erro: o pedido é recusado com a mensagem genérica. Registro de acesso que falhou não impede ninguém de entrar. CAPTCHA que não carrega deixa o botão desligado, com um aviso. Migração que falha mantém o plano no navegador. |
 
 ## Riscos aceitos e pendências

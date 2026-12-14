@@ -2,7 +2,8 @@ import { REGRA_DA_SENHA, type ErroDoGoogle } from "@/esquemas/conta";
 
 /**
  * O que a pessoa lê quando o Supabase Auth recusa um pedido. Os códigos vêm de `AuthError.code`.
- * Nenhuma mensagem diz se um e-mail tem conta: quem tenta e-mails alheios não descobre nada.
+ * Nenhuma mensagem diz se um e-mail tem conta: quem tenta e-mails alheios não descobre nada. Por
+ * isso "e-mail mandado há pouco" não tem mensagem: as ações de conta tratam essa recusa como envio.
  */
 const MENSAGEM_DO_CODIGO: Record<string, string> = {
   invalid_credentials: "E-mail ou senha incorretos.",
@@ -11,7 +12,6 @@ const MENSAGEM_DO_CODIGO: Record<string, string> = {
   same_password: "A nova senha precisa ser diferente da atual.",
   otp_expired: "Esse link venceu ou já foi usado. Peça outro.",
   over_request_rate_limit: "Muitas tentativas. Espere um pouco e tente de novo.",
-  over_email_send_rate_limit: "Já mandamos um e-mail há pouco. Espere um pouco antes de pedir outro.",
   user_banned: "Essa conta está bloqueada. Fale com a gente.",
   captcha_failed: "A conferência de segurança não passou. Recarregue a página e tente de novo.",
 };

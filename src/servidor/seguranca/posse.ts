@@ -20,15 +20,16 @@ export async function exigirUsuario(supabase: SupabaseClient): Promise<string> {
 }
 
 /**
- * Checagem central de posse de uma viagem, antes de mexer nela ou nas atividades dela.
+ * Checagem central de posse das viagens, antes de mexer nelas ou nas atividades delas: todas
+ * precisam ser da pessoa, ou nada passa. Uma consulta só para a lista inteira, por maior que seja,
+ * para um pedido com centenas de viagens diferentes não virar centenas de idas ao banco.
  * A RLS no banco confere de novo; as duas camadas existem para um erro numa não abrir dados.
  */
-export async function exigirViagemDoUsuario(supabase: SupabaseClient, viagemId: string, usuarioId: string) {
-  const { data, error } = await supabase
-    .from("viagem")
-    .select("id")
-    .eq("id", viagemId)
-    .eq("dono_id", usuarioId)
-    .maybeSingle();
-  if (error || !data) throw new NaoEncontrado();
+export async function exigirViagensDoUsuario(
+  { supabase, usuarioId }: { supabase: SupabaseClient; usuarioId: string },
+  viagemIds: readonly string[],
+) {
+  const semRepetir = [...new Set(viagemIds)];
+  const { data, error } = await supabase.from("viagem").select("id").in("id", semRepetir).eq("dono_id", usuarioId);
+  if (error || data.length !== semRepetir.length) throw new NaoEncontrado();
 }

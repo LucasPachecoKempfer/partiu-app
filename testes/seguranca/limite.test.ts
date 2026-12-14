@@ -4,12 +4,11 @@
  */
 import { randomUUID } from "node:crypto";
 import { beforeAll, describe, expect, it } from "vitest";
-
-const configurado = Boolean(process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN);
+import { redisConfigurado } from "./apoio";
 
 type ModuloDoLimite = typeof import("@/servidor/seguranca/limite");
 
-describe.skipIf(!configurado)("limite de pedidos", () => {
+describe.skipIf(!redisConfigurado)("limite de pedidos", () => {
   let limite: ModuloDoLimite;
 
   beforeAll(async () => {
