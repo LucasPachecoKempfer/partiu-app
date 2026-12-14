@@ -41,6 +41,11 @@ export const lerPlanoAtivo = acaoProtegida(semEntrada, "leitura", (_entrada, con
   planoDaPessoa(contexto).planoAtivo(),
 );
 
+/** Para a tela Férias: a viagem e os turnos ocupados, sem as atividades. */
+export const lerViagemAtivaComBloqueados = acaoProtegida(semEntrada, "leitura", (_entrada, contexto) =>
+  planoDaPessoa(contexto).viagemAtivaComBloqueados(),
+);
+
 export const lerViagemAtiva = acaoProtegida(semEntrada, "leitura", (_entrada, contexto) =>
   planoDaPessoa(contexto).viagemAtiva(),
 );

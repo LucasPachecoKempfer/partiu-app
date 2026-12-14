@@ -106,7 +106,7 @@ erDiagram
 
 Turno, categoria, duração e estado são enums no Postgres e unions em `src/dominio/tipos.ts`, não tabelas.
 
-RLS: viagem usa `dono_id = auth.uid()`; atividade e turno_bloqueado checam o dono pela viagem (`eh_dono_da_viagem`); registro_acesso só aceita inserir, sem a chave secreta: quem não entrou grava sem dono, quem entrou grava com o próprio id e lê só as próprias linhas, para o "Baixar meus dados", e ninguém altera nem apaga pelo app (`supabase/migrations/20261213180000_registro_de_acesso.sql` e `20261214180000_registro_de_acesso_da_pessoa.sql`); fora isso, `anon` não acessa nada.
+RLS: viagem usa `dono_id = auth.uid()`; atividade e turno_bloqueado checam o dono pela viagem (`eh_dono_da_viagem` nas gravações; na leitura, a lista das viagens da pessoa, calculada uma vez por consulta: `20261215010000_leitura_pela_lista_de_viagens.sql`); registro_acesso só aceita inserir, sem a chave secreta: quem não entrou grava sem dono, quem entrou grava com o próprio id e lê só as próprias linhas, para o "Baixar meus dados", e ninguém altera nem apaga pelo app (`supabase/migrations/20261213180000_registro_de_acesso.sql` e `20261214180000_registro_de_acesso_da_pessoa.sql`); fora isso, `anon` não acessa nada.
 
 ## Fluxo de login (etapa 2)
 
@@ -167,6 +167,10 @@ sequenceDiagram
 Com conta, as gravações são funções do Postgres (`supabase/migrations/20261213000000_gravacoes_do_plano.sql`), chamadas por `src/servidor/plano/repositorio-no-banco.ts`. Cada uma grava tudo ou nada, com as mesmas regras do IndexedDB: as cópias de "Repetir todo dia" entram juntas, e encurtar a viagem manda o que ficou fora para "Se der tempo" na mesma gravação. Elas rodam como quem chamou (security invoker, então a RLS vale), com `search_path` vazio e sem montar SQL com texto. Os mesmos testes de contrato (`testes/apoio/contrato-do-repositorio.ts`) rodam contra o IndexedDB e contra o Supabase.
 
 As leituras do plano e o "Baixar meus dados" vêm em páginas de 1.000 linhas (`src/servidor/plano/todas-as-linhas.ts`): o PostgREST corta cada consulta em 1.000 sem avisar, e uma viagem de um ano passa disso (`testes/seguranca/plano-grande.test.ts`).
+
+O plano que as telas abrem (a viagem ativa, as atividades e os turnos ocupados) vem numa ida só ao banco, a função `ler_plano_ativo` (`supabase/migrations/20261215000000_ler_plano_ativo.sql`), que devolve um JSON só e por isso não esbarra no corte de 1.000 linhas. A tela Férias pede sem as atividades. No navegador, o repositório com conta guarda o último plano lido por 60 segundos (`src/repositorio/remoto/plano-guardado.ts`): trocar de aba não vai ao servidor, e qualquer gravação esquece o plano guardado. O repositório é um por conta, então outra pessoa entrando na mesma aba não vê o plano guardado da anterior.
+
+Medido no banco local, com uma viagem de um ano (3.000 atividades e 1.098 turnos ocupados): a leitura leva de 110 a 130 ms no banco (com a regra antiga da RLS, 200 ms). `salvar_atividades` com as 366 cópias de "Repetir todo dia" leva cerca de 135 ms; gravar em lote mudaria a conferência de cada linha e ficou para quando fizer diferença.
 
 Ativar uma viagem desativa a anterior na mesma transação; o índice único barra duas ativas.
 

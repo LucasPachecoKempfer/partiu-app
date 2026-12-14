@@ -228,7 +228,7 @@ O plano completo, com o que entra em cada etapa e as decisões em aberto, está 
 
 Hoje o site publicado roda só sem conta. Para ligar as contas em produção:
 
-1. Importe o repositório na Vercel, que detecta o Next.js sozinha.
+1. Importe o repositório na Vercel, que detecta o Next.js sozinha. As funções rodam em São Paulo (`gru1`, no `vercel.json`); confira em Settings > Functions. Crie o projeto do Supabase e o banco do Upstash também em São Paulo (`sa-east-1`), porque a região não muda depois de criada. Cada ação do app vai da Vercel ao Supabase e ao Redis: com tudo na mesma região, cada ida leva poucos milissegundos; com a Vercel nos Estados Unidos, o padrão, cada ida cruza o continente, e uma ação soma centenas de milissegundos.
 2. Cadastre `SITE_URL`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `TURNSTILE_SITE_KEY`, `UPSTASH_REDIS_REST_URL` e `UPSTASH_REDIS_REST_TOKEN`. Não cadastre a `SUPABASE_SECRET_KEY`, que serve só para os testes. Sem as duas do Supabase, o site funciona só sem conta: Entrar e Criar conta não aparecem e o Início abre direto. Com elas, a primeira tela é Entrar, com a opção "Usar sem conta".
 3. Aplique as migrações no projeto do Supabase de produção: `npx supabase link --project-ref <projeto>` e depois `npx supabase db push`. Uma delas liga o `pg_cron`, que apaga o registro de acesso com mais de 90 dias.
 4. CAPTCHA, no painel da Cloudflare (conta grátis), em Turnstile > Add widget: nome "Partiu", o domínio do site (sem `localhost`) e o modo "Managed". A chave de site vai na `TURNSTILE_SITE_KEY` da Vercel; a chave secreta vai só no Supabase (passo 5). As de teste do `.env.example` e do `supabase/config.jsonc` aprovam qualquer um: não use em produção.
@@ -244,4 +244,5 @@ Hoje o site publicado roda só sem conta. Para ligar as contas em produção:
    - Em API Keys, crie uma chave só com permissão de envio, restrita a esse domínio.
    - No SMTP do Supabase: servidor `smtp.resend.com`, porta `465`, usuário `resend`, senha igual à chave do Resend, remetente `nao-responda@<domínio>` com o nome "Partiu".
    - Em Authentication > Rate Limits, o limite de e-mails por hora pode subir depois do SMTP próprio.
-7. No GitHub, proteja a `main` exigindo o CI verde antes do merge.
+7. Chave de assinatura das sessões: no painel do Supabase, em Project Settings > JWT Keys, use "Migrate JWT secret", crie uma chave reserva do tipo ECC (P-256) e use "Rotate keys" para ela assinar as sessões. Com a chave antiga (HS256, o padrão dos projetos mais velhos), o servidor do Partiu pergunta ao Supabase Auth se a sessão vale a cada página e a cada ação, uma ida a mais em cada uma. Com a ECC, ele confere a assinatura sozinho, com a chave pública. As sessões abertas continuam valendo durante a troca.
+8. No GitHub, proteja a `main` exigindo o CI verde antes do merge.

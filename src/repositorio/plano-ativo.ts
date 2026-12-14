@@ -1,4 +1,4 @@
-import type { PlanoAtivo, Repositorio } from "./tipos";
+import type { PlanoAtivo, Repositorio, ViagemComBloqueados } from "./tipos";
 
 type LeiturasDoPlano = Pick<Repositorio, "viagemAtiva" | "listarAtividades" | "listarBloqueados">;
 
@@ -12,4 +12,12 @@ export async function montarPlanoAtivo(repositorio: LeiturasDoPlano): Promise<Pl
     repositorio.listarBloqueados(viagem.id),
   ]);
   return { viagem, atividades, bloqueados };
+}
+
+/** A viagem ativa e os turnos ocupados dela, sem ler as atividades. */
+export async function montarViagemComBloqueados(
+  repositorio: Omit<LeiturasDoPlano, "listarAtividades">,
+): Promise<ViagemComBloqueados | null> {
+  const viagem = await repositorio.viagemAtiva();
+  return viagem ? { viagem, bloqueados: await repositorio.listarBloqueados(viagem.id) } : null;
 }

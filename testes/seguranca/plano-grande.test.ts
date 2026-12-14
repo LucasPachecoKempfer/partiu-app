@@ -41,7 +41,7 @@ describe.skipIf(!configurado)("plano maior que uma página do banco", () => {
     admin = criarAdmin();
     pessoa = await criarPessoa(admin);
     const fim = diaDaViagem(DIAS_DA_VIAGEM - 1);
-    const viagem = { id: viagemId, nome_destino: "Volta ao mundo", data_inicio: INICIO, data_fim: fim };
+    const viagem = { id: viagemId, nome_destino: "Volta ao mundo", data_inicio: INICIO, data_fim: fim, ativa: true };
     expect((await pessoa.cliente.from("viagem").insert(viagem)).error).toBeNull();
 
     const atividades = Array.from({ length: ATIVIDADES }, (_vazio, posicao) => ({
@@ -71,6 +71,12 @@ describe.skipIf(!configurado)("plano maior que uma página do banco", () => {
     const bloqueados = await repositorio.listarBloqueados(viagemId);
     expect(bloqueados).toHaveLength(TURNOS_OCUPADOS);
     expect(idsDiferentes(bloqueados)).toBe(TURNOS_OCUPADOS);
+  });
+
+  it("a leitura do plano numa ida só, que as telas usam, também traz tudo", async () => {
+    const plano = await criarRepositorioNoBanco(pessoa.cliente, pessoa.id).planoAtivo();
+    expect(plano?.atividades).toHaveLength(ATIVIDADES);
+    expect(plano?.bloqueados).toHaveLength(TURNOS_OCUPADOS);
   });
 
   it("o arquivo de Baixar meus dados leva o plano inteiro", async () => {

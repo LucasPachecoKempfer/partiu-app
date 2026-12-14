@@ -44,6 +44,7 @@ function acoes(usadas: Partial<AcoesDoPlano>): AcoesDoPlano {
   };
   return {
     lerPlanoAtivo: naoUsada,
+    lerViagemAtivaComBloqueados: naoUsada,
     lerViagemAtiva: naoUsada,
     lerViagens: naoUsada,
     lerAtividades: naoUsada,

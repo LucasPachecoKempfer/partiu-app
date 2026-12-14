@@ -3,7 +3,7 @@ import { atividadeEntrada, type AtividadeEntrada } from "@/esquemas/atividade";
 import { turnoBloqueadoEntrada, type TurnoBloqueadoEntrada } from "@/esquemas/turno-bloqueado";
 import { viagemEntrada, type ViagemEntrada } from "@/esquemas/viagem";
 import { ErroAoAbrir } from "../erros";
-import { montarPlanoAtivo } from "../plano-ativo";
+import { montarPlanoAtivo, montarViagemComBloqueados } from "../plano-ativo";
 import type { Atividade, Repositorio, TurnoBloqueado, Viagem } from "../tipos";
 import { abrirBanco, concluir, esperar, INDICES, NOME_DO_BANCO, TABELAS } from "./banco";
 
@@ -275,6 +275,7 @@ export function criarRepositorioLocal(opcoes: OpcoesRepositorioLocal = {}): Repo
     },
 
     planoAtivo: () => montarPlanoAtivo(repositorioLocal),
+    viagemAtivaComBloqueados: () => montarViagemComBloqueados(repositorioLocal),
 
     async listarViagens() {
       const viagens = await lerTodos<Viagem>(TABELAS.viagens);

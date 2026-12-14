@@ -53,6 +53,7 @@ export function criarRepositorioRemoto(
   return {
     viagemAtiva: () => ler(() => acoes.lerViagemAtiva()),
     planoAtivo: () => ler(() => acoes.lerPlanoAtivo()),
+    viagemAtivaComBloqueados: () => ler(() => acoes.lerViagemAtivaComBloqueados()),
     listarViagens: () => ler(() => acoes.lerViagens()),
     listarAtividades: (viagemId) => ler(() => acoes.lerAtividades(viagemId)),
     listarBloqueados: (viagemId) => ler(() => acoes.lerBloqueados(viagemId)),

@@ -6,10 +6,10 @@ import { nomeDaPessoa, primeiroNome } from "./nome-da-pessoa";
 import { clienteSupabase } from "./supabase";
 
 /**
- * Quem está com a sessão aberta: o nome e o e-mail como a navbar mostra, e o primeiro nome da
- * saudação do Início, null quando a pessoa não tem nome (aí a navbar mostra o e-mail).
+ * Quem está com a sessão aberta: a id da conta, o nome e o e-mail como a navbar mostra, e o
+ * primeiro nome da saudação do Início, null quando a pessoa não tem nome (aí a navbar mostra o e-mail).
  */
-export type UsuarioDaSessao = { nome: string; email: string; primeiroNome: string | null };
+export type UsuarioDaSessao = { id: string; nome: string; email: string; primeiroNome: string | null };
 
 /**
  * A pessoa com sessão neste navegador, ou null. Sem as contas configuradas (variáveis do
@@ -28,5 +28,5 @@ export const usuarioDaSessao = cache(async (): Promise<UsuarioDaSessao | null> =
 
   const email = typeof claims.email === "string" ? claims.email : "";
   const nome = nomeDaPessoa(claims.user_metadata);
-  return { nome: nome ?? email, email, primeiroNome: nome ? primeiroNome(nome) : null };
+  return { id: claims.sub, nome: nome ?? email, email, primeiroNome: nome ? primeiroNome(nome) : null };
 });
