@@ -35,8 +35,8 @@ function LinkEntrar() {
 }
 
 /**
- * A inicial da pessoa num círculo mar. Tocar abre o nome, o e-mail e o Sair. <details> funciona
- * no teclado e mesmo antes do JavaScript carregar.
+ * A inicial da pessoa num círculo mar. Tocar abre o nome, o e-mail, Perfil e conta e o Sair.
+ * <details> funciona no teclado e mesmo antes do JavaScript carregar.
  */
 function MenuDaConta({ usuario }: { usuario: UsuarioDaSessao }) {
   const inicial = usuario.nome.trim().charAt(0).toLocaleUpperCase("pt-BR") || "?";
@@ -51,7 +51,10 @@ function MenuDaConta({ usuario }: { usuario: UsuarioDaSessao }) {
       <div className="absolute right-0 z-20 mt-2 w-64 rounded-cartao border border-borda bg-cartao p-4 shadow-[0_12px_32px_rgb(31_42_46/0.14)]">
         <p className="truncate font-semibold">{usuario.nome}</p>
         {usuario.email !== usuario.nome && <p className="truncate text-menor text-texto-suave">{usuario.email}</p>}
-        <form action={sair} className="mt-3 border-t border-borda pt-3">
+        <Link href="/conta" className="mt-3 block border-t border-borda pt-3 font-semibold text-mar hover:underline">
+          Perfil e conta
+        </Link>
+        <form action={sair} className="mt-3">
           <button type="submit" className="font-semibold text-mar hover:underline">
             Sair
           </button>

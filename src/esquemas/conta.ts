@@ -31,6 +31,9 @@ const senhaNova = z
 
 export const entradaNaConta = z.object({ email, senha: senhaParaEntrar }).strict();
 
+/** Apagar a conta pede o e-mail digitado; o servidor confere com o da sessão. */
+export const confirmacaoParaApagar = z.object({ email }).strict();
+
 export const novaConta = z
   .object({
     /** Como o Partiu chama a pessoa ("Boa tarde, Bia"). */
@@ -78,6 +81,9 @@ export const codigoDaVolta = z.string().min(10).max(200).regex(/^[\w-]+$/);
 export const ERROS_DO_GOOGLE = ["google", "muitas-tentativas"] as const;
 export type ErroDoGoogle = (typeof ERROS_DO_GOOGLE)[number];
 export const erroDoGoogle = z.enum(ERROS_DO_GOOGLE);
+
+/** `/entrar?aviso=`: o que deu certo antes de chegar a Entrar (a conta apagada, em Perfil e conta). */
+export const avisoDeEntrar = z.enum(["conta-apagada"]);
 
 /** Os campos com problema e a primeira mensagem de cada um, para mostrar embaixo do campo. */
 export type ErrosDosCampos = Partial<Record<string, string>>;

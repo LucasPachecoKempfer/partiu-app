@@ -1,14 +1,26 @@
 import { redirect } from "next/navigation";
-import { erroDoGoogle } from "@/esquemas/conta";
+import { avisoDeEntrar, erroDoGoogle } from "@/esquemas/conta";
 import { MENSAGEM_DO_ERRO_DO_GOOGLE } from "@/servidor/acoes/mensagens-de-conta";
 import { usuarioDaSessao } from "@/servidor/sessao";
 import { FormularioEntrar } from "./FormularioEntrar";
 
 export const metadata = { title: "Entrar" };
 
-/** `?erro=` vem da entrada com o Google (src/servidor/entrada-com-google.ts). */
+const MENSAGEM_DO_AVISO = { "conta-apagada": "Sua conta foi apagada, com todas as viagens e atividades." };
+
+/**
+ * `?erro=` vem da entrada com o Google (src/servidor/entrada-com-google.ts); `?aviso=`, de quem
+ * acabou de apagar a conta (src/app/conta/ExcluirConta.tsx).
+ */
 export default async function Entrar({ searchParams }: PageProps<"/entrar">) {
   if (await usuarioDaSessao()) redirect("/");
-  const erro = erroDoGoogle.safeParse((await searchParams).erro);
-  return <FormularioEntrar erroDoGoogle={erro.success ? MENSAGEM_DO_ERRO_DO_GOOGLE[erro.data] : undefined} />;
+  const parametros = await searchParams;
+  const erro = erroDoGoogle.safeParse(parametros.erro);
+  const aviso = avisoDeEntrar.safeParse(parametros.aviso);
+  return (
+    <FormularioEntrar
+      erroDoGoogle={erro.success ? MENSAGEM_DO_ERRO_DO_GOOGLE[erro.data] : undefined}
+      aviso={aviso.success ? MENSAGEM_DO_AVISO[aviso.data] : undefined}
+    />
+  );
 }
