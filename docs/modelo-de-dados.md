@@ -241,13 +241,14 @@ O plano sem conta sobe inteiro para a conta no primeiro login, com os mesmos ids
 
 ### Passo a passo no login ou no cadastro
 
-Feito em 13/12/2026: `src/repositorio/migracao/`, a ação `levarPlanoParaConta` (`src/servidor/acoes/migracao.ts`) e a função `migrar_plano` (`supabase/migrations/20261213120000_levar_plano_para_a_conta.sql`).
+Feito em 13/12/2026: `src/repositorio/migracao/`, a ação `levarPlanoParaConta` (`src/servidor/acoes/migracao.ts`) e a função `migrar_plano` (`supabase/migrations/20261213120000_levar_plano_para_a_conta.sql`). Desde 14/12/2026 pergunta antes, vai em partes e só acrescenta (`20261214000000_levar_plano_so_acrescenta.sql`).
 
-1. Com conta, antes de cada leitura, o app olha se há plano neste navegador. Sem plano, é só uma leitura rápida do IndexedDB.
-2. Envia todas as viagens locais como estão, com as atividades (menos as apagadas, que só esperavam um Desfazer) e os turnos ocupados, numa única chamada. O dono vem da sessão. Cada viagem entra como mais uma viagem da pessoa, tudo ou nada.
-3. Se a conta já tem outra viagem ativa, pergunta "Qual plano quer ver agora?", com as duas viagens. As duas ficam guardadas e não juntamos atividade por atividade. Esc ou um clique fora deixam a da conta. Se a conta não tem viagem ativa, a que subiu vira a ativa. A tela espera a resposta para abrir, já com a viagem escolhida.
-4. Com a confirmação do servidor, apaga a cópia local. Se a chamada falhar, mantém tudo local e tenta de novo no próximo carregamento da página (o limite é de 5 por hora).
-5. A partir daí, com conta, o plano é lido da conta; o navegador não guarda cópia.
+1. Com conta, antes da primeira leitura da página, o app olha se há plano neste navegador. Sem plano, é só uma leitura rápida do IndexedDB.
+2. Pergunta "Levar o plano deste navegador para a sua conta?", com o e-mail da conta e as viagens. "Agora não", Esc ou um clique fora deixam o plano aqui, e um aviso embaixo da navbar oferece levar depois.
+3. Envia todas as viagens locais como estão, com as atividades (menos as apagadas, que só esperavam um Desfazer) e os turnos ocupados, em partes de até 700 KB (o servidor aceita até 1 MB por pedido). O dono vem da sessão. Cada parte entra tudo ou nada, e só acrescenta o que a conta ainda não tem: uma viagem ou atividade que já está na conta fica como está, então mandar de novo não duplica nem grava por cima.
+4. Se a conta já tem outra viagem ativa, pergunta "Qual plano quer ver agora?", com as duas viagens. As duas ficam guardadas e não juntamos atividade por atividade. Esc ou um clique fora deixam a da conta. Se a conta não tem viagem ativa, a que subiu vira a ativa. A tela espera a resposta para abrir, já com a viagem escolhida.
+5. Com a confirmação de todas as partes, apaga a cópia local. Se uma falhar, mantém tudo local e mostra o aviso "Não deu para levar o plano deste navegador para a sua conta", com "Tentar de novo" (o limite é de 20 pedidos por hora).
+6. A partir daí, com conta, o plano é lido da conta; o navegador não guarda cópia.
 
 O banco marca de novo `criado_em` e, nas atividades feitas, `feita_em`: elas passam a ter a hora da subida.
 

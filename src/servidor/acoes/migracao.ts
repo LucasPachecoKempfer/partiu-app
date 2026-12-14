@@ -15,8 +15,8 @@ export type PlanoLevado = {
 };
 
 /**
- * Leva o plano sem conta para a conta, no primeiro login (src/repositorio/migracao.ts).
- * Passa por acaoProtegida como qualquer gravação, com o limite "migracao" (5 por hora).
+ * Leva o plano sem conta para a conta, no primeiro login (src/repositorio/migracao/levar-plano.ts),
+ * uma parte de cada vez. Passa por acaoProtegida como qualquer gravação, com o limite "migracao".
  * A posse não é conferida antes porque as viagens são novas para a conta: uma id que já é de
  * outra pessoa bate na chave primária, e o plano inteiro fica de fora.
  */

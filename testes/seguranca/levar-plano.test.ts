@@ -1,7 +1,8 @@
 /**
  * Levar o plano sem conta para a conta, do lado do banco (função migrar_plano), contra o Supabase
- * local. Sobe com as mesmas ids, tudo ou nada, sem duplicar quando sobe de novo, e sem alcançar o
- * plano de outra pessoa: nem pela id de uma viagem dela, nem chamando o banco direto com um dono forjado.
+ * local. Sobe com as mesmas ids, tudo ou nada, sem duplicar quando sobe de novo, só acrescentando o
+ * que a conta ainda não tem (uma cópia velha nunca grava por cima), e sem alcançar o plano de outra
+ * pessoa: nem pela id de uma viagem ou atividade dela, nem chamando o banco direto com um dono forjado.
  *
  * A Ana já tem um plano na conta; a Bia leva o plano do navegador dela.
  * Roda com `npm run test:seguranca` depois de `npx supabase start`.
@@ -110,6 +111,43 @@ describe.skipIf(!configurado)("levar o plano do navegador para a conta (função
     expect(await planoDaBia.listarBloqueados(doNavegador.viagem.id)).toHaveLength(1);
   });
 
+  it("subir de novo uma cópia velha não desfaz o que a pessoa mudou na conta", async () => {
+    const doNavegador = planoDoNavegador("Rio de Janeiro");
+    await migrarPlanoNoBanco(bia.cliente, [doNavegador]);
+
+    // Na conta, a Bia renomeia a viagem, tira o turno ocupado e marca o almoço como feito.
+    const [almoco] = doNavegador.atividades;
+    await planoDaBia.salvarViagem({ ...doNavegador.viagem, nome_destino: "Rio e Niterói" }, []);
+    await planoDaBia.salvarAtividade({ ...almoco, titulo: "Almoço na Urca", estado: "feita" });
+
+    // A cópia que ficou no navegador sobe de novo, com uma atividade nova feita lá depois.
+    const novaNoNavegador = atividade(doNavegador.viagem.id, { titulo: "Escadaria Selarón" });
+    await migrarPlanoNoBanco(bia.cliente, [
+      { ...doNavegador, atividades: [...doNavegador.atividades, novaNoNavegador] },
+    ]);
+
+    expect((await planoDaBia.listarViagens())[0].nome_destino).toBe("Rio e Niterói");
+    expect(await planoDaBia.listarBloqueados(doNavegador.viagem.id)).toEqual([]);
+    const atividades = await planoDaBia.listarAtividades(doNavegador.viagem.id);
+    expect(atividades.find((salva) => salva.id === almoco.id)).toMatchObject({
+      titulo: "Almoço na Urca",
+      estado: "feita",
+    });
+    // O que a conta ainda não tinha entra.
+    expect(atividades.map((salva) => salva.id)).toContain(novaNoNavegador.id);
+  });
+
+  it("em partes: a parte seguinte repete a viagem só para levar mais atividades", async () => {
+    const doNavegador = planoDoNavegador("Rio de Janeiro");
+    const [primeira, segunda] = doNavegador.atividades;
+    await migrarPlanoNoBanco(bia.cliente, [{ ...doNavegador, atividades: [primeira] }]);
+    await migrarPlanoNoBanco(bia.cliente, [{ ...doNavegador, atividades: [segunda], bloqueios: [] }]);
+
+    expect(await planoDaBia.listarAtividades(doNavegador.viagem.id)).toHaveLength(2);
+    // A viagem já estava na conta: a lista vazia da segunda parte não apagou o turno ocupado.
+    expect(await planoDaBia.listarBloqueados(doNavegador.viagem.id)).toEqual(doNavegador.bloqueios);
+  });
+
   it("numa conta que já tem viagem ativa, a que sobe fica guardada sem virar a ativa", async () => {
     const naConta = viagem("Recife");
     await planoDaBia.salvarViagem(naConta);
@@ -152,6 +190,22 @@ describe.skipIf(!configurado)("levar o plano do navegador para a conta (função
 
     expect(await planoDaBia.listarViagens()).toEqual([]);
     expect(await planoDaAna.listarAtividades(viagemDaAna.id)).toEqual([]);
+  });
+
+  it("uma atividade com a id de uma atividade de outra pessoa barra o plano inteiro", async () => {
+    const daAna = await planoDaAna.salvarAtividade(atividade(viagemDaAna.id, { titulo: "Acarajé" }));
+    try {
+      const doNavegador = planoDoNavegador("Rio de Janeiro");
+      const comAIdDaAna = atividade(doNavegador.viagem.id, { id: daAna.id, titulo: "Invadido" });
+      await expect(
+        migrarPlanoNoBanco(bia.cliente, [{ ...doNavegador, atividades: [comAIdDaAna] }]),
+      ).rejects.toMatchObject({ codigo: SEM_PERMISSAO });
+
+      expect(await planoDaBia.listarViagens()).toEqual([]);
+      expect(await planoDaAna.listarAtividades(viagemDaAna.id)).toMatchObject([{ id: daAna.id, titulo: "Acarajé" }]);
+    } finally {
+      await admin.from("atividade").delete().eq("id", daAna.id);
+    }
   });
 
   it("chamando o banco direto, um dono forjado é ignorado: o plano fica com quem entrou", async () => {

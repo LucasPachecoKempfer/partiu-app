@@ -23,6 +23,10 @@ Em 14/12/2026, a revisão de código da etapa 2 inteira achou mais quatro proble
 3. **Posse com uma consulta por viagem.** Um pedido de 400 atividades, cada uma de uma viagem diferente, fazia 400 consultas. Agora é uma só para a lista inteira (`plano-entre-pessoas.test.ts`).
 4. **Testes de segurança pulados em silêncio no CI.** Sem as chaves do Supabase, as suítes se pulavam e o check ficava verde. No CI, `ambiente.test.ts` agora falha.
 
+No PR de conta que veio depois:
+
+5. **Link de e-mail de outra pessoa levava o plano embora.** Entrar por um link de confirmação abre a conta dona do link. Quem clicasse no link de outra pessoa entraria na conta dela, e o plano deste navegador subiria sozinho. Agora o Partiu pergunta antes de levar, mostrando o e-mail da conta, com "Não é a sua conta? Sair". E a migração só acrescenta: uma cópia velha nunca grava por cima do que está na conta (`levar-plano.test.ts`).
+
 ## Por categoria
 
 | Categoria | Situação | Como o Partiu se protege |

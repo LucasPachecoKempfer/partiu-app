@@ -1,4 +1,5 @@
 import type { EscolhaDoPlano } from "./levar-plano";
+import { criarObservavel } from "./observavel";
 
 /**
  * A pergunta "Qual plano quer ver agora?" entre a migração (que espera a resposta) e a caixa
@@ -7,35 +8,20 @@ import type { EscolhaDoPlano } from "./levar-plano";
 
 export type PerguntaAberta = EscolhaDoPlano & { responder: (viagemId: string) => void };
 
-let aberta: PerguntaAberta | null = null;
-const ouvintes = new Set<() => void>();
-
-function avisarOuvintes() {
-  for (const ouvinte of ouvintes) ouvinte();
-}
+const pergunta = criarObservavel<PerguntaAberta | null>(null);
 
 /** Abre a pergunta e espera a resposta: a id da viagem escolhida. */
 export function perguntarQualPlano(escolha: EscolhaDoPlano): Promise<string> {
   return new Promise((resolver) => {
-    aberta = {
+    pergunta.mudar({
       ...escolha,
       responder(viagemId) {
-        aberta = null;
-        avisarOuvintes();
+        pergunta.mudar(null);
         resolver(viagemId);
       },
-    };
-    avisarOuvintes();
+    });
   });
 }
 
-export function perguntaAberta(): PerguntaAberta | null {
-  return aberta;
-}
-
-export function assinarPergunta(ouvinte: () => void): () => void {
-  ouvintes.add(ouvinte);
-  return () => {
-    ouvintes.delete(ouvinte);
-  };
-}
+export const perguntaAberta = pergunta.ler;
+export const assinarPergunta = pergunta.assinar;
