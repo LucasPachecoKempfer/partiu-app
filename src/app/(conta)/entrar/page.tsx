@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import type { z } from "zod";
 import { avisoDeEntrar, erroDoGoogle } from "@/esquemas/conta";
 import { MENSAGEM_DO_ERRO_DO_GOOGLE } from "@/servidor/acoes/mensagens-de-conta";
 import { usuarioDaSessao } from "@/servidor/sessao";
@@ -6,11 +7,15 @@ import { FormularioEntrar } from "./FormularioEntrar";
 
 export const metadata = { title: "Entrar" };
 
-const MENSAGEM_DO_AVISO = { "conta-apagada": "Sua conta foi apagada, com todas as viagens e atividades." };
+const MENSAGEM_DO_AVISO: Record<z.infer<typeof avisoDeEntrar>, string> = {
+  "conta-apagada": "Sua conta foi apagada, com todas as viagens e atividades.",
+  "sessao-acabou": "Sua sessão terminou. Entre de novo para ver o plano da sua conta.",
+};
 
 /**
  * `?erro=` vem da entrada com o Google (src/servidor/entrada-com-google.ts); `?aviso=`, de quem
- * acabou de apagar a conta (src/app/conta/ExcluirConta.tsx).
+ * acabou de apagar a conta (src/app/conta/ExcluirConta.tsx) ou teve a sessão encerrada sem sair
+ * (src/proxy.ts e src/repositorio/remoto/repositorio-remoto.ts).
  */
 export default async function Entrar({ searchParams }: PageProps<"/entrar">) {
   if (await usuarioDaSessao()) redirect("/");

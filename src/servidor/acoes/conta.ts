@@ -1,7 +1,6 @@
 "use server";
 
 import type { AuthError, SupabaseClient } from "@supabase/supabase-js";
-import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import {
   CAMPO_DO_CAPTCHA,
@@ -14,10 +13,10 @@ import {
   tokenDoCaptcha,
   type ErrosDosCampos,
 } from "@/esquemas/conta";
-import { COOKIE_SEM_CONTA, DURACAO_DA_ESCOLHA_EM_SEGUNDOS } from "../escolha-de-entrada";
+import { esquecerUsoSemConta, lembrarUsoSemConta } from "../escolha-sem-conta";
 import { exigirDentroDoLimite, ipDoPedido, LimiteExcedido } from "../seguranca/limite";
 import { exigirMesmaOrigem } from "../seguranca/origem";
-import { exigirUsuario, NaoEncontrado } from "../seguranca/posse";
+import { exigirUsuario, SemSessao } from "../seguranca/posse";
 import { exigirDentroDoLimiteComRegistro, registrarAcesso } from "../seguranca/registro-de-acesso";
 import { clienteSupabase } from "../supabase";
 import { ERRO_INESPERADO_NA_CONTA, mensagemDoErroDeConta } from "./mensagens-de-conta";
@@ -59,7 +58,8 @@ async function protegerPedido(valores: EstadoDaConta["valores"], trabalho: Traba
     return await trabalho(supabase);
   } catch (erro) {
     if (erro instanceof LimiteExcedido) return { erro: erro.message, valores };
-    if (erro instanceof NaoEncontrado) return { erro: mensagemDoErroDeConta("otp_expired"), valores };
+    // Nova senha sem a sessão que o link abriu: o link venceu ou já foi usado.
+    if (erro instanceof SemSessao) return { erro: mensagemDoErroDeConta("otp_expired"), valores };
     // Só o tipo do erro: a mensagem pode trazer o e-mail digitado.
     console.error("Erro em ação de conta", erro instanceof Error ? erro.name : "desconhecido");
     return { erro: ERRO_INESPERADO_NA_CONTA, valores };
@@ -105,7 +105,10 @@ export async function entrar(_anterior: EstadoDaConta, formulario: FormData): Pr
       options: { captchaToken: captchaDoFormulario(formulario) },
     });
     await registrarAcesso(supabase, error ? "login_falhou" : "login_ok");
-    if (!error) return PRONTO;
+    if (!error) {
+      await esquecerUsoSemConta();
+      return PRONTO;
+    }
     // O Supabase só responde "falta confirmar" com a senha certa: não revela quem tem conta.
     return { erro: mensagemDoErroDeConta(error.code), valores, faltaConfirmar: error.code === "email_not_confirmed" };
   });
@@ -193,6 +196,7 @@ export async function confirmarLink(_anterior: EstadoDaConta, formulario: FormDa
     if (error) return { erro: mensagemDoErroDeConta(error.code) };
     // O link abre a sessão: conta como uma entrada.
     await registrarAcesso(supabase, "login_ok");
+    await esquecerUsoSemConta();
     return PRONTO;
   });
   if (resultado === PRONTO) redirect(tipo === "senha" ? "/nova-senha" : "/");
@@ -255,13 +259,6 @@ async function registrarSaida(supabase: SupabaseClient): Promise<void> {
 /** "Usar sem conta" em Entrar: guarda a escolha para o planejador abrir direto das próximas vezes. */
 export async function usarSemConta(): Promise<void> {
   await exigirMesmaOrigem();
-  const loja = await cookies();
-  loja.set(COOKIE_SEM_CONTA, "sim", {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
-    path: "/",
-    maxAge: DURACAO_DA_ESCOLHA_EM_SEGUNDOS,
-  });
+  await lembrarUsoSemConta();
   redirect("/");
 }

@@ -1,7 +1,12 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { OPCOES_DOS_COOKIES_DA_SESSAO } from "./servidor/cookies-da-sessao";
-import { COOKIE_SEM_CONTA, precisaPassarPorEntrar } from "./servidor/escolha-de-entrada";
+import {
+  COOKIE_SEM_CONTA,
+  ENTRAR_COM_SESSAO_ACABADA,
+  paraOndeAntesDoPlanejador,
+  trouxeCookieDeSessao,
+} from "./servidor/escolha-de-entrada";
 
 /** De onde vem o CAPTCHA das telas de conta (o Turnstile, da Cloudflare): o script e a caixinha. */
 const ORIGEM_DO_CAPTCHA = "https://challenges.cloudflare.com";
@@ -11,7 +16,7 @@ const ORIGEM_DO_CAPTCHA = "https://challenges.cloudflare.com";
  * - Content-Security-Policy com nonce novo por pedido (contra XSS). Next.js aplica o nonce
  *   nos próprios scripts; o único script de fora é o do CAPTCHA, quando ele está configurado.
  * - Com as contas configuradas (etapa 2): renova a sessão do Supabase e manda para Entrar
- *   quem ainda não entrou nem escolheu "Usar sem conta".
+ *   quem ainda não entrou nem escolheu "Usar sem conta", e quem teve a sessão encerrada sem sair.
  * Os demais cabeçalhos (HSTS etc.) ficam em next.config.ts, para valer também nos arquivos estáticos.
  */
 export async function proxy(request: NextRequest) {
@@ -27,6 +32,8 @@ export async function proxy(request: NextRequest) {
   const url = process.env.SUPABASE_URL;
   const chave = process.env.SUPABASE_PUBLISHABLE_KEY;
   if (url && chave) {
+    // Antes do Supabase mexer neles: uma sessão que não renova tem os cookies apagados.
+    const trouxeSessao = trouxeCookieDeSessao(request.cookies.getAll().map((cookie) => cookie.name));
     const supabase = createServerClient(url, chave, {
       cookieOptions: OPCOES_DOS_COOKIES_DA_SESSAO,
       cookies: {
@@ -43,12 +50,14 @@ export async function proxy(request: NextRequest) {
     // Valida o token e renova a sessão se precisar. Não confie em getSession() no servidor.
     const { data } = await supabase.auth.getClaims();
 
-    const visita = {
+    const temSessao = Boolean(data?.claims);
+    const destino = paraOndeAntesDoPlanejador({
       caminho: request.nextUrl.pathname,
-      temSessao: Boolean(data?.claims),
+      temSessao,
+      sessaoAcabou: trouxeSessao && !temSessao,
       escolheuSemConta: request.cookies.has(COOKIE_SEM_CONTA),
-    };
-    if (precisaPassarPorEntrar(visita)) return redirecionarParaEntrar(request, resposta);
+    });
+    if (destino) return redirecionarParaEntrar(request, resposta, destino);
   }
 
   resposta.headers.set("Content-Security-Policy", csp);
@@ -86,10 +95,12 @@ function politicaDeConteudo(nonce: string): string {
 /**
  * Leva junto os cookies que o Supabase mexeu (um token vencido apagado, por exemplo).
  * O destino depende dos cookies de quem pediu, então a resposta não pode ficar em cache.
+ * Quando a sessão acabou, esquece também um "Usar sem conta" antigo, de antes de a pessoa entrar.
  */
-function redirecionarParaEntrar(request: NextRequest, resposta: NextResponse): NextResponse {
-  const redirecionamento = NextResponse.redirect(new URL("/entrar", request.url));
+function redirecionarParaEntrar(request: NextRequest, resposta: NextResponse, destino: string): NextResponse {
+  const redirecionamento = NextResponse.redirect(new URL(destino, request.url));
   resposta.cookies.getAll().forEach((cookie) => redirecionamento.cookies.set(cookie));
+  if (destino === ENTRAR_COM_SESSAO_ACABADA) redirecionamento.cookies.delete(COOKIE_SEM_CONTA);
   redirecionamento.headers.set("Cache-Control", "private, no-store");
   return redirecionamento;
 }

@@ -1,4 +1,5 @@
 import "server-only";
+import { isAuthRetryableFetchError } from "@supabase/supabase-js";
 import { cache } from "react";
 import { contasConfiguradas } from "./ambiente";
 import { nomeDaPessoa, primeiroNome } from "./nome-da-pessoa";
@@ -20,6 +21,8 @@ export const usuarioDaSessao = cache(async (): Promise<UsuarioDaSessao | null> =
   if (!contasConfiguradas()) return null;
   const supabase = await clienteSupabase();
   const { data, error } = await supabase.auth.getClaims();
+  // A página abre sem conta, mas fica no log: sem isso, o Supabase Auth fora do ar passaria despercebido.
+  if (error && isAuthRetryableFetchError(error)) console.error("Sessão: o Supabase Auth não respondeu.", error.name);
   const claims = data?.claims;
   if (error || !claims?.sub) return null;
 

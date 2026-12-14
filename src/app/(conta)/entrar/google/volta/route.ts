@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { codigoDaVolta } from "@/esquemas/conta";
 import { contasConfiguradas } from "@/servidor/ambiente";
 import { irPara, voltarParaEntrar } from "@/servidor/entrada-com-google";
+import { esquecerUsoSemConta } from "@/servidor/escolha-sem-conta";
 import { ipDoPedido, LimiteExcedido } from "@/servidor/seguranca/limite";
 import { exigirDentroDoLimiteComRegistro, registrarAcesso } from "@/servidor/seguranca/registro-de-acesso";
 import { clienteSupabase } from "@/servidor/supabase";
@@ -25,6 +26,10 @@ export async function GET(request: NextRequest) {
   const parametros = request.nextUrl.searchParams;
   // Quem desiste na tela do Google volta para Entrar sem aviso de erro: foi escolha, não falha.
   if (parametros.get("error") === "access_denied") return irPara("/entrar");
+  if (parametros.has("error")) {
+    registrarErroDoSupabase(parametros);
+    return voltarParaEntrar("google");
+  }
 
   const codigo = codigoDaVolta.safeParse(parametros.get("code"));
   if (!codigo.success) return voltarParaEntrar("google");
@@ -40,6 +45,15 @@ export async function GET(request: NextRequest) {
 }
 
 /**
+ * O Supabase voltou com um erro em vez do código (o gatilho que cria o perfil falhou, por exemplo).
+ * Vai para o log do servidor, só os códigos, e limpos: o endereço pode ter sido montado por qualquer um.
+ */
+function registrarErroDoSupabase(parametros: URLSearchParams) {
+  const limpo = (nome: string) => (parametros.get(nome) ?? "").replace(/[^\w-]/g, "").slice(0, 60);
+  console.error("Entrar com Google: o Supabase voltou com erro.", limpo("error"), limpo("error_code"));
+}
+
+/**
  * Confere o limite de pedidos e troca o código pela sessão. A falha só vai para o registro de
  * acesso quando alguém de fato tentou entrar: um link sem o verificador encheria a tabela com
  * pedidos que nem chegaram ao Supabase.
@@ -51,6 +65,7 @@ async function trocarCodigoPelaSessao(codigo: string): Promise<NextResponse> {
   const { error } = await supabase.auth.exchangeCodeForSession(codigo);
   if (!error) {
     await registrarAcesso(supabase, "login_ok");
+    await esquecerUsoSemConta();
     return irPara("/");
   }
   if (error.code !== SEM_O_VERIFICADOR) await registrarAcesso(supabase, "login_falhou");
