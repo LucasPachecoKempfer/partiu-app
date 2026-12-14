@@ -288,7 +288,7 @@ Segurança entra no desenho desde a primeira linha de código: cada requisito ab
 | Senha | Supabase Auth | bcrypt com salt em auth.users. Nenhuma tabela nossa guarda senha |
 | Sessão | Supabase Auth | Token de acesso curto e refresh token com rotação. Sair revoga; trocar a senha encerra as outras sessões |
 | Redefinição de senha | Supabase Auth | Link de uso único com validade curta |
-| Registro de acesso | Servidor do Partiu | Tabela `registro_acesso` (decidido pelo Lucas em 13/12/2026): entrada, falha, cadastro, pedido de nova senha, troca de senha, saída e limite estourado, com IP e navegador. O servidor só insere, sem a chave secreta; ninguém lê pelo app |
+| Registro de acesso | Servidor do Partiu | Tabela `registro_acesso` (decidido pelo Lucas em 13/12/2026): entrada, falha, cadastro, pedido de nova senha, troca de senha, saída e limite estourado, com IP e navegador. O servidor só insere, sem a chave secreta; a pessoa lê só as próprias linhas, no "Baixar meus dados" |
 
 ### Contas e senhas
 
@@ -336,7 +336,7 @@ Segurança entra no desenho desde a primeira linha de código: cada requisito ab
 
 - A pessoa pode baixar seus dados e apagar a conta. Apagar a conta remove viagens, atividades e sessões.
 - Logs não guardam conteúdo das atividades, só eventos de acesso, e são apagados depois de 90 dias (decidido pelo Lucas em 13/12/2026; uma tarefa diária do `pg_cron` apaga o `registro_acesso` antigo).
-- Os dois ficam em Perfil e conta (`/conta`). Baixar meus dados monta um arquivo JSON com a conta, as viagens, as atividades (as apagadas com Desfazer também) e os turnos ocupados (`src/servidor/dados-da-conta.ts`). Excluir conta pede o e-mail digitado e chama `apagar_minha_conta()` (`supabase/migrations/20261213200000_apagar_a_conta.sql`), que apaga o usuário do Supabase Auth: perfil, viagens, atividades, turnos ocupados e sessões vão junto, e o registro de acesso fica sem o dono.
+- Os dois ficam em Perfil e conta (`/conta`). Baixar meus dados monta um arquivo JSON com a conta (com o que o Google mandou, para quem entra com ele), as viagens, as atividades (as apagadas com Desfazer também), os turnos ocupados e o registro de acesso da pessoa (`src/servidor/dados-da-conta.ts`). Excluir conta pede o e-mail digitado e uma entrada de até 10 minutos atrás, e chama `apagar_minha_conta()` (`supabase/migrations/20261213200000_apagar_a_conta.sql`), que apaga o usuário do Supabase Auth: perfil, viagens, atividades, turnos ocupados e sessões vão junto, e o registro de acesso fica sem o dono.
 
 ## Perguntas em aberto
 

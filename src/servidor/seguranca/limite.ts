@@ -2,6 +2,7 @@ import "server-only";
 import { Ratelimit } from "@upstash/ratelimit";
 import { headers } from "next/headers";
 import { redis } from "../redis";
+import { descreverErro } from "./descrever-erro";
 
 /**
  * Limite de pedidos com contador no Redis (decisão do Lucas, 10/12/2026).
@@ -57,15 +58,29 @@ export async function ipDoPedido(): Promise<string> {
   return cabecalhos.get("x-real-ip") ?? cabecalhos.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "desconhecido";
 }
 
-/** Lança LimiteExcedido se a chave (IP ou id do usuário) passou do limite. */
+/**
+ * Lança LimiteExcedido se a chave (IP ou id do usuário) passou do limite.
+ * Quando o Redis demora demais, o Upstash deixa o pedido passar (`reason: "timeout"`): melhor que
+ * travar o app inteiro, mas o limite fica desligado sem ninguém ver, então vai para o log.
+ */
 export async function exigirDentroDoLimite(tipo: TipoLimite, chave: string): Promise<void> {
-  const { success, reset } = await limitador(tipo).limit(chave);
+  const { success, reset, reason } = await limitador(tipo).limit(chave);
+  if (reason === "timeout") console.error("Limite de pedidos sem resposta do Redis: o pedido passou.", tipo);
   if (!success) throw new LimiteExcedido(await primeiraRecusaDaJanela(tipo, chave, reset));
 }
 
-/** Marca no Redis, até a janela acabar (`reset`, em milissegundos), que esta chave já foi recusada. */
+/**
+ * Marca no Redis, até a janela acabar (`reset`, em milissegundos), que esta chave já foi recusada.
+ * Se a marcação falhar, a recusa continua valendo (a pessoa lê "Muitas tentativas", e não um erro
+ * genérico); só não vai para o registro de acesso.
+ */
 async function primeiraRecusaDaJanela(tipo: TipoLimite, chave: string, reset: number): Promise<boolean> {
   const ateAJanelaAcabar = Math.max(1000, reset - Date.now());
-  const marcou = await redis().set(`partiu:recusa-registrada:${tipo}:${chave}`, 1, { nx: true, px: ateAJanelaAcabar });
-  return marcou === "OK";
+  try {
+    const marcou = await redis().set(`partiu:recusa-registrada:${tipo}:${chave}`, 1, { nx: true, px: ateAJanelaAcabar });
+    return marcou === "OK";
+  } catch (erro) {
+    console.error("Limite de pedidos: não deu para marcar a recusa.", descreverErro(erro));
+    return false;
+  }
 }

@@ -35,7 +35,7 @@ export function FormularioConfirmar({ tokenHash, tipo }: { tokenHash: string; ti
         <input type="hidden" name="token_hash" value={tokenHash} />
         <input type="hidden" name="tipo" value={tipo} />
         <AvisoDeErro texto={estado.erro} />
-        {estado.erro ? (
+        {estado.linkVencido ? (
           <LinkParaPedirOutro tipo={tipo} />
         ) : (
           <Botao type="submit" disabled={enviando} className="w-full">

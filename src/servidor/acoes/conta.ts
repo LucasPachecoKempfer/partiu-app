@@ -14,11 +14,13 @@ import {
   type ErrosDosCampos,
 } from "@/esquemas/conta";
 import { esquecerUsoSemConta, lembrarUsoSemConta } from "../escolha-sem-conta";
+import { descreverErro } from "../seguranca/descrever-erro";
 import { exigirDentroDoLimite, ipDoPedido, LimiteExcedido } from "../seguranca/limite";
 import { exigirMesmaOrigem } from "../seguranca/origem";
 import { exigirUsuario, SemSessao } from "../seguranca/posse";
 import { exigirDentroDoLimiteComRegistro, registrarAcesso } from "../seguranca/registro-de-acesso";
 import { clienteSupabase } from "../supabase";
+import { destinoDepoisDeEntrar } from "../volta-para-a-conta";
 import { ERRO_INESPERADO_NA_CONTA, mensagemDoErroDeConta } from "./mensagens-de-conta";
 
 /**
@@ -42,6 +44,11 @@ export type EstadoDaConta = {
   enviadoPara?: string;
   /** Entrou com um e-mail ainda não confirmado: a tela oferece mandar o link de novo. */
   faltaConfirmar?: boolean;
+  /**
+   * O link do e-mail venceu ou já foi usado: a tela troca o botão pelo caminho para pedir outro.
+   * Nos outros erros (limite, internet), o link ainda vale e o botão fica.
+   */
+  linkVencido?: boolean;
 };
 
 /** Deu certo e a pessoa muda de página: o redirect fica fora do try (ele lança para funcionar). */
@@ -60,8 +67,8 @@ async function protegerPedido(valores: EstadoDaConta["valores"], trabalho: Traba
     if (erro instanceof LimiteExcedido) return { erro: erro.message, valores };
     // Nova senha sem a sessão que o link abriu: o link venceu ou já foi usado.
     if (erro instanceof SemSessao) return { erro: mensagemDoErroDeConta("otp_expired"), valores };
-    // Só o tipo do erro: a mensagem pode trazer o e-mail digitado.
-    console.error("Erro em ação de conta", erro instanceof Error ? erro.name : "desconhecido");
+    // Nunca a mensagem de um erro do Supabase Auth: ela pode trazer o e-mail digitado.
+    console.error("Erro em ação de conta", descreverErro(erro));
     return { erro: ERRO_INESPERADO_NA_CONTA, valores };
   }
 }
@@ -112,7 +119,7 @@ export async function entrar(_anterior: EstadoDaConta, formulario: FormData): Pr
     // O Supabase só responde "falta confirmar" com a senha certa: não revela quem tem conta.
     return { erro: mensagemDoErroDeConta(error.code), valores, faltaConfirmar: error.code === "email_not_confirmed" };
   });
-  if (resultado === PRONTO) redirect("/");
+  if (resultado === PRONTO) redirect(await destinoDepoisDeEntrar());
   return resultado;
 }
 
@@ -188,18 +195,18 @@ export async function confirmarLink(_anterior: EstadoDaConta, formulario: FormDa
     token_hash: campo(formulario, "token_hash"),
     tipo: campo(formulario, "tipo"),
   });
-  if (!entrada.success) return { erro: mensagemDoErroDeConta("otp_expired") };
+  if (!entrada.success) return { erro: mensagemDoErroDeConta("otp_expired"), linkVencido: true };
 
   const { token_hash, tipo } = entrada.data;
   const resultado = await protegerPedido({}, async (supabase) => {
     const { error } = await supabase.auth.verifyOtp({ token_hash, type: tipo === "senha" ? "recovery" : "email" });
-    if (error) return { erro: mensagemDoErroDeConta(error.code) };
+    if (error) return { erro: mensagemDoErroDeConta(error.code), linkVencido: error.code === "otp_expired" };
     // O link abre a sessão: conta como uma entrada.
     await registrarAcesso(supabase, "login_ok");
     await esquecerUsoSemConta();
     return PRONTO;
   });
-  if (resultado === PRONTO) redirect(tipo === "senha" ? "/nova-senha" : "/");
+  if (resultado === PRONTO) redirect(tipo === "senha" ? "/nova-senha" : await destinoDepoisDeEntrar());
   return resultado;
 }
 
@@ -249,7 +256,7 @@ async function registrarSaida(supabase: SupabaseClient): Promise<void> {
     await exigirDentroDoLimite("gravacao", usuarioId);
   } catch (erro) {
     if (!(erro instanceof LimiteExcedido)) {
-      console.error("Sair: o limite de pedidos falhou.", erro instanceof Error ? erro.name : "desconhecido");
+      console.error("Sair: o limite de pedidos falhou.", descreverErro(erro));
     }
     return;
   }

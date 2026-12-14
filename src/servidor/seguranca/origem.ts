@@ -1,6 +1,7 @@
 import "server-only";
 import { headers } from "next/headers";
 import { ambiente } from "../ambiente";
+import { OrigemRecusada } from "./descrever-erro";
 
 /**
  * Proteção contra CSRF, em camadas:
@@ -14,7 +15,5 @@ export async function exigirMesmaOrigem(): Promise<void> {
   const cabecalhos = await headers();
   const origem = cabecalhos.get("origin");
   const esperado = new URL(ambiente().SITE_URL).origin;
-  if (origem !== esperado) {
-    throw new Error("Origem do pedido não permitida.");
-  }
+  if (origem !== esperado) throw new OrigemRecusada(origem);
 }

@@ -2,6 +2,7 @@ import "server-only";
 import { isIP } from "node:net";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { headers } from "next/headers";
+import { descreverErro } from "./descrever-erro";
 import { exigirDentroDoLimite, ipDoPedido, LimiteExcedido, type TipoLimite } from "./limite";
 
 /**
@@ -40,7 +41,7 @@ export async function registrarAcesso(supabase: SupabaseClient, evento: EventoDe
     });
     if (error) console.error("Registro de acesso não gravado", evento, error.code);
   } catch (erro) {
-    console.error("Registro de acesso não gravado", evento, erro instanceof Error ? erro.name : "desconhecido");
+    console.error("Registro de acesso não gravado", evento, descreverErro(erro));
   }
 }
 

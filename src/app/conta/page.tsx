@@ -42,8 +42,8 @@ export default async function PaginaDaConta() {
 
           <Cartao titulo="Seus dados">
             <p className="text-texto-suave">
-              Um arquivo com a sua conta, as viagens, as atividades e os turnos ocupados, para guardar ou levar para
-              outro lugar.
+              Um arquivo com a sua conta, as viagens, as atividades, os turnos ocupados e as entradas na conta dos
+              últimos 90 dias, para guardar ou levar para outro lugar.
             </p>
             <BaixarMeusDados />
           </Cartao>

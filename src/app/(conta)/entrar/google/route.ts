@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { contasConfiguradas } from "@/servidor/ambiente";
+import { descreverErro } from "@/servidor/seguranca/descrever-erro";
 import { enderecoDaVolta, voltarParaEntrar } from "@/servidor/entrada-com-google";
 import { ipDoPedido, LimiteExcedido } from "@/servidor/seguranca/limite";
 import { exigirDentroDoLimiteComRegistro } from "@/servidor/seguranca/registro-de-acesso";
@@ -20,8 +21,7 @@ export async function GET() {
     return await irParaOGoogle();
   } catch (erro) {
     if (erro instanceof LimiteExcedido) return voltarParaEntrar("muitas-tentativas");
-    // Só o tipo do erro, como nas ações de conta.
-    console.error("Entrar com Google: erro inesperado na ida.", erro instanceof Error ? erro.name : "desconhecido");
+    console.error("Entrar com Google: erro inesperado na ida.", descreverErro(erro));
     return voltarParaEntrar("google");
   }
 }
@@ -36,7 +36,7 @@ async function irParaOGoogle(): Promise<NextResponse> {
     options: { redirectTo: enderecoDaVolta(), skipBrowserRedirect: true },
   });
   if (error || !data.url) {
-    console.error("Entrar com Google: o Supabase não deu o endereço do Google.", error?.name);
+    console.error("Entrar com Google: o Supabase não deu o endereço do Google.", error ? descreverErro(error) : "sem endereço");
     return voltarParaEntrar("google");
   }
   return NextResponse.redirect(data.url);

@@ -11,6 +11,7 @@ const falsos = vi.hoisted(() => ({
   signInWithOAuth: vi.fn(),
   exchangeCodeForSession: vi.fn(),
   esquecerUsoSemConta: vi.fn(),
+  destinoDepoisDeEntrar: vi.fn(),
 }));
 
 vi.mock("@/servidor/ambiente", () => ({
@@ -27,6 +28,7 @@ vi.mock("@/servidor/seguranca/registro-de-acesso", () => ({
   registrarAcesso: falsos.registrarAcesso,
 }));
 vi.mock("@/servidor/escolha-sem-conta", () => ({ esquecerUsoSemConta: falsos.esquecerUsoSemConta }));
+vi.mock("@/servidor/volta-para-a-conta", () => ({ destinoDepoisDeEntrar: falsos.destinoDepoisDeEntrar }));
 vi.mock("@/servidor/seguranca/limite", async (importarOriginal) => ({
   ...(await importarOriginal<typeof import("@/servidor/seguranca/limite")>()),
   ipDoPedido: async () => "203.0.113.7",
@@ -76,6 +78,7 @@ describe("voltar do Google", () => {
   beforeEach(() => {
     falsos.exigirDentroDoLimite.mockResolvedValue(undefined);
     falsos.exchangeCodeForSession.mockResolvedValue({ error: null });
+    falsos.destinoDepoisDeEntrar.mockResolvedValue("/");
     vi.spyOn(console, "error").mockImplementation(() => {});
   });
 
@@ -89,6 +92,12 @@ describe("voltar do Google", () => {
     expect(resposta.headers.get("location")).toBe("http://localhost:3000/");
     expect(falsos.registrarAcesso).toHaveBeenCalledWith(expect.anything(), "login_ok");
     expect(falsos.esquecerUsoSemConta).toHaveBeenCalled();
+  });
+
+  it("quem saiu para entrar de novo antes de apagar a conta volta para Perfil e conta", async () => {
+    falsos.destinoDepoisDeEntrar.mockResolvedValue("/conta");
+    const resposta = await volta("code=codigo-do-google");
+    expect(resposta.headers.get("location")).toBe("http://localhost:3000/conta");
   });
 
   it("quando o Supabase volta com erro, registra os códigos limpos no log e volta para Entrar", async () => {

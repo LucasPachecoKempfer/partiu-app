@@ -1,11 +1,13 @@
 /**
  * Registro de acesso (supabase/migrations/20261213180000_registro_de_acesso.sql) contra o Supabase local.
- * O servidor grava sem a chave secreta, então as regras do banco é que seguram: só inserir, quem
- * não entrou grava sem dono, quem entrou grava só com o próprio id, e ninguém lê, altera nem apaga.
+ * O servidor grava sem a chave secreta, então as regras do banco é que seguram: quem não entrou
+ * grava sem dono, quem entrou grava só com o próprio id e lê só as próprias linhas, para o
+ * "Baixar meus dados" (20261214180000_registro_de_acesso_da_pessoa.sql), e ninguém altera nem apaga.
  */
 import { randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { lerDadosDaConta } from "@/servidor/dados-da-conta";
 import { apagarContas, configurado, criarAdmin, criarAnonimo, criarPessoa, type PessoaDeTeste } from "./apoio";
 
 /** Marca as linhas deste arquivo, para conferir e apagar só elas no fim. */
@@ -61,11 +63,33 @@ describe.skipIf(!configurado)("registro de acesso", () => {
     expect(semDono.error?.code).toBe("42501");
   });
 
-  it("ninguém lê o registro pelo app, nem as próprias linhas", async () => {
-    const pelaAna = await ana.cliente.from("registro_acesso").select("*");
-    expect(pelaAna.error?.code).toBe("42501");
-    const semConta = await criarAnonimo().from("registro_acesso").select("*");
-    expect(semConta.error?.code).toBe("42501");
+  it("quem entrou lê só as próprias linhas, e só o evento, o IP, o navegador e a hora", async () => {
+    await bia.cliente.from("registro_acesso").insert(evento({ evento: "saida", usuario_id: bia.id }));
+
+    // Já há a linha sem dono do "cadastro" e a da Bia: a Ana não vê nenhuma das duas.
+    const { data, error } = await ana.cliente.from("registro_acesso").select("evento, ip, agente, criado_em");
+    expect(error).toBeNull();
+    expect(data?.map((linha) => linha.evento)).toEqual(["login_ok"]);
+    expect(data?.[0]).toMatchObject({ ip: "203.0.113.7", agente: AGENTE });
+  });
+
+  it("o arquivo de Baixar meus dados leva as linhas da pessoa, e só elas", async () => {
+    const { registro_de_acesso } = await lerDadosDaConta(ana.cliente);
+    expect(registro_de_acesso).toEqual([
+      { evento: "login_ok", ip: "203.0.113.7", agente: AGENTE, criado_em: expect.any(String) },
+    ]);
+  });
+
+  it("o dono e o número da linha ficam de fora do que dá para ler", async () => {
+    const dono = await ana.cliente.from("registro_acesso").select("usuario_id");
+    expect(dono.error?.code).toBe("42501");
+    const numero = await ana.cliente.from("registro_acesso").select("id");
+    expect(numero.error?.code).toBe("42501");
+  });
+
+  it("quem não entrou não lê nada", async () => {
+    const { error } = await criarAnonimo().from("registro_acesso").select("evento");
+    expect(error?.code).toBe("42501");
   });
 
   it("ninguém altera nem apaga uma linha pelo app", async () => {
