@@ -23,7 +23,9 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="pt-BR" className={`${fonteTitulo.variable} ${fonteTexto.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col">
-        <ProvedorDoRepositorio modo={usuario ? "conta" : "navegador"}>{children}</ProvedorDoRepositorio>
+        <ProvedorDoRepositorio modo={usuario ? "conta" : "navegador"} emailDaConta={usuario?.email}>
+          {children}
+        </ProvedorDoRepositorio>
       </body>
     </html>
   );

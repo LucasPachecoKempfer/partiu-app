@@ -52,7 +52,7 @@ Planejador de férias que divide cada dia em três turnos fixos (**Manhã**, **T
 - **Criar conta e Esqueci minha senha:** a conta só vale depois do link mandado por e-mail, e o link abre uma página com um botão que confirma.
 - **Plano na conta:** com conta, o plano fica no banco e abre em qualquer computador. Sem conta, continua só no navegador.
 - **Aviso sem conta:** quem usa sem conta e já tem um plano vê, embaixo da navbar, que ele fica só neste navegador, com o botão "Criar conta para não perder".
-- **Levar o plano para a conta:** ao entrar, o plano feito sem conta neste navegador sobe para a conta com os mesmos ids. Se a conta já tinha outro, o Partiu pergunta qual ver.
+- **Levar o plano para a conta:** ao entrar, o Partiu pergunta se leva para a conta o plano feito sem conta neste navegador, mostrando o e-mail da conta. Ele sobe com os mesmos ids e só acrescenta o que a conta ainda não tem. Se a conta já tinha outro, o Partiu pergunta qual ver.
 - **Perfil e conta:** pelo menu do avatar, a pessoa baixa um arquivo com todos os seus dados ou apaga a conta com o plano inteiro, depois de digitar o e-mail.
 - **CAPTCHA que quase nunca aparece:** o Turnstile, da Cloudflare, confere sozinho e só pede para marcar a caixinha quando desconfia.
 

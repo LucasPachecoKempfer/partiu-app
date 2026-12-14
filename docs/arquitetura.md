@@ -170,7 +170,7 @@ Ativar uma viagem desativa a anterior na mesma transação; o índice único bar
 
 ## Fluxo de migração do plano sem conta para a conta
 
-No primeiro login, o plano do navegador sobe inteiro numa única chamada, com os mesmos ids, e a cópia local só é apagada quando o servidor confirma. Quem dispara é o repositório remoto, antes de cada leitura (`src/repositorio/migracao/antes-de-ler.ts`): assim a tela já abre com o plano que subiu.
+No primeiro login, o Partiu pergunta antes, mostrando o e-mail da conta. Se a pessoa aceita, o plano do navegador sobe em partes de até 700 KB, com os mesmos ids, e a cópia local só é apagada quando o servidor confirma todas. Quem dispara é o repositório remoto, antes de cada leitura (`src/repositorio/migracao/antes-de-ler.ts`): assim a tela já abre com o plano que subiu.
 
 ```mermaid
 sequenceDiagram
@@ -178,14 +178,15 @@ sequenceDiagram
   participant S as levarPlanoParaConta (limite "migracao")
   participant B as Supabase (migrar_plano)
   N->>N: há plano neste navegador?
-  N->>S: envia viagens + atividades + turnos ocupados
+  N->>N: "Levar o plano deste navegador para a sua conta?" (com o e-mail)
+  N->>S: envia viagens + atividades + turnos ocupados, uma parte por vez
   S->>S: origem, sessão, limite, Zod .strict(), dono vem da sessão
   S->>B: migrar_plano, como a pessoa (tudo ou nada)
   alt alguma id já é de outra pessoa, ou algo inválido
     B-->>S: erro (chave primária ou regra da viagem)
-    S-->>N: recusa o plano inteiro; a cópia local fica para a próxima vez
+    S-->>N: recusa a parte; a cópia local fica, e o aviso oferece tentar de novo
   else tudo certo
-    B-->>S: gravado, com as mesmas ids (mandar de novo não duplica)
+    B-->>S: só o que a conta ainda não tinha, com as mesmas ids (nada grava por cima)
     S-->>N: confirmado, com a viagem que já estava ativa na conta, se houver
     N->>N: apaga a cópia local
     opt a conta já tinha outra viagem ativa

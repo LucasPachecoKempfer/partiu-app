@@ -53,20 +53,25 @@ function atividade(campos: Partial<AtividadeEntrada> = {}): AtividadeEntrada {
 
 describe("levar o plano do navegador para a conta", () => {
   let local: RepositorioLocal;
+  /** Cada parte que chegou ao servidor, em ordem. */
+  let enviadas: PlanoDoNavegador[];
   let enviado: PlanoDoNavegador | null;
   let resposta: Resultado<PlanoLevado>;
   let dependencias: DependenciasDaMigracao;
 
   beforeEach(() => {
     local = criarRepositorioLocal({ fabrica: new IDBFactory() });
+    enviadas = [];
     enviado = null;
     resposta = { ok: true, dados: { viagemAtivaDaConta: null } };
     dependencias = {
       local,
       levarParaConta: async (plano) => {
+        enviadas.push(plano);
         enviado = plano;
         return resposta;
       },
+      perguntarSeLeva: vi.fn(async () => true),
       perguntarQualPlano: vi.fn(async () => SALVADOR_NA_CONTA.id),
       ativarNaConta: vi.fn(async () => {}),
     };
@@ -81,7 +86,28 @@ describe("levar o plano do navegador para a conta", () => {
     expect(enviado).toBeNull();
   });
 
-  it("manda tudo numa chamada só, com as mesmas ids, sem as atividades apagadas", async () => {
+  it("pergunta antes, com as viagens do navegador, a ativa primeiro", async () => {
+    await local.salvarViagem(RIO);
+    await local.salvarViagem(OURO_PRETO);
+    await local.ativarViagem(OURO_PRETO.id);
+
+    await levarPlanoDoNavegador(dependencias);
+    expect(dependencias.perguntarSeLeva).toHaveBeenCalledWith([
+      expect.objectContaining({ id: OURO_PRETO.id }),
+      expect.objectContaining({ id: RIO.id }),
+    ]);
+  });
+
+  it("com \"Agora não\", não manda nada e o plano fica neste navegador", async () => {
+    await local.salvarViagem(RIO);
+    dependencias.perguntarSeLeva = async () => false;
+
+    await expect(levarPlanoDoNavegador(dependencias)).resolves.toBe("ficou_no_navegador");
+    expect(enviadas).toEqual([]);
+    expect(await local.listarViagens()).toHaveLength(1);
+  });
+
+  it("um plano pequeno vai numa chamada só, com as mesmas ids, sem as atividades apagadas", async () => {
     const almoco = atividade();
     const apagada = atividade({ titulo: "Apagada" });
     const ceia = { id: crypto.randomUUID(), viagem_id: RIO.id, data: "2026-12-24", turno: "noite" as const };
@@ -123,6 +149,46 @@ describe("levar o plano do navegador para a conta", () => {
     expect(await local.listarViagens()).toHaveLength(1);
   });
 
+  describe("um plano maior que o teto de cada pedido", () => {
+    const atividades = Array.from({ length: 30 }, (_vazio, posicao) => atividade({ titulo: `Passeio ${posicao}` }));
+
+    beforeEach(async () => {
+      await local.salvarViagem(RIO);
+      await local.salvarAtividades(atividades);
+      dependencias.tamanhoMaximoDaParte = 4_000;
+    });
+
+    it("vai em partes, e todas as atividades chegam", async () => {
+      await expect(levarPlanoDoNavegador(dependencias)).resolves.toBe("levado");
+      expect(enviadas.length).toBeGreaterThan(1);
+      const chegaram = enviadas.flatMap((parte) => parte.flatMap((item) => item.atividades.map((enviada) => enviada.id)));
+      expect(chegaram.sort()).toEqual(atividades.map((criada) => criada.id).sort());
+      expect(await local.listarViagens()).toEqual([]);
+    });
+
+    it("se uma parte falhar, guarda tudo no navegador para tentar de novo", async () => {
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      dependencias.levarParaConta = async (plano) => {
+        enviadas.push(plano);
+        return enviadas.length === 1 ? resposta : { ok: false, erro: "Não deu para salvar." };
+      };
+
+      await expect(levarPlanoDoNavegador(dependencias)).resolves.toBe("falhou");
+      expect(await local.listarAtividades(RIO.id)).toHaveLength(atividades.length);
+    });
+
+    it("a viagem ativa da conta vem da primeira parte, de antes do plano chegar", async () => {
+      dependencias.levarParaConta = async (plano) => {
+        enviadas.push(plano);
+        // Depois da primeira parte, o servidor já não acharia a viagem de antes.
+        return { ok: true, dados: { viagemAtivaDaConta: enviadas.length === 1 ? SALVADOR_NA_CONTA : null } };
+      };
+
+      await levarPlanoDoNavegador(dependencias);
+      expect(dependencias.perguntarQualPlano).toHaveBeenCalled();
+    });
+  });
+
   it("se a chamada nem chegar ao servidor (sem internet), também guarda tudo", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     await local.salvarViagem(RIO);
@@ -158,6 +224,15 @@ describe("levar o plano do navegador para a conta", () => {
       dependencias.perguntarQualPlano = async () => RIO.id;
       await levarPlanoDoNavegador(dependencias);
       expect(dependencias.ativarNaConta).toHaveBeenCalledWith(RIO.id);
+    });
+
+    it("se ativar a escolhida falhar, o plano subiu do mesmo jeito", async () => {
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      dependencias.perguntarQualPlano = async () => RIO.id;
+      dependencias.ativarNaConta = async () => {
+        throw new Error("Não encontrado.");
+      };
+      await expect(levarPlanoDoNavegador(dependencias)).resolves.toBe("levado");
     });
 
     it("escolher a da conta deixa tudo como estava", async () => {

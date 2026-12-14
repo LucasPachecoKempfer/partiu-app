@@ -16,8 +16,11 @@ const REGRAS = {
   gravacao: { pedidos: 120, janela: "1 m" },
   /** Leituras do plano: por usuário. Abrir uma tela lê o plano numa chamada só. */
   leitura: { pedidos: 300, janela: "1 m" },
-  /** Migração do plano local para a conta: rara e pesada. */
-  migracao: { pedidos: 5, janela: "1 h" },
+  /**
+   * Migração do plano local para a conta: rara e pesada. Cada pedido leva até 700 KB, e um plano
+   * grande vai em algumas partes (src/repositorio/migracao/partes-do-plano.ts).
+   */
+  migracao: { pedidos: 20, janela: "1 h" },
 } as const;
 
 export type TipoLimite = keyof typeof REGRAS;
