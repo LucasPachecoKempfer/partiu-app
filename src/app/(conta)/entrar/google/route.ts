@@ -10,17 +10,26 @@ import { clienteSupabase } from "@/servidor/supabase";
  * É um link e não um formulário porque a CSP tem form-action 'self', e o navegador barraria o
  * redirecionamento para o Google depois de um POST. Começar não muda dado nenhum: só grava o
  * verificador do PKCE, que a volta confere.
+ * Qualquer falha (o Redis do limite fora do ar, por exemplo) volta para Entrar com o aviso, e
+ * não numa página 500 em branco.
  */
 export async function GET() {
   if (!contasConfiguradas()) return new NextResponse(null, { status: 404 });
 
-  const supabase = await clienteSupabase();
   try {
-    await exigirDentroDoLimiteComRegistro(supabase, "login", await ipDoPedido());
+    return await irParaOGoogle();
   } catch (erro) {
     if (erro instanceof LimiteExcedido) return voltarParaEntrar("muitas-tentativas");
-    throw erro;
+    // Só o tipo do erro, como nas ações de conta.
+    console.error("Entrar com Google: erro inesperado na ida.", erro instanceof Error ? erro.name : "desconhecido");
+    return voltarParaEntrar("google");
   }
+}
+
+/** Confere o limite de pedidos e pede ao Supabase o endereço da tela do Google. */
+async function irParaOGoogle(): Promise<NextResponse> {
+  const supabase = await clienteSupabase();
+  await exigirDentroDoLimiteComRegistro(supabase, "login", await ipDoPedido());
 
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: "google",
