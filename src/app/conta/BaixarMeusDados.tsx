@@ -3,22 +3,28 @@
 import { useState } from "react";
 import { Botao } from "@/componentes/Botao";
 import { baixarMeusDados } from "@/servidor/acoes/minha-conta";
+import { pedirAoServidor, tratarAFalha } from "./resposta-do-servidor";
+
+const FALHOU = "Não deu para preparar o arquivo agora. Tente de novo.";
+
+/**
+ * Quanto tempo o endereço do arquivo fica valendo depois do clique. O Safari começa o download
+ * depois do clique, e não durante: liberar o endereço na hora cancelava o arquivo.
+ */
+const ESPERA_PARA_LIBERAR_EM_MS = 60_000;
 
 /** Pede os dados ao servidor e salva como um arquivo JSON no computador da pessoa. */
 export function BaixarMeusDados() {
   const [baixando, setBaixando] = useState(false);
-  const [falhou, setFalhou] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
 
   async function baixar() {
     setBaixando(true);
-    setFalhou(false);
-    const resultado = await baixarMeusDados();
+    setErro(null);
+    const resultado = await pedirAoServidor(() => baixarMeusDados());
     setBaixando(false);
-    if (!resultado.ok) {
-      setFalhou(true);
-      return;
-    }
-    salvarArquivo(`partiu-meus-dados-${dataDeHoje()}.json`, resultado.dados);
+    if (resultado?.ok) salvarArquivo(`partiu-meus-dados-${dataDeHoje()}.json`, resultado.dados);
+    else setErro(tratarAFalha(resultado, FALHOU));
   }
 
   return (
@@ -26,9 +32,9 @@ export function BaixarMeusDados() {
       <Botao variante="secundario" onClick={baixar} disabled={baixando}>
         {baixando ? "Preparando o arquivo…" : "Baixar meus dados"}
       </Botao>
-      {falhou && (
+      {erro && (
         <p role="alert" className="text-menor font-semibold text-coral-texto">
-          Não deu para preparar o arquivo agora. Tente de novo.
+          {erro}
         </p>
       )}
     </>
@@ -51,5 +57,5 @@ function salvarArquivo(nome: string, conteudo: unknown) {
   link.href = endereco;
   link.download = nome;
   link.click();
-  URL.revokeObjectURL(endereco);
+  setTimeout(() => URL.revokeObjectURL(endereco), ESPERA_PARA_LIBERAR_EM_MS);
 }

@@ -16,6 +16,7 @@ const falsos = vi.hoisted(() => ({
   registrarAcesso: vi.fn(),
   exigirDentroDoLimite: vi.fn(),
   redirect: vi.fn(),
+  destinoDepoisDeEntrar: vi.fn(),
 }));
 
 vi.mock("@/servidor/supabase", () => ({
@@ -47,6 +48,7 @@ vi.mock("@/servidor/escolha-sem-conta", () => ({
   lembrarUsoSemConta: vi.fn(),
 }));
 vi.mock("next/headers", () => ({ cookies: async () => ({ set: vi.fn() }) }));
+vi.mock("@/servidor/volta-para-a-conta", () => ({ destinoDepoisDeEntrar: falsos.destinoDepoisDeEntrar }));
 
 const EMAIL = "bia@exemplo.com";
 
@@ -62,6 +64,7 @@ function formulario(campos: Record<string, string>): FormData {
 
 beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
+  falsos.destinoDepoisDeEntrar.mockResolvedValue("/");
 });
 
 afterEach(() => {
@@ -172,5 +175,50 @@ describe("entrar na conta esquece o \"Usar sem conta\" deste navegador", () => {
     falsos.signInWithPassword.mockResolvedValue({ error: { code: "invalid_credentials" } });
     await entrar({}, formulario({ email: EMAIL, senha: "praia2026sol" }));
     expect(falsos.esquecerUsoSemConta).not.toHaveBeenCalled();
+  });
+});
+
+describe("quem saiu para entrar de novo antes de apagar a conta volta para Perfil e conta", () => {
+  beforeEach(() => {
+    falsos.destinoDepoisDeEntrar.mockResolvedValue("/conta");
+  });
+
+  it("ao entrar com e-mail e senha", async () => {
+    falsos.signInWithPassword.mockResolvedValue({ error: null });
+    await entrar({}, formulario({ email: EMAIL, senha: "praia2026sol" }));
+    expect(falsos.redirect).toHaveBeenCalledWith("/conta");
+  });
+
+  it("ao entrar pelo link de confirmação do e-mail", async () => {
+    falsos.verifyOtp.mockResolvedValue({ error: null });
+    await confirmarLink({}, formulario({ token_hash: "token-de-exemplo-do-link", tipo: "cadastro" }));
+    expect(falsos.redirect).toHaveBeenCalledWith("/conta");
+  });
+
+  it("o link de nova senha leva para criar a senha, e guarda a volta para depois", async () => {
+    falsos.verifyOtp.mockResolvedValue({ error: null });
+    await confirmarLink({}, formulario({ token_hash: "token-de-exemplo-do-link", tipo: "senha" }));
+    expect(falsos.redirect).toHaveBeenCalledWith("/nova-senha");
+    expect(falsos.destinoDepoisDeEntrar).not.toHaveBeenCalled();
+  });
+});
+
+describe("o botão do link do e-mail", () => {
+  const confirmar = () => confirmarLink({}, formulario({ token_hash: "token-de-exemplo-do-link", tipo: "cadastro" }));
+
+  it("com o link vencido ou já usado, dá lugar ao caminho para pedir outro", async () => {
+    falsos.verifyOtp.mockResolvedValue({ error: { code: "otp_expired" } });
+    expect(await confirmar()).toMatchObject({ linkVencido: true });
+  });
+
+  it("com um erro passageiro, como o limite, fica: o link ainda vale", async () => {
+    falsos.verifyOtp.mockResolvedValue({ error: { code: "over_request_rate_limit" } });
+    expect(await confirmar()).toMatchObject({ erro: "Muitas tentativas. Espere um pouco e tente de novo.", linkVencido: false });
+  });
+
+  it("com um link de formato estranho, vale como vencido", async () => {
+    const resultado = await confirmarLink({}, formulario({ token_hash: "<script>", tipo: "cadastro" }));
+    expect(resultado).toMatchObject({ linkVencido: true });
+    expect(falsos.verifyOtp).not.toHaveBeenCalled();
   });
 });

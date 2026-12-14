@@ -6,6 +6,7 @@
 import { randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { entrouHaPouco, horaDaUltimaEntrada } from "@/servidor/entrada-recente";
 import { apagarContas, configurado, criarAdmin, criarAnonimo, criarPessoa, type PessoaDeTeste } from "./apoio";
 
 function novaViagem() {
@@ -30,6 +31,14 @@ describe.skipIf(!configurado)("apagar a conta", () => {
   });
 
   afterAll(() => apagarContas(admin, [ana, bia]));
+
+  it("o token traz a hora da entrada, que renovar a sessão não muda: é o que pede a entrada recente", async () => {
+    const antes = (await bia.cliente.auth.getClaims()).data?.claims.amr;
+    expect(entrouHaPouco(antes, new Date())).toBe(true);
+    expect((await bia.cliente.auth.refreshSession()).error).toBeNull();
+    const depois = (await bia.cliente.auth.getClaims()).data?.claims.amr;
+    expect(horaDaUltimaEntrada(depois)).toBe(horaDaUltimaEntrada(antes));
+  });
 
   it("quem não entrou não consegue chamar a função", async () => {
     const { error } = await criarAnonimo().rpc("apagar_minha_conta");

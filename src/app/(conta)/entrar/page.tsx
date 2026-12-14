@@ -10,11 +10,13 @@ export const metadata = { title: "Entrar" };
 const MENSAGEM_DO_AVISO: Record<z.infer<typeof avisoDeEntrar>, string> = {
   "conta-apagada": "Sua conta foi apagada, com todas as viagens e atividades.",
   "sessao-acabou": "Sua sessão terminou. Entre de novo para ver o plano da sua conta.",
+  "entre-de-novo": "Para apagar a conta, entre de novo. Depois, você volta para Perfil e conta.",
 };
 
 /**
  * `?erro=` vem da entrada com o Google (src/servidor/entrada-com-google.ts); `?aviso=`, de quem
- * acabou de apagar a conta (src/app/conta/ExcluirConta.tsx) ou teve a sessão encerrada sem sair
+ * acabou de apagar a conta (src/app/conta/ExcluirConta.tsx), saiu para entrar de novo antes de
+ * apagar (entrarDeNovo, em src/servidor/acoes/minha-conta.ts) ou teve a sessão encerrada sem sair
  * (src/proxy.ts e src/repositorio/remoto/repositorio-remoto.ts).
  */
 export default async function Entrar({ searchParams }: PageProps<"/entrar">) {

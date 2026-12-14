@@ -106,7 +106,7 @@ erDiagram
 
 Turno, categoria, duração e estado são enums no Postgres e unions em `src/dominio/tipos.ts`, não tabelas.
 
-RLS: viagem usa `dono_id = auth.uid()`; atividade e turno_bloqueado checam o dono pela viagem (`eh_dono_da_viagem`); registro_acesso só aceita inserir, sem a chave secreta: quem não entrou grava sem dono, quem entrou grava com o próprio id, e ninguém lê, altera nem apaga pelo app (`supabase/migrations/20261213180000_registro_de_acesso.sql`); fora isso, `anon` não acessa nada.
+RLS: viagem usa `dono_id = auth.uid()`; atividade e turno_bloqueado checam o dono pela viagem (`eh_dono_da_viagem`); registro_acesso só aceita inserir, sem a chave secreta: quem não entrou grava sem dono, quem entrou grava com o próprio id e lê só as próprias linhas, para o "Baixar meus dados", e ninguém altera nem apaga pelo app (`supabase/migrations/20261213180000_registro_de_acesso.sql` e `20261214180000_registro_de_acesso_da_pessoa.sql`); fora isso, `anon` não acessa nada.
 
 ## Fluxo de login (etapa 2)
 
