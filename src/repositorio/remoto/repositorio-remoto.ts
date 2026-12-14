@@ -66,6 +66,7 @@ export function criarRepositorioRemoto(
     salvarAtividades: (atividades) => gravar(acoes.salvarAtividades(atividades)),
     apagarAtividades: (ids) => gravar(acoes.apagarAtividades(ids)),
     desfazerApagar: (ids) => gravar(acoes.desfazerApagar(ids)),
+    marcarComoFicouParaTras: (ids) => gravar(acoes.marcarFicouParaTras(ids)),
     bloquearTurno: (bloqueio) => gravar(acoes.bloquearTurno(bloqueio)),
     desbloquearTurno: (id) => gravar(acoes.desbloquearTurno(id)),
   };

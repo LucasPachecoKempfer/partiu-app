@@ -53,6 +53,7 @@ function acoes(usadas: Partial<AcoesDoPlano>): AcoesDoPlano {
     salvarAtividades: naoUsada,
     apagarAtividades: naoUsada,
     desfazerApagar: naoUsada,
+    marcarFicouParaTras: naoUsada,
     bloquearTurno: naoUsada,
     desbloquearTurno: naoUsada,
     ...usadas,

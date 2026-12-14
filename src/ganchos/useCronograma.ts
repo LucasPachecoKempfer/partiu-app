@@ -59,7 +59,7 @@ export function useCronograma(agora: Date) {
   useEffect(() => {
     if (!idsPendentes) return;
     let telaFechou = false;
-    marcarComoFicouParaTras(repositorioAtual, lerPendentes()).then((marcadas) => {
+    gravarQueFicaramParaTras(repositorioAtual, lerPendentes()).then((marcadas) => {
       if (telaFechou) return;
       setEstado((anterior) =>
         anterior.situacao === "pronto"
@@ -235,23 +235,27 @@ async function carregarPlano(repositorioAtual: Repositorio, agora: Date): Promis
   // Já ao abrir, para a tela não mostrar por um instante como planejado o que ficou para trás.
   const { viagem, atividades } = plano;
   const pendentes = queFicaramParaTras(atividades, agora, viagem.fuso);
-  const marcadas = await marcarComoFicouParaTras(repositorioAtual, pendentes);
+  const marcadas = await gravarQueFicaramParaTras(repositorioAtual, pendentes);
   return { ...plano, atividades: marcadas.reduce(trocarAtividade, atividades) };
 }
 
+/** O máximo de ids que a ação de servidor aceita num pedido (MAXIMO_POR_PEDIDO, em src/servidor/acoes/plano.ts). */
+const IDS_POR_GRAVACAO = 400;
+
 /**
- * Grava "Ficou para trás" em cada uma e devolve as que deram certo.
- * Uma que falhe não impede as outras nem a abertura do cronograma: fica como estava.
+ * Grava "Ficou para trás" de uma vez (em lotes, se passar do máximo por pedido) e devolve as que
+ * mudaram. Só o estado muda, e só das que ainda estão planejadas: uma que outro aparelho já marcou
+ * como feita fica como está. Um lote que falhe não impede os outros nem a abertura do cronograma:
+ * as atividades dele ficam como estavam, e a próxima abertura tenta de novo.
  */
-async function marcarComoFicouParaTras(repositorioAtual: Repositorio, atividades: Atividade[]): Promise<Atividade[]> {
+async function gravarQueFicaramParaTras(repositorioAtual: Repositorio, atividades: Atividade[]): Promise<Atividade[]> {
   const marcadas: Atividade[] = [];
-  for (const atividade of atividades) {
+  for (let inicio = 0; inicio < atividades.length; inicio += IDS_POR_GRAVACAO) {
+    const ids = idsDe(atividades.slice(inicio, inicio + IDS_POR_GRAVACAO));
     try {
-      marcadas.push(
-        await repositorioAtual.salvarAtividade({ ...entradaDaAtividade(atividade), estado: "ficou_para_tras" }),
-      );
+      marcadas.push(...(await repositorioAtual.marcarComoFicouParaTras(ids)));
     } catch (erro) {
-      console.error("Não deu para marcar como Ficou para trás", atividade.id, erro);
+      console.error("Não deu para marcar como Ficou para trás", ids.length, erro);
     }
   }
   return marcadas;

@@ -56,6 +56,12 @@ export interface Repositorio {
    */
   apagarAtividades(ids: string[]): Promise<void>;
   desfazerApagar(ids: string[]): Promise<void>;
+  /**
+   * "Ficou para trás" de uma vez: muda só o estado, e só das que ainda estão planejadas (com data e
+   * sem apagar). Uma que outro aparelho já marcou como feita fica como está, e uma id que não existe
+   * é ignorada. Devolve as que mudaram.
+   */
+  marcarComoFicouParaTras(ids: string[]): Promise<Atividade[]>;
 
   listarBloqueados(viagemId: string): Promise<TurnoBloqueado[]>;
   /** Bloquear um turno que já está bloqueado só troca o motivo. */

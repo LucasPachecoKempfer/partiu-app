@@ -1,6 +1,7 @@
 import "server-only";
 import type { PostgrestError, SupabaseClient } from "@supabase/supabase-js";
 import { ErroNoBanco } from "./plano/erro-no-banco";
+import { lerTodasAsLinhas } from "./plano/todas-as-linhas";
 
 type Linha = Record<string, unknown>;
 
@@ -20,20 +21,23 @@ export type DadosDaConta = {
 /**
  * Lê com o cliente da sessão, então a RLS só devolve o que é da pessoa: não há filtro por dono
  * aqui que um erro pudesse esquecer. As apagadas com Desfazer (apagado_em) vão junto: ainda estão
- * guardadas, então são dados da pessoa.
+ * guardadas, então são dados da pessoa. As tabelas vêm em páginas de 1.000 linhas, para um plano
+ * grande não sair cortado.
  */
 export async function lerDadosDaConta(supabase: SupabaseClient): Promise<DadosDaConta> {
   const [usuario, perfil, viagens, atividades, turnosOcupados] = await Promise.all([
     supabase.auth.getUser(),
     supabase.from("perfil").select("nome, tamanho_texto").maybeSingle(),
-    supabase.from("viagem").select("*").order("criado_em"),
-    supabase.from("atividade").select("*").order("criado_em"),
-    supabase.from("turno_bloqueado").select("*").order("data"),
+    lerTodasAsLinhas<Linha>((de, ate) => supabase.from("viagem").select("*").order("criado_em").order("id").range(de, ate)),
+    lerTodasAsLinhas<Linha>((de, ate) =>
+      supabase.from("atividade").select("*").order("criado_em").order("id").range(de, ate),
+    ),
+    lerTodasAsLinhas<Linha>((de, ate) =>
+      supabase.from("turno_bloqueado").select("*").order("data").order("id").range(de, ate),
+    ),
   ]);
   if (usuario.error) throw usuario.error;
   const linhaDoPerfil = conferir<Linha | null>(perfil);
-  const todasAsAtividades = conferir<Linha[]>(atividades);
-  const todosOsTurnos = conferir<Linha[]>(turnosOcupados);
 
   return {
     gerado_em: new Date().toISOString(),
@@ -43,10 +47,10 @@ export async function lerDadosDaConta(supabase: SupabaseClient): Promise<DadosDa
       nome: linhaDoPerfil?.nome ?? null,
       tamanho_do_texto: linhaDoPerfil?.tamanho_texto ?? null,
     },
-    viagens: conferir<Linha[]>(viagens).map((viagem) => ({
+    viagens: viagens.map((viagem) => ({
       ...viagem,
-      turnos_ocupados: todosOsTurnos.filter((turno) => turno.viagem_id === viagem.id),
-      atividades: todasAsAtividades.filter((atividade) => atividade.viagem_id === viagem.id),
+      turnos_ocupados: turnosOcupados.filter((turno) => turno.viagem_id === viagem.id),
+      atividades: atividades.filter((atividade) => atividade.viagem_id === viagem.id),
     })),
   };
 }

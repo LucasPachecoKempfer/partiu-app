@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { montarAtividades, rascunhoInicial, type RascunhoAtividade } from "@/app/cronograma/dados-atividade";
+import {
+  criarIdsDaGaveta,
+  montarAtividades,
+  rascunhoInicial,
+  type RascunhoAtividade,
+} from "@/app/cronograma/dados-atividade";
 import { diasQueAindaDaoParaMarcar } from "@/dominio/lugar-da-atividade";
 import type { AtividadeNoPlano, TurnoBloqueado, ViagemNoPlano } from "@/dominio/plano";
 import { AVISO_ULTIMO_DIA, avisoDaRepeticao, copiasDaquiParaFrente, lugaresDaRepeticao } from "@/dominio/repetir";
@@ -124,7 +129,7 @@ describe("montar as cópias na gaveta", () => {
     const [unica, ...resto] = montarAtividades(rascunho(), { data: "2026-12-25", turno: "manha" }, {
       viagem,
       atividades: [],
-      novoId,
+      ids: criarIdsDaGaveta(novoId),
     });
     expect(resto).toEqual([]);
     expect(unica).toMatchObject({ data: "2026-12-25", turno: "manha", serie_id: null });
@@ -134,7 +139,7 @@ describe("montar as cópias na gaveta", () => {
     const copias = montarAtividades(rascunho({ repetirTodoDia: true }), { data: "2026-12-25", turno: "manha" }, {
       viagem,
       atividades: [],
-      novoId,
+      ids: criarIdsDaGaveta(novoId),
     });
     expect(copias.map((copia) => copia.data)).toEqual(["2026-12-25", "2026-12-26", "2026-12-27"]);
     expect(new Set(copias.map((copia) => copia.serie_id)).size).toBe(1);
@@ -147,7 +152,7 @@ describe("montar as cópias na gaveta", () => {
     const copias = montarAtividades(rascunho({ repetirTodoDia: true }), { data: "2026-12-25", turno: "manha" }, {
       viagem,
       atividades: [jaNoTurno],
-      novoId,
+      ids: criarIdsDaGaveta(novoId),
     });
     expect(copias.map((copia) => copia.ordem)).toEqual([0, 5, 0]);
   });
@@ -156,7 +161,7 @@ describe("montar as cópias na gaveta", () => {
     const copias = montarAtividades(rascunho({ repetirTodoDia: true }), { data: "2026-12-27", turno: "manha" }, {
       viagem,
       atividades: [],
-      novoId,
+      ids: criarIdsDaGaveta(novoId),
     });
     expect(copias).toHaveLength(1);
     expect(copias[0].serie_id).toBeNull();
@@ -166,9 +171,40 @@ describe("montar as cópias na gaveta", () => {
     const copias = montarAtividades(rascunho({ repetirTodoDia: true, quando: "se_der_tempo" }), null, {
       viagem,
       atividades: [],
-      novoId,
+      ids: criarIdsDaGaveta(novoId),
     });
     expect(copias).toHaveLength(1);
     expect(copias[0]).toMatchObject({ data: null, serie_id: null });
+  });
+});
+
+describe("os ids da gaveta aberta", () => {
+  let contador = 0;
+  const novoId = () => `id-${++contador}`;
+  const viagem = { id: "viagem-rio", data_fim: VIAGEM.data_fim };
+  const rascunho = (campos: Partial<RascunhoAtividade> = {}): RascunhoAtividade => ({
+    ...rascunhoInicial("2026-12-25", DIAS, HOJE, AGORA, FUSO),
+    titulo: "Café na padaria",
+    ...campos,
+  });
+  const lugar = { data: "2026-12-25", turno: "manha" as const };
+
+  it("salvar de novo na mesma abertura reaproveita os ids: o que já entrou é atualizado, não duplicado", () => {
+    const ids = criarIdsDaGaveta(novoId);
+    const primeira = montarAtividades(rascunho({ repetirTodoDia: true }), lugar, { viagem, atividades: [], ids });
+    const deNovo = montarAtividades(rascunho({ repetirTodoDia: true, titulo: "Café com pão" }), lugar, {
+      viagem,
+      atividades: [],
+      ids,
+    });
+    expect(deNovo.map((copia) => copia.id)).toEqual(primeira.map((copia) => copia.id));
+    expect(deNovo[0].serie_id).toBe(primeira[0].serie_id);
+    expect(deNovo[0].titulo).toBe("Café com pão");
+  });
+
+  it("uma nova abertura da gaveta tem ids novos", () => {
+    const primeira = montarAtividades(rascunho(), lugar, { viagem, atividades: [], ids: criarIdsDaGaveta(novoId) });
+    const outra = montarAtividades(rascunho(), lugar, { viagem, atividades: [], ids: criarIdsDaGaveta(novoId) });
+    expect(outra[0].id).not.toBe(primeira[0].id);
   });
 });

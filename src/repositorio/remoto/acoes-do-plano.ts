@@ -9,6 +9,7 @@ import {
   lerPlanoAtivo,
   lerViagemAtiva,
   lerViagens,
+  marcarFicouParaTras,
   salvarAtividades,
   salvarViagem,
 } from "@/servidor/acoes/plano";
@@ -28,6 +29,7 @@ export const ACOES_DO_PLANO = {
   salvarAtividades,
   apagarAtividades,
   desfazerApagar,
+  marcarFicouParaTras,
   bloquearTurno,
   desbloquearTurno,
 };

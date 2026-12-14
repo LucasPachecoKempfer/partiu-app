@@ -137,6 +137,23 @@ export function pediuParaRepetir(rascunho: RascunhoAtividade): boolean {
   return rascunho.repetirTodoDia && rascunho.quando !== "se_der_tempo";
 }
 
+/** De onde vêm os ids do que a gaveta grava: o da série e o de cada cópia, pela posição. */
+export type IdsDaGaveta = { daSerie: () => string; daCopia: (posicao: number) => string };
+
+/**
+ * Ids que ficam iguais enquanto a gaveta está aberta. Se a gravação falhar depois de o banco ter
+ * gravado (a conexão caiu antes da resposta), salvar de novo reaproveita os mesmos ids, e o que já
+ * tinha entrado é atualizado em vez de duplicado (com "Repetir todo dia", seriam centenas de cópias).
+ */
+export function criarIdsDaGaveta(novoId: () => string): IdsDaGaveta {
+  let serie: string | null = null;
+  const copias: string[] = [];
+  return {
+    daSerie: () => (serie ??= novoId()),
+    daCopia: (posicao) => (copias[posicao] ??= novoId()),
+  };
+}
+
 /**
  * Tudo o que o Salvar grava: uma atividade, ou, com "Repetir todo dia", uma cópia em cada dia
  * até a volta, todas com o mesmo serie_id. Cada cópia entra depois das que já estão no turno dela.
@@ -147,16 +164,16 @@ export function montarAtividades(
   contexto: {
     viagem: { id: string; data_fim: string };
     atividades: readonly (AtividadeNoPlano & { ordem?: number })[];
-    novoId: () => string;
+    ids: IdsDaGaveta;
   },
 ): AtividadeEntrada[] {
   const lugares = lugar && pediuParaRepetir(rascunho) ? lugaresDaRepeticao(lugar, contexto.viagem.data_fim) : [lugar];
   // No último dia da viagem a repetição tem um dia só: aí não é série.
-  const serieId = lugares.length > 1 ? contexto.novoId() : null;
+  const serieId = lugares.length > 1 ? contexto.ids.daSerie() : null;
 
-  return lugares.map((cada) => ({
+  return lugares.map((cada, posicao) => ({
     ...montarAtividade(rascunho, cada, {
-      id: contexto.novoId(),
+      id: contexto.ids.daCopia(posicao),
       viagemId: contexto.viagem.id,
       ordem: proximaOrdem(contexto.atividades, cada),
     }),
