@@ -89,6 +89,9 @@ export const erroDoGoogle = z.enum(ERROS_DO_GOOGLE);
  */
 export const avisoDeEntrar = z.enum(["conta-apagada", "sessao-acabou", "entre-de-novo"]);
 
+/** `?aviso=` no Início ou em Perfil e conta, para onde vai quem acabou de criar a nova senha. */
+export const avisoDepoisDeEntrar = z.enum(["senha-trocada"]);
+
 /** Os campos com problema e a primeira mensagem de cada um, para mostrar embaixo do campo. */
 export type ErrosDosCampos = Partial<Record<string, string>>;
 

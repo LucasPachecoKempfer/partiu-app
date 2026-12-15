@@ -3,6 +3,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { VALORES_DO_TAMANHO } from "@/dominio/tamanho-do-texto";
 import { confirmacaoParaApagar } from "@/esquemas/conta";
 import { lerDadosDaConta } from "../dados-da-conta";
 import { entrouHaPouco } from "../entrada-recente";
@@ -14,13 +15,26 @@ import { lembrarDeVoltarParaAConta } from "../volta-para-a-conta";
 import { acaoProtegida } from "./protegida";
 
 /**
- * Perfil e conta (tela 14): baixar os dados e apagar a conta (LGPD). Passam por acaoProtegida
+ * Perfil e conta (tela 14): baixar os dados, apagar a conta (LGPD) e o tamanho do texto. Passam por acaoProtegida
  * (origem, sessão, limite de pedidos, Zod), e a pessoa é sempre a da sessão.
  */
 
 /** Tudo o que o Partiu guarda da pessoa, para o navegador montar o arquivo. */
 export const baixarMeusDados = acaoProtegida(z.undefined(), "leitura", (_entrada, { supabase }) =>
   lerDadosDaConta(supabase),
+);
+
+/**
+ * O botão Aa, com conta: guarda o tamanho no perfil da pessoa da sessão (a RLS só deixa alterar o
+ * próprio). O layout lê de volta em cada página que abre (src/servidor/tamanho-do-texto-da-conta.ts).
+ */
+export const salvarTamanhoDoTexto = acaoProtegida(
+  z.enum(VALORES_DO_TAMANHO),
+  "gravacao",
+  async (tamanho, { supabase, usuarioId }): Promise<void> => {
+    const { error } = await supabase.from("perfil").update({ tamanho_texto: Number(tamanho) }).eq("id", usuarioId);
+    if (error) throw new ErroNoBanco(error);
+  },
 );
 
 export type ResultadoDeApagar = "apagada" | "email_nao_confere" | "entrar_de_novo";

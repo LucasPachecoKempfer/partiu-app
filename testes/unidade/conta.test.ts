@@ -13,6 +13,7 @@ import {
 import {
   ERRO_INESPERADO_NA_CONTA,
   MENSAGEM_DO_ERRO_DO_GOOGLE,
+  mensagemDoAvisoDepoisDeEntrar,
   mensagemDoErroDeConta,
 } from "@/servidor/acoes/mensagens-de-conta";
 import { nomeDaPessoa, primeiroNome } from "@/servidor/nome-da-pessoa";
@@ -107,6 +108,18 @@ describe("mensagens dos erros do Supabase Auth", () => {
     expect(mensagemDoErroDeConta("captcha_failed")).toBe(
       "A conferência de segurança não passou. Recarregue a página e tente de novo.",
     );
+  });
+});
+
+describe("o aviso pelo endereço depois de entrar", () => {
+  it("\"senha-trocada\" mostra o aviso da tela 13", () => {
+    expect(mensagemDoAvisoDepoisDeEntrar("senha-trocada")).toBe("Senha trocada.");
+  });
+
+  it("o texto nunca vem do endereço: valor fora da lista não mostra nada", () => {
+    for (const parametro of [undefined, "", "Sua conta foi invadida", ["senha-trocada", "x"]]) {
+      expect(mensagemDoAvisoDepoisDeEntrar(parametro)).toBeUndefined();
+    }
   });
 });
 

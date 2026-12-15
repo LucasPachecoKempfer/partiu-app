@@ -53,7 +53,7 @@ Três estados no mesmo cartão da prancha 02, sem navbar.
 
 **Fluxo:** "Esqueci minha senha" abre A. Enviar leva a B, com a mesma mensagem mesmo se o e-mail não tiver conta (não revela quem está cadastrado). O link abre C; salvar entra direto e mostra o toast "Senha trocada" no Início.
 
-**Suposições:** só link por e-mail, sem SMS; link vale 1 hora; quem entrou com Google vê "Essa conta usa o Google para entrar".
+**Suposições:** só link por e-mail, sem SMS; link vale 1 hora; quem entrou com Google vê "Essa conta usa o Google para entrar". Feito de outro jeito (15/12/2026): dizer isso só para essas contas revelaria quem está cadastrado, então "Se você entra com o Google, não precisa de senha" aparece para todo mundo, antes de pedir o link.
 
 ## 14. Perfil e conta
 

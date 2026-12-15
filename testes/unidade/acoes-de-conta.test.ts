@@ -1,5 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { confirmarLink, criarConta, entrar, pedirNovaSenha, reenviarConfirmacao, sair } from "@/servidor/acoes/conta";
+import {
+  confirmarLink,
+  criarConta,
+  entrar,
+  pedirNovaSenha,
+  reenviarConfirmacao,
+  sair,
+  salvarNovaSenha,
+} from "@/servidor/acoes/conta";
 import { ERRO_INESPERADO_NA_CONTA } from "@/servidor/acoes/mensagens-de-conta";
 import { LimiteExcedido } from "@/servidor/seguranca/limite";
 
@@ -13,6 +21,7 @@ const falsos = vi.hoisted(() => ({
   resetPasswordForEmail: vi.fn(),
   signOut: vi.fn(),
   getClaims: vi.fn(),
+  updateUser: vi.fn(),
   registrarAcesso: vi.fn(),
   exigirDentroDoLimite: vi.fn(),
   redirect: vi.fn(),
@@ -29,6 +38,7 @@ vi.mock("@/servidor/supabase", () => ({
       resetPasswordForEmail: falsos.resetPasswordForEmail,
       signOut: falsos.signOut,
       getClaims: falsos.getClaims,
+      updateUser: falsos.updateUser,
     },
   }),
 }));
@@ -220,5 +230,35 @@ describe("o botão do link do e-mail", () => {
     const resultado = await confirmarLink({}, formulario({ token_hash: "<script>", tipo: "cadastro" }));
     expect(resultado).toMatchObject({ linkVencido: true });
     expect(falsos.verifyOtp).not.toHaveBeenCalled();
+  });
+});
+
+describe("criar a nova senha", () => {
+  const novaSenha = formulario({ senha: "praia2026sol", repetir: "praia2026sol" });
+
+  beforeEach(() => {
+    falsos.getClaims.mockResolvedValue({ data: { claims: { sub: "id-da-bia" } }, error: null });
+    falsos.updateUser.mockResolvedValue({ error: null });
+  });
+
+  it("salva, registra e leva ao Início com o aviso \"Senha trocada\"", async () => {
+    await salvarNovaSenha({}, novaSenha);
+    expect(falsos.updateUser).toHaveBeenCalledWith({ password: "praia2026sol" });
+    expect(falsos.registrarAcesso).toHaveBeenCalledWith(expect.anything(), "senha_trocada");
+    expect(falsos.redirect).toHaveBeenCalledWith("/?aviso=senha-trocada");
+  });
+
+  it("quem tinha saído para entrar de novo antes de apagar a conta volta para Perfil e conta", async () => {
+    falsos.destinoDepoisDeEntrar.mockResolvedValue("/conta");
+    await salvarNovaSenha({}, novaSenha);
+    expect(falsos.redirect).toHaveBeenCalledWith("/conta?aviso=senha-trocada");
+  });
+
+  it("sem a sessão do link, diz que o link venceu e não troca nada", async () => {
+    falsos.getClaims.mockResolvedValue({ data: null, error: null });
+    const estado = await salvarNovaSenha({}, novaSenha);
+    expect(estado.erro).toBe("Esse link venceu ou já foi usado. Peça outro.");
+    expect(falsos.updateUser).not.toHaveBeenCalled();
+    expect(falsos.redirect).not.toHaveBeenCalled();
   });
 });

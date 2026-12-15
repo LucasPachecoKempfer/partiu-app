@@ -1,7 +1,9 @@
 import type { ReactNode } from "react";
 import { notFound, redirect } from "next/navigation";
+import { AvisoDaPagina } from "@/componentes/AvisoDaPagina";
 import { Navbar } from "@/componentes/Navbar";
 import { sair } from "@/servidor/acoes/conta";
+import { mensagemDoAvisoDepoisDeEntrar } from "@/servidor/acoes/mensagens-de-conta";
 import { contasConfiguradas } from "@/servidor/ambiente";
 import { usuarioDaSessao } from "@/servidor/sessao";
 import { BaixarMeusDados } from "./BaixarMeusDados";
@@ -13,11 +15,13 @@ export const metadata = { title: "Perfil e conta" };
  * Perfil e conta (tela 14, versão enxuta): quem é a pessoa, baixar os dados e apagar a conta
  * (LGPD). Preferências, horários dos turnos e notificações da tela 14 entram depois.
  * Sem as contas ligadas, a página não existe; sem sessão, leva para Entrar.
+ * `?aviso=senha-trocada` vem de quem saiu para entrar de novo e criou uma nova senha no caminho.
  */
-export default async function PaginaDaConta() {
+export default async function PaginaDaConta({ searchParams }: PageProps<"/conta">) {
   if (!contasConfiguradas()) notFound();
   const usuario = await usuarioDaSessao();
   if (!usuario) redirect("/entrar");
+  const aviso = mensagemDoAvisoDepoisDeEntrar((await searchParams).aviso);
 
   const inicial = usuario.nome.trim().charAt(0).toLocaleUpperCase("pt-BR") || "?";
   return (
@@ -62,6 +66,7 @@ export default async function PaginaDaConta() {
           </Cartao>
         </div>
       </main>
+      {aviso && <AvisoDaPagina mensagem={aviso} />}
     </>
   );
 }

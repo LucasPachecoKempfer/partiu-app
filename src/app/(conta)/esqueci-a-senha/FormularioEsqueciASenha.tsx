@@ -7,7 +7,13 @@ import { BotaoComCaptcha } from "../Captcha";
 import { ConfiraSeuEmail } from "../ConfiraSeuEmail";
 import { AvisoDeErro, CampoDaConta, TituloDaConta } from "../pecas";
 
-/** "Esqueceu a senha?" (tela 13, estados A e B). O link do e-mail abre a página /confirmar. */
+/**
+ * "Esqueceu a senha?" (tela 13, estados A e B). O link do e-mail abre a página /confirmar.
+ *
+ * A tela 13 pede "Essa conta usa o Google para entrar" para quem entra com o Google. Dizer isso só
+ * para essas contas revelaria quem está cadastrado, e a resposta aqui é a mesma para qualquer
+ * e-mail. Então a lembrança aparece para todo mundo, antes de pedir o link.
+ */
 export function FormularioEsqueciASenha() {
   const [estado, enviar, enviando] = useActionState(pedirNovaSenha, {});
 
@@ -33,7 +39,10 @@ export function FormularioEsqueciASenha() {
           {enviando ? "Enviando…" : "Enviar link"}
         </BotaoComCaptcha>
       </form>
-      <p className="mt-6 text-center">
+      <p className="mt-5 text-center text-texto-suave">
+        Se você entra com o Google, não precisa de senha: use “Continuar com Google” em Entrar.
+      </p>
+      <p className="mt-4 text-center">
         <Link href="/entrar" className="font-bold text-mar hover:underline">
           Voltar para entrar
         </Link>

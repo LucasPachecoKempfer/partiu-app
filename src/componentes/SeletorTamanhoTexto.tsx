@@ -1,58 +1,42 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
-
-export const TAMANHOS_TEXTO = [
-  { valor: "100", rotulo: "Padrão" },
-  { valor: "115", rotulo: "Grande, 115%" },
-  { valor: "130", rotulo: "Maior, 130%" },
-] as const;
-
-type Tamanho = (typeof TAMANHOS_TEXTO)[number]["valor"];
-const CHAVE = "partiu:tamanho-texto";
-const EVENTO = "partiu:tamanho-texto";
-
-function ler(): Tamanho {
-  const salvo = localStorage.getItem(CHAVE);
-  return salvo === "115" || salvo === "130" ? salvo : "100";
-}
-
-function aplicar(valor: Tamanho) {
-  if (valor === "100") document.documentElement.removeAttribute("data-texto");
-  else document.documentElement.setAttribute("data-texto", valor);
-}
-
-function assinar(aviso: () => void) {
-  aplicar(ler());
-  window.addEventListener(EVENTO, aviso);
-  window.addEventListener("storage", aviso);
-  return () => {
-    window.removeEventListener(EVENTO, aviso);
-    window.removeEventListener("storage", aviso);
-  };
-}
-
-function escolher(valor: Tamanho) {
-  localStorage.setItem(CHAVE, valor);
-  aplicar(valor);
-  window.dispatchEvent(new Event(EVENTO));
-}
+import { TAMANHOS_DO_TEXTO, type TamanhoDoTexto } from "@/dominio/tamanho-do-texto";
+import { guardarTamanhoDoTexto, useTamanhoDoTexto } from "@/ganchos/useTamanhoDoTexto";
+import { useModoDoPlano } from "@/repositorio/ProvedorDoRepositorio";
+import { salvarTamanhoDoTexto } from "@/servidor/acoes/minha-conta";
 
 /**
- * Botão Aa: 100, 115 ou 130%, vale para o site inteiro.
- * Sem conta fica no navegador; com conta vai para perfil.tamanho_texto (etapa 2).
+ * Com conta, a escolha vai também para o perfil, para seguir a pessoa em outro computador. A página
+ * já mudou de tamanho antes da resposta: se a conta não gravar, o tamanho vale neste navegador, e a
+ * falha fica no console (a escolha da conta volta na próxima vez que a página abrir).
  */
+async function guardarNaConta(tamanho: TamanhoDoTexto) {
+  try {
+    const resultado = await salvarTamanhoDoTexto(tamanho);
+    if (!resultado.ok) console.error("O tamanho do texto não foi salvo na conta:", resultado.erro);
+  } catch (erro) {
+    console.error("O tamanho do texto não foi salvo na conta.", erro);
+  }
+}
+
+/** Botão Aa: 100, 115 ou 130%, vale para o site inteiro. */
 export function SeletorTamanhoTexto({ variante = "compacto" }: { variante?: "compacto" | "cartoes" }) {
-  const atual = useSyncExternalStore(assinar, ler, () => "100" as Tamanho);
+  const atual = useTamanhoDoTexto();
+  const modo = useModoDoPlano();
+
+  function escolher(tamanho: TamanhoDoTexto) {
+    guardarTamanhoDoTexto(tamanho);
+    if (modo === "conta") void guardarNaConta(tamanho);
+  }
 
   if (variante === "compacto") {
-    const indice = TAMANHOS_TEXTO.findIndex((tamanho) => tamanho.valor === atual);
-    const proximo = TAMANHOS_TEXTO[(indice + 1) % TAMANHOS_TEXTO.length];
+    const indice = TAMANHOS_DO_TEXTO.findIndex((tamanho) => tamanho.valor === atual);
+    const proximo = TAMANHOS_DO_TEXTO[(indice + 1) % TAMANHOS_DO_TEXTO.length];
     return (
       <button
         type="button"
         onClick={() => escolher(proximo.valor)}
-        aria-label={`Tamanho do texto: ${TAMANHOS_TEXTO[indice].rotulo}. Trocar para ${proximo.rotulo}`}
+        aria-label={`Tamanho do texto: ${TAMANHOS_DO_TEXTO[indice].rotulo}. Trocar para ${proximo.rotulo}`}
         className="inline-flex h-11 min-w-11 items-center justify-center rounded-[12px] border-[1.5px] border-borda bg-cartao px-3 font-titulo font-bold"
       >
         Aa
@@ -62,7 +46,7 @@ export function SeletorTamanhoTexto({ variante = "compacto" }: { variante?: "com
 
   return (
     <div role="radiogroup" aria-label="Tamanho do texto" className="grid grid-cols-3 gap-3">
-      {TAMANHOS_TEXTO.map((tamanho, posicao) => {
+      {TAMANHOS_DO_TEXTO.map((tamanho, posicao) => {
         const marcado = tamanho.valor === atual;
         return (
           <button
