@@ -14,6 +14,11 @@ const cabecalhosSeguranca = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  images: {
+    // Qualidades que o otimizador de imagens aceita (o Next 16 exige a lista). 75 é o padrão;
+    // 90 é a da foto de fundo da tela Entrar, que ocupa a tela toda.
+    qualities: [75, 90],
+  },
   // Só no `npm run dev`: o Next atende as ferramentas de desenvolvimento (o código da página,
   // o recarregar sozinho) apenas para páginas abertas em localhost. Para testar no celular,
   // pelo IP do computador na rede de casa (192.168.x.x), a faixa precisa estar aqui.
