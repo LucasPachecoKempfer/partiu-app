@@ -1,10 +1,14 @@
+import { AvisoDaPagina } from "@/componentes/AvisoDaPagina";
 import { Navbar } from "@/componentes/Navbar";
+import { mensagemDoAvisoDepoisDeEntrar } from "@/servidor/acoes/mensagens-de-conta";
 import { usuarioDaSessao } from "@/servidor/sessao";
 import { PainelInicio } from "./PainelInicio";
 
-export default async function Inicio() {
+/** `?aviso=senha-trocada` vem de quem acabou de criar a nova senha (salvarNovaSenha). */
+export default async function Inicio({ searchParams }: PageProps<"/">) {
   // O nome da saudação vem da sessão, lida aqui no servidor (a navbar pergunta no mesmo pedido).
   const usuario = await usuarioDaSessao();
+  const aviso = mensagemDoAvisoDepoisDeEntrar((await searchParams).aviso);
   return (
     <>
       <Navbar ativo="/" />
@@ -12,6 +16,7 @@ export default async function Inicio() {
       <main className="largura-da-pagina flex flex-1 flex-col pb-10 pt-6 sm:pt-[30px]">
         <PainelInicio primeiroNome={usuario?.primeiroNome ?? null} />
       </main>
+      {aviso && <AvisoDaPagina mensagem={aviso} />}
     </>
   );
 }

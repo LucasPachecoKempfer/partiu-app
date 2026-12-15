@@ -212,7 +212,8 @@ export async function confirmarLink(_anterior: EstadoDaConta, formulario: FormDa
 
 /**
  * "Crie uma nova senha": só com a sessão que o link de "Esqueci minha senha" abriu. Salvou,
- * vai para o Início: a pessoa já entrou pelo link.
+ * vai para o Início com o aviso "Senha trocada" (tela 13): a pessoa já entrou pelo link. Quem tinha
+ * saído para entrar de novo antes de apagar a conta volta para Perfil e conta, como depois de entrar.
  */
 export async function salvarNovaSenha(_anterior: EstadoDaConta, formulario: FormData): Promise<EstadoDaConta> {
   const entrada = novaSenha.safeParse({ senha: campo(formulario, "senha"), repetir: campo(formulario, "repetir") });
@@ -225,7 +226,7 @@ export async function salvarNovaSenha(_anterior: EstadoDaConta, formulario: Form
     await registrarAcesso(supabase, "senha_trocada");
     return PRONTO;
   });
-  if (resultado === PRONTO) redirect("/");
+  if (resultado === PRONTO) redirect(`${await destinoDepoisDeEntrar()}?aviso=senha-trocada`);
   return resultado;
 }
 

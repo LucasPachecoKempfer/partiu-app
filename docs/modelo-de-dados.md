@@ -43,7 +43,7 @@ Com o Supabase Auth, escolhido pelo Lucas, e-mail, senha e sessões ficam no esq
 | id | uuid |  |
 | nome, email | texto | "Boa tarde, Bia" usa o primeiro nome |
 | senha_hash | texto | Não fica nesta tabela. O Supabase Auth guarda em auth.users, com bcrypt e salt por usuário. |
-| tamanho_texto | 100, 115 ou 130 | Botão Aa; sem conta fica no navegador |
+| tamanho_texto | 100, 115 ou 130 | Botão Aa; com conta fica aqui e a página abre nele em qualquer computador; sem conta fica no navegador |
 | criado_em | data e hora |  |
 
 ### Viagem
