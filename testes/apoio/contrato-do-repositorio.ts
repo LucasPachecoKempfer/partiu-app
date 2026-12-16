@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import { RIO_DE_JANEIRO } from "@/catalogo/destinos/rio-de-janeiro";
 import type { AtividadeEntrada } from "@/esquemas/atividade";
 import type { TurnoBloqueadoEntrada } from "@/esquemas/turno-bloqueado";
 import type { ViagemEntrada } from "@/esquemas/viagem";
@@ -76,6 +77,16 @@ export function contratoDoRepositorio(novoRepositorio: () => Promise<Repositorio
       const editada = await repositorio.salvarViagem({ ...RIO, ritmo: 3, gostos: ["praia", "museus"] });
       expect(editada.criado_em).toBe(criada.criado_em);
       expect(editada).toMatchObject({ ritmo: 3, gostos: ["praia", "museus"], ativa: true });
+    });
+
+    it("guarda o destino do catálogo em todas as leituras, e esquece quando o destino vira livre", async () => {
+      await repositorio.salvarViagem({ ...RIO, destino_id: RIO_DE_JANEIRO.id });
+      expect((await repositorio.viagemAtiva())?.destino_id).toBe(RIO_DE_JANEIRO.id);
+      expect((await repositorio.planoAtivo())?.viagem.destino_id).toBe(RIO_DE_JANEIRO.id);
+      expect((await repositorio.viagemAtivaComBloqueados())?.viagem.destino_id).toBe(RIO_DE_JANEIRO.id);
+
+      await repositorio.salvarViagem({ ...RIO, nome_destino: "Niterói", destino_id: null });
+      expect(await repositorio.viagemAtiva()).toMatchObject({ nome_destino: "Niterói", destino_id: null });
     });
 
     it("recusa viagem inválida sem gravar nada", async () => {

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import type { ResumoDoDestino } from "@/catalogo";
 import { ESTILO_TITULO_PERGUNTA, MensagemDeErro } from "@/componentes/Formulario";
 import { Icone } from "@/componentes/Icone";
 import { OpcaoCartao, OpcaoPilula } from "@/componentes/Opcao";
@@ -20,6 +21,7 @@ import {
   type RascunhoDasFerias,
 } from "./dados-ferias";
 import type { DestinoEscolhido } from "./destino-escolhido";
+import { FotoDoDestino } from "./FotoDoDestino";
 import { ResumoFerias } from "./ResumoFerias";
 import { TurnosOcupados } from "./TurnosOcupados";
 
@@ -32,12 +34,16 @@ const ERRO_DO_CAMPO: Partial<Record<keyof RascunhoDasFerias, keyof ErrosFerias>>
   data_fim: "datas",
 };
 
-/** Formulário de criar ou editar as férias. Nada é gravado antes de "Salvar férias". */
+/**
+ * Formulário de criar ou editar as férias. Nada é gravado antes de "Salvar férias".
+ * `destinos` são os resumos do catálogo, para mostrar a foto do destino escolhido.
+ */
 export function FormularioFerias({
   viagem,
   bloqueados,
   escolhido,
-}: ViagemCarregada & { escolhido: DestinoEscolhido | null }) {
+  destinos,
+}: ViagemCarregada & { escolhido: DestinoEscolhido | null; destinos: ResumoDoDestino[] }) {
   const router = useRouter();
   const repositorioAtual = useRepositorio();
   const [rascunho, setRascunho] = useState(() => rascunhoInicial(viagem, escolhido));
@@ -56,6 +62,12 @@ export function FormularioFerias({
     if (erroDoCampo) setErros((atuais) => ({ ...atuais, [erroDoCampo]: undefined }));
   }
 
+  // Digitado, o destino é livre: a viagem deixa de apontar para um destino que saiu do catálogo.
+  function digitarDestino(nome: string) {
+    mudar("destino_id", null);
+    mudar("nome_destino", nome);
+  }
+
   function alternarGosto(gosto: Gosto) {
     const jaMarcado = rascunho.gostos.includes(gosto);
     const gostos = jaMarcado
@@ -71,6 +83,11 @@ export function FormularioFerias({
   function liberarTurno(id: string) {
     setBloqueios((atuais) => atuais.filter((bloqueio) => bloqueio.id !== id));
   }
+
+  // Um id que não está mais no catálogo não acha nada, e o destino aparece como livre.
+  const destinoDoCatalogo = destinos.find((destino) => destino.id === rascunho.destino_id);
+  // Quem veio escolhendo na tela Destinos volta para ela; quem veio do Início, para o Início.
+  const voltarPara = escolhido ? { href: "/destinos", rotulo: "Destinos" } : { href: "/", rotulo: "Início" };
 
   // A lista guarda todos os turnos marcados nesta tela. Os que ficam fora das datas somem da
   // tela e, ao salvar, saem do plano; até lá, voltar as datas traz eles de volta.
@@ -108,28 +125,39 @@ export function FormularioFerias({
       className="grid items-start gap-8 lg:grid-cols-[minmax(0,560px)_minmax(0,1fr)] lg:gap-9"
     >
       <div className="flex flex-col gap-6">
-        <Link href="/" className="inline-flex items-center gap-1 self-start font-bold text-mar">
+        <Link href={voltarPara.href} className="inline-flex items-center gap-1 self-start font-bold text-mar">
           <Icone nome="voltar" tamanho={18} />
-          Início
+          {voltarPara.rotulo}
         </Link>
-        <h1 className="text-titulo-pagina">{viagem ? "Suas férias" : "Planejar as férias"}</h1>
 
-        <div>
-          <label htmlFor={ID_CAMPO_DESTINO} className={ESTILO_TITULO_PERGUNTA}>
-            Para onde?
-          </label>
-          <input
-            id={ID_CAMPO_DESTINO}
-            value={rascunho.nome_destino}
-            onChange={(evento) => mudar("nome_destino", evento.target.value)}
-            maxLength={120}
-            placeholder="Rio de Janeiro"
-            aria-invalid={Boolean(erros.destino)}
-            aria-describedby={erros.destino ? "erro-destino" : undefined}
-            className="h-[52px] w-full rounded-botao border-[1.5px] border-borda bg-cartao px-4 placeholder:text-texto-suave/60"
-          />
-          <MensagemDeErro id="erro-destino" texto={erros.destino} />
-        </div>
+        {destinoDoCatalogo ? (
+          <FotoDoDestino destino={destinoDoCatalogo} />
+        ) : (
+          <>
+            <h1 className="text-titulo-pagina">{viagem ? "Suas férias" : "Planejar as férias"}</h1>
+            <div>
+              <div className="flex items-baseline justify-between gap-4">
+                <label htmlFor={ID_CAMPO_DESTINO} className={ESTILO_TITULO_PERGUNTA}>
+                  Para onde?
+                </label>
+                <Link href="/destinos" className="text-menor font-semibold text-mar">
+                  Ver os destinos
+                </Link>
+              </div>
+              <input
+                id={ID_CAMPO_DESTINO}
+                value={rascunho.nome_destino}
+                onChange={(evento) => digitarDestino(evento.target.value)}
+                maxLength={120}
+                placeholder="Rio de Janeiro"
+                aria-invalid={Boolean(erros.destino)}
+                aria-describedby={erros.destino ? "erro-destino" : undefined}
+                className="h-[52px] w-full rounded-botao border-[1.5px] border-borda bg-cartao px-4 placeholder:text-texto-suave/60"
+              />
+              <MensagemDeErro id="erro-destino" texto={erros.destino} />
+            </div>
+          </>
+        )}
 
         <CampoDatas
           inicio={rascunho.data_inicio}

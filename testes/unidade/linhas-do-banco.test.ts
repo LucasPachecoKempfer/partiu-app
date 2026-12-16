@@ -69,10 +69,15 @@ describe("linhas do banco", () => {
 
   it("o que o banco guarda só para ele não chega às telas", () => {
     expect(paraViagem(VIAGEM_NO_BANCO)).not.toHaveProperty("dono_id");
-    expect(paraViagem(VIAGEM_NO_BANCO)).not.toHaveProperty("destino_id");
     expect(paraAtividade(ATIVIDADE_NO_BANCO)).not.toHaveProperty("origem");
     expect(paraAtividade(ATIVIDADE_NO_BANCO)).not.toHaveProperty("sugestao_id");
     expect(paraBloqueio(BLOQUEIO_NO_BANCO)).not.toHaveProperty("criado_em");
+  });
+
+  it("o destino do catálogo chega às telas, e o vazio vem como null", () => {
+    const destinoId = "0f5c3a59-6a51-4c3e-9d1e-6c2b8a7f4e10";
+    expect(paraViagem({ ...VIAGEM_NO_BANCO, destino_id: destinoId }).destino_id).toBe(destinoId);
+    expect(paraViagem(VIAGEM_NO_BANCO).destino_id).toBeNull();
   });
 
   describe("o que as telas leram passa de novo pelo esquema de gravação", () => {

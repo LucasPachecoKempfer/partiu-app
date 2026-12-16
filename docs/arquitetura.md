@@ -46,7 +46,7 @@ No MVP (etapa 1) só existem Navegador, Borda e CI: o plano vive no IndexedDB e 
 
 ## Modelo entidade-relacionamento
 
-O MVP usa viagem, atividade e turno_bloqueado. Perfil e registro_acesso entram na etapa 2, ligados ao usuário do Supabase Auth. Destino e as tabelas do assistente ficam para depois. Implementado em `supabase/migrations/20261210000000_esquema_inicial.sql`.
+O MVP usa viagem, atividade e turno_bloqueado. Perfil e registro_acesso entram na etapa 2, ligados ao usuário do Supabase Auth. O destino (etapa 3) não é tabela: é um arquivo do catálogo em `src/catalogo/`, e `viagem.destino_id` guarda o id dele, sem chave estrangeira. Implementado em `supabase/migrations/20261210000000_esquema_inicial.sql`.
 
 ```mermaid
 erDiagram
@@ -55,10 +55,11 @@ erDiagram
   AUTH_USERS ||--o{ REGISTRO_ACESSO : "usuario_id"
   VIAGEM ||--o{ ATIVIDADE : "viagem_id"
   VIAGEM ||--o{ TURNO_BLOQUEADO : "viagem_id"
-  DESTINO |o--o{ VIAGEM : "destino_id (etapa 4)"
+  DESTINO_DO_CATALOGO |o--o{ VIAGEM : "destino_id, arquivo em src/catalogo"
   VIAGEM {
     uuid id PK "gerado no aparelho"
     uuid dono_id FK "default auth.uid()"
+    uuid destino_id "do catálogo, vazio no destino livre"
     text nome_destino
     text fuso
     date data_inicio

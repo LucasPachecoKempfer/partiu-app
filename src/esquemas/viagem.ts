@@ -11,6 +11,9 @@ import { data, id, textoCurto } from "./comum";
 export const viagemEntrada = z
   .object({
     id,
+    // O destino do catálogo (src/catalogo/). Vazio quando o destino foi digitado livre. Um id que não
+    // está no catálogo não faz mal: a tela trata como destino livre.
+    destino_id: id.nullish(),
     nome_destino: textoCurto(120),
     fuso: z.string().refine((fuso) => {
       try {

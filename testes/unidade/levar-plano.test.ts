@@ -5,6 +5,7 @@
  */
 import { IDBFactory } from "fake-indexeddb";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { RIO_DE_JANEIRO } from "@/catalogo/destinos/rio-de-janeiro";
 import type { AtividadeEntrada } from "@/esquemas/atividade";
 import { planoDoNavegador, type PlanoDoNavegador } from "@/esquemas/plano-do-navegador";
 import type { ViagemEntrada } from "@/esquemas/viagem";
@@ -16,6 +17,8 @@ import type { Resultado } from "@/servidor/acoes/protegida";
 
 const RIO: ViagemEntrada = {
   id: "8c6f7f0e-3b0a-4a51-9a0e-2f8f3f1d2a11",
+  // O destino do catálogo vai junto para a conta.
+  destino_id: RIO_DE_JANEIRO.id,
   nome_destino: "Rio de Janeiro",
   fuso: "America/Sao_Paulo",
   data_inicio: "2026-12-19",
@@ -23,11 +26,17 @@ const RIO: ViagemEntrada = {
   ritmo: 2,
   gostos: ["praia"],
 };
-const OURO_PRETO: ViagemEntrada = { ...RIO, id: "5a0c1e2f-7d4b-4c8e-9f1a-6b3d2e4f5a66", nome_destino: "Ouro Preto" };
+const OURO_PRETO: ViagemEntrada = {
+  ...RIO,
+  id: "5a0c1e2f-7d4b-4c8e-9f1a-6b3d2e4f5a66",
+  destino_id: null,
+  nome_destino: "Ouro Preto",
+};
 
 const SALVADOR_NA_CONTA: Viagem = {
   ...RIO,
   id: "0b5c7e5e-8a52-4d4f-a2a2-1f4a2c3b4d5e",
+  destino_id: null,
   nome_destino: "Salvador",
   ativa: true,
   criado_em: "2026-12-01T12:00:00+00:00",

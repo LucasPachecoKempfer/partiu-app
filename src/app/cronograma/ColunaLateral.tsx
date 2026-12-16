@@ -1,7 +1,9 @@
-import Image from "next/image";
+import Image, { type StaticImageData } from "next/image";
+import type { ResumoDoDestino } from "@/catalogo";
 import { Botao } from "@/componentes/Botao";
 import { BotaoApagar, BotaoRenomear } from "@/componentes/BotoesDaAtividade";
 import { Etiqueta } from "@/componentes/Etiqueta";
+import { FOTO_DO_TIPO } from "@/componentes/fotos-dos-destinos";
 import { ondeRemarcar, quandoEstava, type Remarcacao } from "@/dominio/cronograma";
 import { cartaoFicouParaTras, diaCorrente } from "@/dominio/ficou-para-tras";
 import { contagemDasFerias } from "@/dominio/semana";
@@ -9,14 +11,13 @@ import { listaSeDerTempo } from "@/dominio/se-der-tempo";
 import { ROTULO_TURNO, TURNO_NA_FRASE } from "@/dominio/tipos";
 import type { PlanoCarregado } from "@/ganchos/useCronograma";
 import type { Atividade } from "@/repositorio/tipos";
-// Foto provisória (a praia do protótipo) até o catálogo de Destinos trazer uma por destino (etapa 4).
-import fotoProvisoria from "@/imagens/praia-provisoria.jpg";
 
 const ESTILO_TITULO_DO_CARTAO = "font-sans text-[18px] font-bold tracking-normal";
 
 /** Coluna da direita: o destino, o que ficou para trás e o que entra se der tempo. */
 export function ColunaLateral({
   plano,
+  destinos,
   hoje,
   agora,
   aoRemarcar,
@@ -24,6 +25,7 @@ export function ColunaLateral({
   aoApagar,
 }: {
   plano: PlanoCarregado;
+  destinos: ResumoDoDestino[];
   hoje: string;
   agora: Date;
   aoRemarcar: (atividade: Atividade, destino: Remarcacao | null) => void;
@@ -35,14 +37,27 @@ export function ColunaLateral({
     // Ao lado do dia, em pilha. Embaixo dele (tablet), a foto na largura toda e os dois cartões
     // lado a lado, para a coluna não ficar comprida.
     <aside aria-label="Resumo das férias" className="grid content-start gap-4 md:grid-cols-2 lg:grid-cols-1">
-      <CartaoDestino nome={viagem.nome_destino} contagem={contagemDasFerias(viagem, hoje)} />
+      <CartaoDestino
+        nome={viagem.nome_destino}
+        contagem={contagemDasFerias(viagem, hoje)}
+        foto={fotoDoDestino(viagem.destino_id, destinos)}
+      />
       <CartaoFicouParaTras plano={plano} agora={agora} aoRemarcar={aoRemarcar} />
       <CartaoSeDerTempo atividades={listaSeDerTempo(atividades)} aoRenomear={aoRenomear} aoApagar={aoApagar} />
     </aside>
   );
 }
 
-function CartaoDestino({ nome, contagem }: { nome: string; contagem: string }) {
+/**
+ * A foto do tipo do destino do catálogo. O destino digitado livre (ou que saiu do catálogo) fica
+ * com a praia, a foto do protótipo.
+ */
+function fotoDoDestino(destinoId: string | null | undefined, destinos: ResumoDoDestino[]): StaticImageData {
+  const doCatalogo = destinos.find((destino) => destino.id === destinoId);
+  return FOTO_DO_TIPO[doCatalogo?.tipo ?? "praia"];
+}
+
+function CartaoDestino({ nome, contagem, foto }: { nome: string; contagem: string; foto: StaticImageData }) {
   return (
     // A partir de 1280 px a coluna cresce com a página, e a foto mantém o formato do
     // protótipo (380 x 240) em vez de ficar baixinha.
@@ -50,7 +65,7 @@ function CartaoDestino({ nome, contagem }: { nome: string; contagem: string }) {
       {/* Largura do cartão na tela: a coluna lateral no desktop (até uns 560 px com a página
           mais larga e o zoom de tela grande, globals.css) e a página toda no tablet e no celular. */}
       <Image
-        src={fotoProvisoria}
+        src={foto}
         alt=""
         fill
         sizes="(min-width: 1280px) 560px, (min-width: 1024px) 320px, 100vw"

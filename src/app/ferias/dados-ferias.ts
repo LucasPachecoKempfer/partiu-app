@@ -20,7 +20,12 @@ export type ErrosFerias = { destino?: string; datas?: string };
 export function rascunhoInicial(viagem: Viagem | null, escolhido: DestinoEscolhido | null = null): RascunhoDasFerias {
   const rascunho = rascunhoSalvoOuEmBranco(viagem);
   if (!escolhido) return rascunho;
-  return { ...rascunho, nome_destino: escolhido.nome_destino, fuso: escolhido.fuso ?? rascunho.fuso };
+  return {
+    ...rascunho,
+    destino_id: escolhido.destino_id,
+    nome_destino: escolhido.nome_destino,
+    fuso: escolhido.fuso ?? rascunho.fuso,
+  };
 }
 
 function rascunhoSalvoOuEmBranco(viagem: Viagem | null): RascunhoDasFerias {
@@ -31,6 +36,7 @@ function rascunhoSalvoOuEmBranco(viagem: Viagem | null): RascunhoDasFerias {
   }
   return {
     id: novoId(),
+    destino_id: null,
     nome_destino: "",
     fuso: FUSO_PADRAO,
     data_inicio: "",

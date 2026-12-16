@@ -9,6 +9,7 @@
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { RIO_DE_JANEIRO } from "@/catalogo/destinos/rio-de-janeiro";
 import type { AtividadeEntrada } from "@/esquemas/atividade";
 import type { ViagemDoNavegador } from "@/esquemas/plano-do-navegador";
 import type { ViagemEntrada } from "@/esquemas/viagem";
@@ -88,8 +89,9 @@ describe.skipIf(!configurado)("levar o plano do navegador para a conta (função
     expect(await planoDaAna.listarViagens()).toMatchObject([{ ...viagemDaAna, ativa: true }]);
   }
 
-  it("sobe a viagem, as atividades e os turnos ocupados com as mesmas ids", async () => {
-    const doNavegador = planoDoNavegador("Rio de Janeiro");
+  it("sobe a viagem com o destino do catálogo, as atividades e os turnos ocupados com as mesmas ids", async () => {
+    const semDestino = planoDoNavegador("Rio de Janeiro");
+    const doNavegador = { ...semDestino, viagem: { ...semDestino.viagem, destino_id: RIO_DE_JANEIRO.id } };
     await migrarPlanoNoBanco(bia.cliente, [doNavegador]);
 
     const plano = await planoDaBia.planoAtivo();

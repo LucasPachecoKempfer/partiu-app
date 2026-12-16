@@ -30,7 +30,17 @@ export const DESTINOS: readonly Destino[] = [
   NATAL,
 ];
 
-/** O destino do endereço /destinos/[slug], ou undefined quando o slug não está no catálogo. */
+/** O destino do endereço (`/ferias?destino=salvador`), ou undefined quando o slug não está no catálogo. */
 export function destinoPeloSlug(slug: string): Destino | undefined {
   return DESTINOS.find((destino) => destino.slug === slug);
+}
+
+/**
+ * O que as telas do navegador precisam saber de um destino, sem os programas: o catálogo inteiro
+ * pesa mais de 100 KB e cresce a cada destino, então ele fica no servidor e só os resumos vão para a tela.
+ */
+export type ResumoDoDestino = Pick<Destino, "id" | "slug" | "nome" | "frase" | "tipo">;
+
+export function resumosDosDestinos(): ResumoDoDestino[] {
+  return DESTINOS.map(({ id, slug, nome, frase, tipo }) => ({ id, slug, nome, frase, tipo }));
 }
