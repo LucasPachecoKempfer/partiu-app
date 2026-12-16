@@ -52,7 +52,8 @@ Exemplos: `feat(navbar): centraliza as abas como no protótipo`, `fix(proxy): li
 - Apagar a conta por uma função do banco (decidido em 13/12/2026): `public.apagar_minha_conta()` é security definer, a única que o app chama e que passa por cima das permissões (as outras, `criar_perfil` e `eh_dono_da_viagem`, são o gatilho do cadastro e a checagem da RLS), porque o Supabase não deixa apagar o próprio usuário pela API e a chave secreta não vai para o app. Ela não recebe argumento e apaga só `auth.uid()`; o plano vai junto em cascata. Fica na página Perfil e conta (`/conta`, versão enxuta da tela 14), junto com Baixar meus dados (um arquivo JSON). Só apaga até 10 minutos depois de entrar (decidido em 14/12/2026): depois, "Entrar de novo" sai, leva para Entrar e volta para `/conta` (`src/servidor/entrada-recente.ts`, `src/servidor/volta-para-a-conta.ts`).
 - Levar o plano do navegador para a conta pergunta antes (decidido em 14/12/2026): a caixa "Levar o plano deste navegador para a sua conta?" mostra o e-mail da conta, porque entrar por um link de e-mail abre a conta dona do link, que pode não ser a da pessoa. "Agora não" deixa o plano no navegador, e um aviso embaixo da navbar oferece levar depois (também quando a migração falha). A migração só acrescenta o que a conta ainda não tem: uma cópia velha nunca grava por cima.
 - Pastas, arquivos e identificadores em português (exceto o que o Next.js exige, como `app/` e `proxy.ts`).
-- MVP sem assistente de IA: cronograma montado à mão primeiro. IA só na etapa 3.
+- MVP sem assistente de IA: cronograma montado à mão primeiro.
+- Sem gasto com IA (decidido em 15/12/2026, de forma definitiva): o Lucas não paga nada de IA, nem com teto baixo. A etapa 3 virou destinos e assistente por regras, com os programas de um catálogo escrito pela equipe em arquivos do repositório (`docs/plano-etapa-3.md`). Exceção: o texto livre que as regras não entendem vai para o plano grátis do Groq (decidido em 15/12/2026), numa conta **sem cartão cadastrado** (assim não tem como cobrar), que só traduz a frase para os filtros dos botões e nunca inventa lugar. Vai só a frase e as opções válidas, com conta e até 10 por pessoa por dia, `GROQ_API_KEY` só no servidor e opcional. A conversa de verdade com IA fica para a etapa 4, e só se não custar nada para ele.
 - Uma pessoa pode ter várias viagens, com uma ativa por vez (índice único parcial `(dono_id) where ativa`).
 - Desktop primeiro (decidido em 10/12/2026): as telas seguem o protótipo de 1440 px. O app de celular vem depois, provavelmente em React Native.
 - Site responsivo (decidido em 11/12/2026): o protótipo vale a partir de 1280 px; abaixo disso o layout se reorganiza com os breakpoints do Tailwind (`sm` 640, `md` 768, `lg` 1024, `xl` 1280) sem rolagem horizontal. Margens da página na classe `largura-da-pagina` (20, 32 e 48 px). Até 1023 px o cronograma vira uma coluna só, com o resumo embaixo; abaixo de 640 px a navbar ganha uma segunda linha com as abas e a gaveta ocupa a tela inteira. Medidas novas: escreva a do protótipo e acrescente a versão menor só onde não cabe.
@@ -63,7 +64,7 @@ Exemplos: `feat(navbar): centraliza as abas como no protótipo`, `fix(proxy): li
 
 ## Etapas
 
-0. Fundação (feita: esta estrutura). 1. MVP: cronograma à mão, sem conta, salvo no navegador (IndexedDB) (feita em 12/12/2026, com a revisão de fim de etapa). 2. Contas (Supabase, migração do plano local para a conta) (feita em 15/12/2026, com a revisão de fim de etapa). 3. Assistente com IA. 4. Destinos e rascunho automático. 5. Voz, celular, modo escuro.
+0. Fundação (feita: esta estrutura). 1. MVP: cronograma à mão, sem conta, salvo no navegador (IndexedDB) (feita em 12/12/2026, com a revisão de fim de etapa). 2. Contas (Supabase, migração do plano local para a conta) (feita em 15/12/2026, com a revisão de fim de etapa). 3. Destinos e assistente por regras (catálogo, rascunho automático, sem IA). 4. Assistente com IA, só sem custo para o Lucas. 5. Voz, celular, modo escuro.
 
 ## Conceitos do domínio
 
@@ -115,7 +116,7 @@ npm run db:resetar          # recria o banco local a partir de supabase/migratio
 
 Leia antes de implementar uma etapa. Comece por `docs/LEIAME.md`.
 
-- `docs/plano-mvp.md`: etapas 0 a 5 e o que entra em cada uma. As etapas 0, 1 e 2 estão feitas; a próxima é a 3 (assistente).
+- `docs/plano-mvp.md`: etapas 0 a 5 e o que entra em cada uma. As etapas 0, 1 e 2 estão feitas; a próxima é a 3 (destinos e assistente por regras, plano em `docs/plano-etapa-3.md`).
 - `docs/modelo-de-dados.md`: entidades e as regras do encaixe, "Ficou para trás", "Se der tempo" e migração. O esquema real está em `supabase/migrations/` e vale mais que o doc.
 - `docs/arquitetura.md`: diagramas Mermaid (camadas, ER, login, criar atividade, migração) e onde fica cada proteção no código.
 - `docs/revisao-owasp.md`: revisão de segurança da etapa 2 (OWASP Top 10:2025), com os riscos aceitos e as pendências.
@@ -126,4 +127,4 @@ Os originais são Claude Docs no projeto do Lucas no claude.ai (o Claude do VS C
 
 ## Em aberto (perguntar ao Lucas antes de decidir)
 
-Quem desenvolve e com quantas horas; de onde vêm os programas sugeridos pela IA; custo da IA; compartilhar viagem com quem vai junto; suposições do modelo v1 (uma viagem sem conta, rapidinho = 1/3 do turno, corte do "Ficou para trás" às 4h, encaixe não inventa horário).
+Quem desenvolve e com quantas horas; compartilhar viagem com quem vai junto; suposições do modelo v1 (uma viagem sem conta, rapidinho = 1/3 do turno, corte do "Ficou para trás" às 4h, encaixe não inventa horário).
