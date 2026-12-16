@@ -40,8 +40,8 @@ Sugerir não custa nada: os programas vêm do catálogo, e o Groq é usado sem c
 
 | # | Decisão | Recomendação |
 |---|---|---|
-| 1 | Quais destinos entram primeiro | Um de cada tipo: Rio de Janeiro (praia), Gramado (serra), Ouro Preto (cidade histórica), Chapada dos Veadeiros (cachoeiras) e Tiradentes (interior). Os outros da prancha 09 entram aos poucos, em PRs próprios. |
-| 2 | Quem escreve o catálogo | Eu rascunho cada destino nas nossas sessões, com a fonte de cada programa (site oficial, prefeitura, secretaria de turismo), e você revisa no pull request. Não custa dinheiro, só o seu tempo de revisão. O risco de lugar fechado ou errado fica menor porque cada item tem fonte e data de conferência, e o cartão mostra "Confira antes de ir". |
+| 1 | Quais destinos entram primeiro | **Decidido em 15/12/2026:** Rio de Janeiro, Florianópolis, Gramado (com Canela), Salvador, Maceió, Porto de Galinhas, Foz do Iguaçu, Fortaleza, João Pessoa, Porto Seguro, Recife (com Olinda) e Natal. Os outros entram aos poucos, em PRs próprios. |
+| 2 | Quem escreve o catálogo | Eu rascunho cada destino nas nossas sessões, com a fonte de cada programa (site oficial, secretaria de turismo ou guia de viagem), e você revisa no pull request. Não custa dinheiro, só o seu tempo de revisão. O risco de lugar fechado ou errado fica menor porque cada item tem fonte e data de conferência, e o cartão mostra "Confira antes de ir". |
 | 3 | Quem desenvolve e com quantas horas | Está em aberto desde a etapa 0. |
 
 ### Posso seguir com a recomendação se você não disser nada
@@ -69,13 +69,13 @@ Cada destino é um arquivo em `src/catalogo/destinos/`, por exemplo `rio-de-jane
 | `id` | UUID fixo, que vai em `viagem.destino_id` |
 | `nome`, `frase` | "Rio de Janeiro", "Praia, morro e cidade no mesmo dia." |
 | `tipo` | `praia`, `serra`, `cidade_historica`, `cachoeiras`, `interior` |
-| `cidade`, `estado`, `fuso` | "Rio de Janeiro", "RJ", "America/Sao_Paulo" |
+| `slug`, `estado`, `fuso` | "rio-de-janeiro" (nome do arquivo e do endereço), "RJ", "America/Sao_Paulo" |
 
 | Campo do programa | Exemplo |
 |---|---|
 | `id` | UUID fixo |
 | `titulo`, `local` | "Pôr do sol no Arpoador", "Ipanema" |
-| `categoria` | `ao_ar_livre`, `cultura`, `comida_e_festa`, `descanso` |
+| `categoria` | `ar_livre`, `cultura`, `comida_festa`, `descanso` (as mesmas da atividade) |
 | `gostos` | `praia`, `trilha`, `museus` (os mesmos da viagem) |
 | `duracao` | `rapidinho`, `turno_todo`, `dia_todo` |
 | `turnos` | Os turnos em que faz sentido, por exemplo só `tarde` |
@@ -87,7 +87,9 @@ Cada destino é um arquivo em `src/catalogo/destinos/`, por exemplo `rio-de-jane
 
 - **Ideias genéricas:** ficam num arquivo à parte, sem destino. Servem para destino digitado livre, para Em casa e para quando o catálogo do destino acabar.
 - **Fotos:** uma por tipo de destino, como na prancha 09, e as fotos por categoria que já existem para os programas. Nada de foto por lugar, que pediria licença de cada imagem.
-- **Licença:** escrever os programas a partir de sites oficiais é curadoria nossa. Copiar listas do OpenStreetMap traria a licença ODbL para o catálogo, então ele serve só como referência na pesquisa.
+- **Licença:** escrever os programas a partir de sites oficiais e guias é curadoria nossa, com texto nosso. Copiar listas do OpenStreetMap traria a licença ODbL para o catálogo, então ele serve só como referência na pesquisa.
+- **Sem API de lugares no app (decidido em 15/12/2026):** as APIs grátis (OpenStreetMap, Wikidata, Wikivoyage) dão nome e endereço, mas não turno, duração, preço nem dica, e as completas (Google Places, TripAdvisor) pedem cartão. O app lê só o catálogo, sem chamar serviço de fora.
+- **Destino novo mais rápido:** um script rodado à mão (`npm run catalogo:candidatos -- <cidade>`) busca no OpenStreetMap e na Wikidata os lugares turísticos da cidade e escreve uma lista de candidatos fora do repositório. Quem escreve o destino usa a lista como ponto de partida, completa turno, duração, preço e dica com texto próprio e confere cada item numa fonte. Antes de fazer, conferir que esse uso como referência não traz a ODbL para o catálogo.
 - **Tamanho:** o servidor lê só o arquivo do destino da viagem, e não o catálogo inteiro.
 
 ## O rascunho das férias
@@ -173,7 +175,7 @@ Um branch e um pull request por item, cada um partindo da `main` atualizada.
 | PR | Título | O que entra | Pronto quando |
 |---|---|---|---|
 | 1 | `docs: troca a ordem das etapas e planeja a etapa 3 sem ia` | Este plano, `plano-mvp.md`, `CLAUDE.md` e o roteiro do README. | Você aprovou o plano. |
-| 2 | `feat(catalogo): cria o catálogo com os primeiros destinos` | Esquema Zod do catálogo, ideias genéricas e os 5 primeiros destinos, cada um com uns 30 programas. | O teste do catálogo passa, e você revisou os programas. |
+| 2 | `feat(catalogo): cria o catálogo com os primeiros destinos` | Esquema Zod do catálogo, 20 ideias genéricas e os 12 primeiros destinos, cada um com 17 a 28 programas. | O teste do catálogo passa, e você revisou os programas. |
 | 3 | `feat(destinos): mostra os destinos da prancha 09` | Tela Destinos com os tipos, os destinos e a busca por nome. Tocar num destino abre Configurar férias com ele. | A tela cabe em 960 px de altura com zoom 1 e se reorganiza abaixo de 1024 px. |
 | 4 | `feat(ferias): liga a viagem ao destino do catálogo` | Configurar férias completo (prancha 10, à esquerda), `destino_id` gravado e a foto do destino no Início. | Funciona com e sem conta, e a migração do plano do navegador leva o `destino_id`. |
 | 5 | `feat(ferias): monta o rascunho das férias por regra` | `montarRascunho`, o lado direito da prancha 10 e "Salvar no cronograma". `origem` ligada na atividade. | Testes de unidade do rascunho: ritmo, turnos ocupados, gostos, sem repetir, mesma semente e mesmo rascunho. |
@@ -182,7 +184,8 @@ Um branch e um pull request por item, cada um partindo da `main` atualizada.
 | 8 | `feat(assistente): entende pedidos livres com uma ia gratuita` | O tradutor com o Groq, a ação protegida com o limite de 10 por dia, o aviso no campo e a volta para os botões quando o Groq falha. | Testes com o Groq simulado: sem sessão, limite estourado e Redis fora do ar não chamam o Groq; resposta com campo a mais, dia fora da viagem ou texto enorme vira "Não entendi"; a chave não aparece em `.next/static` depois do build. |
 | 9 | `feat(assistente): abre o assistente em tela própria` | Rota `/assistente` (prancha 04). | Cabe em 960 px de altura e se reorganiza abaixo de 1024 px. |
 | 10 | `feat(assistente): pede ideias à ia da própria pessoa` | O experimento do copiar e colar. | Testes de leitura da resposta colada: linha inválida, data fora da viagem, texto enorme, `<script>`. |
-| 11 | `docs: marca a etapa 3 como feita` | Docs e a revisão de fim de etapa a partir de 86ec743. | Revisão feita e consertos em PRs próprios, como na etapa 2. |
+| 11 | `feat(catalogo): busca candidatos de destino novo no openstreetmap` | O script de candidatos, fora do app, e o passo a passo para escrever um destino novo. | Roda sem chave e sem cartão; nada do que ele escreve entra no repositório sem revisão. |
+| 12 | `docs: marca a etapa 3 como feita` | Docs e a revisão de fim de etapa a partir de 86ec743. | Revisão feita e consertos em PRs próprios, como na etapa 2. |
 
 Os destinos que faltam da prancha 09 entram depois, um PR por destino (`feat(catalogo): acrescenta florianópolis`), sem esperar o fim da etapa.
 
