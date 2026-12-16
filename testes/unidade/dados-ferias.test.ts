@@ -29,6 +29,7 @@ describe("rascunho do formulário de férias", () => {
   it("viagem nova começa em branco, no ritmo equilibrado e no fuso padrão", () => {
     const rascunho = rascunhoInicial(null);
     expect(rascunho).toMatchObject({
+      destino_id: null,
       nome_destino: "",
       data_inicio: "",
       data_fim: "",

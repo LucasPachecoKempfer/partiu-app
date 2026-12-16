@@ -2,13 +2,13 @@ import type { Atividade, TurnoBloqueado, Viagem } from "@/repositorio/tipos";
 
 /**
  * Do jeito que o banco devolve para o jeito que as telas usam (src/repositorio/tipos.ts).
- * Só passam as colunas do app: dono_id, destino_id, origem e sugestao_id ficam no banco. Isso
+ * Só passam as colunas do app: dono_id, origem e sugestao_id ficam no banco. Isso
  * importa porque as telas devolvem o que leram ao gravar, e os esquemas .strict() recusariam
  * qualquer campo a mais.
  */
 
 export const COLUNAS_DA_VIAGEM =
-  "id, nome_destino, fuso, data_inicio, data_fim, quem_vai, ritmo, gostos, ativa, criado_em, atualizado_em";
+  "id, destino_id, nome_destino, fuso, data_inicio, data_fim, quem_vai, ritmo, gostos, ativa, criado_em, atualizado_em";
 
 export const COLUNAS_DA_ATIVIDADE =
   "id, viagem_id, titulo, data, turno, turno_preferido, duracao, horario, local, nota, categoria, prioridade, " +
@@ -19,6 +19,7 @@ export const COLUNAS_DO_BLOQUEIO = "id, viagem_id, data, turno, motivo";
 export function paraViagem(linha: Viagem): Viagem {
   return {
     id: linha.id,
+    destino_id: linha.destino_id ?? null,
     nome_destino: linha.nome_destino,
     fuso: linha.fuso,
     data_inicio: linha.data_inicio,

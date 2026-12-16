@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
+import type { ResumoDoDestino } from "@/catalogo";
 import { AvisoDesfazer } from "@/componentes/AvisoDesfazer";
 import { Botao } from "@/componentes/Botao";
 import { Carregando } from "@/componentes/Carregando";
@@ -32,7 +33,7 @@ import { TiraDaSemana } from "./TiraDaSemana";
 import { useGavetaNovaAtividade } from "./useGavetaNovaAtividade";
 
 /** Abre o plano salvo e mostra o cronograma, ou o convite para planejar. */
-export function PainelCronograma() {
+export function PainelCronograma({ destinos }: { destinos: ResumoDoDestino[] }) {
   const agora = useAgora();
   const { estado, erroAoSalvar, marcarFeita, remarcar, renomear, adicionar, desfazerAdicionar, apagar, restaurar } =
     useCronograma(agora);
@@ -43,6 +44,7 @@ export function PainelCronograma() {
   return (
     <Cronograma
       plano={estado}
+      destinos={destinos}
       agora={agora}
       erroAoSalvar={erroAoSalvar}
       aoMarcarFeita={marcarFeita}
@@ -76,6 +78,7 @@ type AvisoComDesfazer = {
 
 function Cronograma({
   plano,
+  destinos,
   agora,
   erroAoSalvar,
   aoMarcarFeita,
@@ -87,6 +90,7 @@ function Cronograma({
   aoRestaurar,
 }: {
   plano: PlanoCarregado;
+  destinos: ResumoDoDestino[];
   agora: Date;
   erroAoSalvar: string | null;
   aoMarcarFeita: (atividade: Atividade, feita: boolean) => void;
@@ -293,6 +297,7 @@ function Cronograma({
 
       <ColunaLateral
         plano={plano}
+        destinos={destinos}
         hoje={hoje}
         agora={agora}
         aoRemarcar={aoRemarcar}

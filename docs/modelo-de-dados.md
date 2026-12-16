@@ -52,7 +52,7 @@ Com o Supabase Auth, escolhido pelo Lucas, e-mail, senha e sessões ficam no esq
 |---|---|---|
 | id | uuid |  |
 | dono_id | uuid ou vazio | Vazio enquanto está só no navegador |
-| destino_id | uuid ou vazio | Vazio para destino digitado livre |
+| destino_id | uuid ou vazio | O destino do catálogo (`src/catalogo/`), escolhido na tela Destinos. Vazio para destino digitado livre. Sem chave estrangeira: o catálogo fica em arquivos, e um id que saiu dele vira destino livre na tela |
 | nome_destino | texto | "Rio de Janeiro" |
 | fuso | texto (ex.: America/Sao_Paulo) | **[Suposição]** define o "Agora" e quando um turno acaba |
 | data_inicio, data_fim | data | 19/12 a 03/01 = 16 dias |
