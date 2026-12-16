@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { lerPerguntasDispensadas } from "@/ganchos/usePerguntasDispensadas";
 import { lerDispensados } from "@/ganchos/useProgramasDispensados";
 
 // O "Agora não" dos programas fica no localStorage, que qualquer extensão ou versão velha do app
@@ -17,5 +18,13 @@ describe("lerDispensados", () => {
     ["lista com coisa que não é id", JSON.stringify([ID, 42])],
   ])("%s vira lista vazia", (_caso, texto) => {
     expect(lerDispensados(texto)).toEqual([]);
+  });
+});
+
+describe("lerPerguntasDispensadas", () => {
+  it("lê os ids das perguntas e descarta o que não tem a cara de um", () => {
+    expect(lerPerguntasDispensadas(JSON.stringify(["dia_vazio:2026-12-26"]))).toEqual(["dia_vazio:2026-12-26"]);
+    expect(lerPerguntasDispensadas(JSON.stringify(["<script>"]))).toEqual([]);
+    expect(lerPerguntasDispensadas("{quebrado")).toEqual([]);
   });
 });

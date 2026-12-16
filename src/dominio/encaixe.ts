@@ -29,6 +29,8 @@ export type PedidoEncaixe = {
    * Sem a lista, vale qualquer turno. O horário, quando há, decide antes dela.
    */
   turnosPossiveis?: readonly Turno[];
+  /** Os únicos dias em que pode entrar: o assistente, quando a pessoa pede "algo para sábado". */
+  diasPossiveis?: readonly string[];
 };
 
 export type ContextoEncaixe = {
@@ -87,7 +89,7 @@ export function encaixar(pedido: PedidoEncaixe, contexto: ContextoEncaixe): Enca
   const plano = montarPlano(contexto);
   const candidatos =
     pedido.duracao === "dia_todo"
-      ? diasInteirosLivres(plano)
+      ? diasInteirosLivres(pedido, plano)
       : turnosComVaga(pedido, VAGAS_DA_DURACAO[pedido.duracao], plano);
 
   const melhor = escolherMelhor(candidatos);
@@ -107,8 +109,8 @@ function montarPlano(contexto: ContextoEncaixe): Plano {
 }
 
 /** Passos 1 e 2 para o dia todo: o dia inteiro pela frente, sem atividade e sem bloqueio. */
-function diasInteirosLivres(plano: Plano): Candidato[] {
-  return plano.dias
+function diasInteirosLivres(pedido: PedidoEncaixe, plano: Plano): Candidato[] {
+  return diasDoPedido(pedido, plano)
     .filter((data) => !turnoJaComecou(data, "manha", plano.agora, plano.viagem.fuso))
     .filter((data) => diaEstaLivre(plano.ocupacao.get(data)))
     .map((data) => ({ data, turno: null, dentroDoRitmo: true, pontos: pontosDoDia(plano, data) }));
@@ -119,7 +121,7 @@ function turnosComVaga(pedido: PedidoEncaixe, vagasNecessarias: number, plano: P
   const turnosPossiveis = pedido.horario ? [turnoDoHorario(pedido.horario)] : (pedido.turnosPossiveis ?? TURNOS);
 
   const candidatos: Candidato[] = [];
-  for (const data of plano.dias) {
+  for (const data of diasDoPedido(pedido, plano)) {
     const dia = plano.ocupacao.get(data);
     for (const turno of turnosPossiveis) {
       if (turnoJaComecou(data, turno, plano.agora, plano.viagem.fuso)) continue;
@@ -134,6 +136,12 @@ function turnosComVaga(pedido: PedidoEncaixe, vagasNecessarias: number, plano: P
     }
   }
   return candidatos;
+}
+
+/** Os dias das férias em que o pedido pode entrar: todos, ou só os que ele pede. */
+function diasDoPedido(pedido: PedidoEncaixe, plano: Plano): string[] {
+  const { diasPossiveis } = pedido;
+  return diasPossiveis ? plano.dias.filter((data) => diasPossiveis.includes(data)) : plano.dias;
 }
 
 /**

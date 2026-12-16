@@ -163,6 +163,19 @@ Quando não entende, responde com honestidade e oferece os botões: "Não entend
 
 **Adicionar e Desfazer:** Adicionar monta a atividade a partir do programa, com `novoId()` e o lugar escolhido (ou o do encaixe), e grava pelo `salvarAtividades` de sempre. Depois mostra o aviso de 6 segundos com Desfazer (prancha 11). A atividade grava `origem: "sugestao"` e o id do programa do catálogo.
 
+**Como ficou no PR 7:**
+
+- **Onde está:** as regras são funções puras em `src/dominio`: `pedido-livre.ts` (o texto livre), `assistente.ts` (as opções, os dias livres, a troca de chuva e a abertura), `perguntas-proativas.ts` e `conversa.ts` (cada botão vira a próxima mensagem). A tela fica em `src/app/assistente/`.
+- **As opções são alternativas:** os três programas de uma resposta são para o mesmo pedido, e cada um é encaixado no plano de agora. Na hora do Adicionar, o lugar é conferido de novo, porque outra opção pode ter ocupado o turno.
+- **Ritmo:** sem dia pedido, as opções ficam dentro do ritmo, como as Sugestões para você. Com dia pedido, a pessoa escolheu: o encaixe ainda prefere ficar dentro do ritmo, e quando nenhuma opção cabe nele, a resposta avisa que o dia passa do ritmo.
+- **O x do assistente é o mesmo "Agora não"** das Sugestões para você: guardado no navegador, por viagem.
+- **"Não precisa"** numa pergunta proativa também fica guardado no navegador, por viagem (`partiu-perguntas-dispensadas-<id da viagem>`), para a mesma pergunta não voltar a cada visita. O Carnaval ficou de fora das datas fixas: muda de data todo ano, e a pergunta certa depende de a pessoa querer bloco ou sossego.
+- **Gravações:** "Sim, deixa livre" e "Deixar um turno livre" criam o turno bloqueado; "Trocar" (chuva) manda o programa ao ar livre para o Se der tempo e põe o coberto no lugar, as duas mudanças juntas; "Mover" manda um programa de um dia acima do ritmo para o Se der tempo. Todas mostram o aviso com Desfazer.
+- **Nome de programa:** um nome escrito inteiro sai da frase antes de procurar dia e turno, para "Museu do Amanhã" não virar um pedido para amanhã.
+- **Falar** continua desligado: a voz é da etapa 5.
+- **Pedir sugestões:** o botão da semana vazia (prancha 11) leva a `/?pedir=sugestoes`, que abre o assistente no "O que falta planejar?".
+- **Balão da pessoa:** usa o `mar-claro` (#DCEDE9), praticamente o #DFEEEA da decisão 12, para não criar mais uma cor.
+
 **Tela própria `/assistente` (prancha 04):** o mesmo assistente, com a barra própria (Voltar ao início, título e Aa) e a coluna de 840 px. A nota do rodapé fica "O assistente só sugere. Nada entra no cronograma antes de você tocar em Adicionar."
 
 ## O experimento "Pedir ideias à sua IA"
@@ -182,7 +195,7 @@ Se ninguém usar, o botão sai sem deixar rastro no resto do app.
 - **Viagem:** `destino_id` já existe e passa a ser gravado. O fuso e a foto vêm do catálogo.
 - **Atividade:** `origem` e `sugestao_id` foram ligadas no PR 5, em `atividadeEntrada`, `interno.gravar_atividade` (que a `migrar_plano` usa), `ler_plano_ativo`, `linhas.ts` e o IndexedDB. Valem só na criação: editar não troca. A `sugestao_id` guarda o id do programa do catálogo, para a tela de detalhe (16) mostrar "Sugerida pelo assistente" no futuro.
 - **Nenhuma tabela nova:** o catálogo fica em arquivos, a conversa não é guardada e o Agora não fica no navegador. O limite dos pedidos livres fica no Redis, num tipo novo `pedido_livre` em `REGRAS` de `src/servidor/seguranca/limite.ts`, que recusa quando o Redis não responde.
-- **Sugestões:** feito no PR 6. A lista junta dois formatos (`SugestaoParaVoce`), a chave vem de `idDaSugestao`, e os programas entram na reserva de lugares. A `cabeNoRitmo` continuou privada: o assistente do PR 7 pode reaproveitar `sugestoesDoPlano` em vez de checar o ritmo por conta própria.
+- **Sugestões:** feito no PR 6. A lista junta dois formatos (`SugestaoParaVoce`), a chave vem de `idDaSugestao`, e os programas entram na reserva de lugares. No PR 7, a reserva e a `cabeNoRitmo` foram para `src/dominio/reserva-de-lugares.ts`, que o assistente também usa.
 - **Erro ao adicionar:** tratado no PR 6: o Adicionar de um programa mostra o erro no alto do Início.
 - **Rotas:** `/assistente` entra em `PAGINAS_DO_PLANEJADOR` (`src/servidor/escolha-de-entrada.ts`).
 

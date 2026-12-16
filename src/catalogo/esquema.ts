@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { data, horario, id, textoCurto } from "@/esquemas/comum";
-import { CATEGORIAS, DURACOES, GOSTOS, TURNOS } from "@/dominio/tipos";
+import { CATEGORIAS, DURACOES, FAIXAS_DE_PRECO, GOSTOS, TURNOS, type FaixaDePreco } from "@/dominio/tipos";
 
 /**
  * Formato do catálogo de destinos e programas (etapa 3, docs/plano-etapa-3.md). O catálogo é
@@ -19,10 +19,6 @@ export const ROTULO_TIPO_DE_DESTINO: Record<TipoDeDestino, string> = {
   cachoeiras: "Cachoeiras",
   interior: "Interior",
 };
-
-/** Faixa de preço por pessoa. Faixa, e não valor, porque preço muda e o catálogo não acompanha. */
-export const FAIXAS_DE_PRECO = ["de_graca", "ate_30", "ate_100", "mais_de_100"] as const;
-export type FaixaDePreco = (typeof FAIXAS_DE_PRECO)[number];
 
 /** Como a faixa aparece na tela e no campo preço da atividade. */
 export const ROTULO_FAIXA_DE_PRECO: Record<FaixaDePreco, string> = {
