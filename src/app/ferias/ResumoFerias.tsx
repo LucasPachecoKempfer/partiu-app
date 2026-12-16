@@ -7,7 +7,7 @@ import type { RascunhoDasFerias } from "./dados-ferias";
 
 /**
  * Painel da direita: como as férias estão ficando e o botão de salvar.
- * Na prancha 10 aqui fica o rascunho do assistente, que chega na etapa 4.
+ * Só para férias que já existem: as novas têm aqui o rascunho do assistente (PainelDoRascunho).
  */
 export function ResumoFerias({
   rascunho,

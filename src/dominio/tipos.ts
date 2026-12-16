@@ -15,6 +15,13 @@ export type Duracao = (typeof DURACOES)[number];
 export const ESTADOS_ATIVIDADE = ["planejada", "feita", "ficou_para_tras", "descartada"] as const;
 export type EstadoAtividade = (typeof ESTADOS_ATIVIDADE)[number];
 
+/**
+ * De onde veio a atividade: a pessoa escreveu (manual), aceitou uma sugestão do assistente ou
+ * salvou o rascunho das férias. Fica gravado para a tela de detalhe mostrar de onde veio.
+ */
+export const ORIGENS_DA_ATIVIDADE = ["manual", "sugestao", "rascunho"] as const;
+export type OrigemDaAtividade = (typeof ORIGENS_DA_ATIVIDADE)[number];
+
 export const QUEM_VAI = ["so_eu", "casal", "familia", "amigos"] as const;
 export type QuemVai = (typeof QUEM_VAI)[number];
 

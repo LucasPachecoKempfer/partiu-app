@@ -6,7 +6,7 @@ Planejador de férias que divide cada dia em três turnos fixos (**Manhã**, **T
 
 ![Início do Partiu: os três turnos de hoje, o painel do assistente e as sugestões para você](docs/imagens/inicio.png)
 
-> **Em desenvolvimento.** O cronograma montado à mão funciona sem conta, salvo no próprio navegador (IndexedDB). Com conta, o plano fica no banco e abre em qualquer computador: a etapa 2 (contas) foi concluída em 15/12/2026, com a revisão de código de fim de etapa. Catálogo de destinos e um assistente por regras vêm na próxima etapa ([roteiro](#roteiro)).
+> **Em desenvolvimento.** O cronograma montado à mão funciona sem conta, salvo no próprio navegador (IndexedDB). Com conta, o plano fica no banco e abre em qualquer computador: a etapa 2 (contas) foi concluída em 15/12/2026, com a revisão de código de fim de etapa. A etapa 3 está em andamento: o catálogo de destinos, a tela Destinos e o rascunho das férias já funcionam, e o assistente por regras vem a seguir ([roteiro](#roteiro)).
 
 ## Sumário
 
@@ -33,12 +33,16 @@ Planejador de férias que divide cada dia em três turnos fixos (**Manhã**, **T
 | **O Partiu encaixa** | Escolhe o primeiro turno livre que respeita o ritmo, preferindo o turno que combina com a categoria. Só propõe: nada é gravado antes de Salvar. |
 | **Se der tempo** | Lista de programas sem dia. Quando sobra um turno livre, eles voltam como sugestão. |
 | **Ficou para trás** | O que estava planejado e não foi marcado como feito até as 4h do dia seguinte. Dá para remarcar com um toque. |
+| **Catálogo** | Destinos e programas escritos e conferidos pela equipe, cada programa com fonte e data de conferência. O app não chama serviço de fora nem usa IA para sugerir. |
+| **Rascunho das férias** | Ao criar as férias, o Partiu propõe um programa do catálogo para cada turno, até o ritmo, preferindo os gostos marcados e sem repetir. Só propõe: nada entra no cronograma antes de Salvar. |
 
 ## O que já funciona
 
 **Planejar as férias**
 
-- **Férias:** destino, datas de ida e volta (até 366 dias), quem vai, ritmo, gostos e turnos já ocupados.
+- **Destinos:** os destinos do catálogo por tipo (Praia, Serra, Cidade histórica, Cachoeiras, Interior e Em casa), com foto e busca por nome. O destino das férias aparece em destaque. Um lugar fora do catálogo também vale, com ideias que servem em qualquer cidade.
+- **Férias:** destino, datas de ida e volta (até 366 dias), quem vai, ritmo, gostos e turnos já ocupados. Um destino do catálogo aparece com foto e frase, e a foto acompanha a viagem no Cronograma.
+- **Rascunho do assistente:** ao criar as férias, um programa do catálogo em cada turno, até o ritmo. O x tira, o + acrescenta, "Gerar de novo" sorteia outro, e "Salvar no cronograma" grava tudo de uma vez. Quem prefere começar vazio toca em "Prefiro montar do zero".
 - **Cronograma da semana:** tira de segunda a domingo, os três turnos do dia escolhido, marcar como feita, progresso do dia e os dias que já passaram apagados.
 - **Mês aberto:** dois meses lado a lado com as férias em faixa e a semana aberta contornada. Ele anda livre de 2000 a 2100.
 - **Nova atividade:** gaveta com três jeitos de marcar: no dia e turno escolhidos, onde o Partiu encaixar ou no Se der tempo, com turno preferido. Avisa quando o turno está ocupado, cheio ou acima do ritmo.
@@ -150,7 +154,8 @@ src/
   app/            rotas: Início (/), /cronograma, /ferias, /destinos, /conta e /guia-visual
     (conta)/      Entrar, Criar conta, Esqueci minha senha, Nova senha, o link dos e-mails e o CAPTCHA
   componentes/    peças da interface: botões, gaveta, aviso com Desfazer, navbar, confirmação, carregando
-  dominio/        regras puras e testadas: turnos, datas, encaixe, ritmo, sugestões, mês
+  catalogo/       destinos e programas escritos pela equipe, um arquivo por destino, e as ideias genéricas
+  dominio/        regras puras e testadas: turnos, datas, encaixe, ritmo, sugestões, mês e rascunho das férias
   esquemas/       esquemas Zod da viagem, da atividade, do turno ocupado, da conta e do plano que sobe
   ganchos/        hooks do React que abrem e gravam o plano
   repositorio/    a interface que as telas usam: local (IndexedDB) sem conta, remoto (ações de servidor)
@@ -158,14 +163,14 @@ src/
   servidor/       só roda no servidor: Supabase, Redis, ações protegidas, o plano no banco, limite de
                   pedidos, registro de acesso e cookies da sessão
   estilos/        tokens do guia visual: cores, fontes e escala do texto
-  imagens/        fotos provisórias até o catálogo de destinos
+  imagens/        fotos provisórias de cada tipo de destino e o fundo das telas de conta
   proxy.ts        CSP com nonce por pedido, renovação da sessão e desvio para Entrar
 supabase/
   migrations/     tabelas, políticas RLS, as funções que gravam o plano e o registro de acesso
   templates/      os e-mails de confirmar o cadastro e de nova senha
   config.jsonc    o Supabase local: regras de senha, CAPTCHA de teste, Google e e-mails
 testes/
-  unidade/        regras do domínio, esquemas, repositórios, migração e formulários
+  unidade/        regras do domínio, catálogo, esquemas, repositórios, migração e formulários
   seguranca/      acesso entre pessoas (RLS e funções do banco), injeção de SQL, limite de pedidos,
                   registro de acesso, CAPTCHA e sessão
   apoio/          o contrato que os dois repositórios cumprem
@@ -198,7 +203,7 @@ Os detalhes, com diagramas, estão em [docs/arquitetura.md](docs/arquitetura.md)
 | 0. Fundação | Estrutura, guia visual, componentes base, segurança e CI | Feita |
 | 1. MVP | Cronograma montado à mão, sem conta, salvo no navegador | Feita |
 | 2. Contas | Entrar com e-mail e senha ou com o Google, plano no banco, migração do plano do navegador, CAPTCHA, registro de acesso e revisão OWASP | Feita |
-| 3. Destinos e assistente | Catálogo de destinos e programas, rascunho automático das férias e um assistente por regras que sugere programas para os turnos livres; nada entra sem um toque | A fazer |
+| 3. Destinos e assistente | Catálogo de destinos e programas, rascunho automático das férias e um assistente por regras que sugere programas para os turnos livres; nada entra sem um toque | Em andamento: catálogo, Destinos e rascunho feitos |
 | 4. Assistente com IA | Conversa em texto livre, só se não tiver custo | A fazer |
 | 5. Refinamentos | Voz, app de celular e modo escuro | A fazer |
 

@@ -22,6 +22,8 @@ const CAMINHOS = {
   microfone: "M12 3.5a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0v-5a3 3 0 0 0-3-3ZM6 11.5a6 6 0 0 0 12 0M12 17.5v3",
   envelope: "M4 6.5h16v11H4ZM4.5 7l7.5 6 7.5-6",
   lupa: "M10.5 4a6.5 6.5 0 1 0 0 13a6.5 6.5 0 1 0 0-13M15.3 15.3L20 20",
+  // "Gerar de novo": uma volta quase inteira com a ponta da seta em cima.
+  de_novo: "M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4v3.5H16",
 } as const;
 
 export type NomeIcone = keyof typeof CAMINHOS;

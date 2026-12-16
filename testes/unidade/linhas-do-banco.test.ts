@@ -69,8 +69,6 @@ describe("linhas do banco", () => {
 
   it("o que o banco guarda só para ele não chega às telas", () => {
     expect(paraViagem(VIAGEM_NO_BANCO)).not.toHaveProperty("dono_id");
-    expect(paraAtividade(ATIVIDADE_NO_BANCO)).not.toHaveProperty("origem");
-    expect(paraAtividade(ATIVIDADE_NO_BANCO)).not.toHaveProperty("sugestao_id");
     expect(paraBloqueio(BLOQUEIO_NO_BANCO)).not.toHaveProperty("criado_em");
   });
 
@@ -78,6 +76,13 @@ describe("linhas do banco", () => {
     const destinoId = "0f5c3a59-6a51-4c3e-9d1e-6c2b8a7f4e10";
     expect(paraViagem({ ...VIAGEM_NO_BANCO, destino_id: destinoId }).destino_id).toBe(destinoId);
     expect(paraViagem(VIAGEM_NO_BANCO).destino_id).toBeNull();
+  });
+
+  it("a origem da atividade e o programa de onde ela veio chegam às telas", () => {
+    const programaId = "6a4b2c1d-3e5f-4a7b-8c9d-0e1f2a3b4c5d";
+    const doRascunho = { ...ATIVIDADE_NO_BANCO, origem: "rascunho", sugestao_id: programaId } as Atividade;
+    expect(paraAtividade(doRascunho)).toMatchObject({ origem: "rascunho", sugestao_id: programaId });
+    expect(paraAtividade(ATIVIDADE_NO_BANCO)).toMatchObject({ origem: "manual", sugestao_id: null });
   });
 
   describe("o que as telas leram passa de novo pelo esquema de gravação", () => {

@@ -89,9 +89,15 @@ describe.skipIf(!configurado)("levar o plano do navegador para a conta (função
     expect(await planoDaAna.listarViagens()).toMatchObject([{ ...viagemDaAna, ativa: true }]);
   }
 
-  it("sobe a viagem com o destino do catálogo, as atividades e os turnos ocupados com as mesmas ids", async () => {
+  it("sobe a viagem com o destino do catálogo, as atividades com a origem e os turnos ocupados com as mesmas ids", async () => {
     const semDestino = planoDoNavegador("Rio de Janeiro");
-    const doNavegador = { ...semDestino, viagem: { ...semDestino.viagem, destino_id: RIO_DE_JANEIRO.id } };
+    const [doRascunho, semOrigem] = semDestino.atividades;
+    const programaId = RIO_DE_JANEIRO.programas[0].id;
+    const doNavegador = {
+      ...semDestino,
+      viagem: { ...semDestino.viagem, destino_id: RIO_DE_JANEIRO.id },
+      atividades: [{ ...doRascunho, origem: "rascunho" as const, sugestao_id: programaId }, semOrigem],
+    };
     await migrarPlanoNoBanco(bia.cliente, [doNavegador]);
 
     const plano = await planoDaBia.planoAtivo();
@@ -100,6 +106,12 @@ describe.skipIf(!configurado)("levar o plano do navegador para a conta (função
       doNavegador.atividades.map((enviada) => enviada.id).sort(),
     );
     expect(plano?.atividades.find((salva) => salva.estado === "feita")?.feita_em).not.toBeNull();
+    expect(plano?.atividades.find((salva) => salva.id === doRascunho.id)).toMatchObject({
+      origem: "rascunho",
+      sugestao_id: programaId,
+    });
+    // Do navegador de antes da origem existir: chega como manual.
+    expect(plano?.atividades.find((salva) => salva.id === semOrigem.id)).toMatchObject({ origem: "manual" });
     expect(plano?.bloqueados).toEqual(doNavegador.bloqueios);
   });
 

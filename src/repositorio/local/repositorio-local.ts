@@ -229,6 +229,10 @@ export function criarRepositorioLocal(opcoes: OpcoesRepositorioLocal = {}): Repo
 
     const atividade: Atividade = {
       ...dados,
+      // De onde veio vale só na criação, como no banco: editar uma atividade do rascunho não a
+      // torna manual.
+      origem: anterior ? anterior.origem ?? "manual" : dados.origem ?? "manual",
+      sugestao_id: anterior ? anterior.sugestao_id ?? null : dados.sugestao_id ?? null,
       feita_em: quandoFoiFeita(dados, anterior, momento),
       criado_em: anterior?.criado_em ?? momento,
       atualizado_em: momento,

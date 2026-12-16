@@ -1,6 +1,7 @@
 "use client";
 
 import type { ResumoDoDestino } from "@/catalogo";
+import type { ProgramaOuIdeia } from "@/catalogo/esquema";
 import { Carregando } from "@/componentes/Carregando";
 import { ErroAoAbrirPlano } from "@/componentes/ErroAoAbrirPlano";
 import { useViagemAtiva } from "@/ganchos/useViagemAtiva";
@@ -11,9 +12,13 @@ import { FormularioFerias } from "./FormularioFerias";
 export function ConfigurarFerias({
   escolhido,
   destinos,
+  programas,
+  ideias,
 }: {
   escolhido: DestinoEscolhido | null;
   destinos: ResumoDoDestino[];
+  programas: ProgramaOuIdeia[];
+  ideias: ProgramaOuIdeia[];
 }) {
   const estado = useViagemAtiva();
 
@@ -25,6 +30,8 @@ export function ConfigurarFerias({
       bloqueados={estado.bloqueados}
       escolhido={escolhido}
       destinos={destinos}
+      programas={programas}
+      ideias={ideias}
     />
   );
 }
