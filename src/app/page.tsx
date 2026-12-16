@@ -1,3 +1,4 @@
+import { resumosDosDestinos } from "@/catalogo";
 import { AvisoDaPagina } from "@/componentes/AvisoDaPagina";
 import { Navbar } from "@/componentes/Navbar";
 import { mensagemDoAvisoDepoisDeEntrar } from "@/servidor/acoes/mensagens-de-conta";
@@ -14,7 +15,8 @@ export default async function Inicio({ searchParams }: PageProps<"/">) {
       <Navbar ativo="/" />
       {/* Flex em coluna: no desktop, o Início estica até o fim da janela, com o Assistente crescendo. */}
       <main className="largura-da-pagina flex flex-1 flex-col pb-10 pt-6 sm:pt-[30px]">
-        <PainelInicio primeiroNome={usuario?.primeiroNome ?? null} />
+        {/* Só o resumo dos destinos: os programas do destino da viagem chegam depois, sob demanda. */}
+        <PainelInicio primeiroNome={usuario?.primeiroNome ?? null} destinos={resumosDosDestinos()} />
       </main>
       {aviso && <AvisoDaPagina mensagem={aviso} />}
     </>

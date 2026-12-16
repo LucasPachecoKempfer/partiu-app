@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DESTINOS, IDEIAS_GENERICAS, destinoPeloSlug } from "@/catalogo";
+import { carregarProgramas, SLUGS_CARREGAVEIS } from "@/catalogo/carregar-destino";
 import { destino as esquemaDoDestino, ideiaGenerica as esquemaDaIdeia } from "@/catalogo/esquema";
 import { TURNOS } from "@/dominio/tipos";
 
@@ -72,5 +73,21 @@ describe("ideias genéricas", () => {
     for (const turno of TURNOS) {
       expect(cobertas.some((ideia) => ideia.turnos.includes(turno)), turno).toBe(true);
     }
+  });
+});
+
+describe("carregar os programas no navegador", () => {
+  // Um destino novo entra em dois lugares: em DESTINOS e na lista de carregamento. Este teste
+  // avisa quando um deles fica para trás.
+  it("a lista de carregamento tem os mesmos destinos do catálogo", () => {
+    expect([...SLUGS_CARREGAVEIS].sort()).toEqual(DESTINOS.map((destino) => destino.slug).sort());
+  });
+
+  it.each(DESTINOS.map((destino) => [destino.slug, destino] as const))("%s carrega os próprios programas", async (slug, destino) => {
+    expect(await carregarProgramas(slug)).toEqual(destino.programas);
+  });
+
+  it.each(["nao-existe", "constructor", "__proto__"])("um slug desconhecido (%s) não traz programa", async (slug) => {
+    expect(await carregarProgramas(slug)).toEqual([]);
   });
 });

@@ -175,3 +175,20 @@ describe("O Partiu encaixa", () => {
     expect(encaixar({ duracao: "rapidinho" }, contexto({}, [], [], depois))).toBeNull();
   });
 });
+
+describe("O Partiu encaixa só nos turnos possíveis", () => {
+  it("um programa que só faz sentido à noite vai para a noite, mesmo com a manhã livre", () => {
+    expect(encaixar({ duracao: "turno_todo", categoria: "ar_livre", turnosPossiveis: ["noite"] }, contexto({}))).toEqual({
+      data: "2026-12-19",
+      turno: "noite",
+    });
+  });
+
+  it("sem turno possível livre, vai para Se der tempo", () => {
+    const noitesCheias = diasDaViagemCurta.map((data) => atividade({ data, turno: "noite", duracao: "turno_todo" }));
+    const pedido = { duracao: "turno_todo" as const, turnosPossiveis: ["noite" as const] };
+    expect(encaixar(pedido, contexto({ data_fim: "2026-12-20" }, noitesCheias))).toBeNull();
+  });
+});
+
+const diasDaViagemCurta = ["2026-12-19", "2026-12-20"];

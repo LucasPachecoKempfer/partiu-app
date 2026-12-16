@@ -1,6 +1,9 @@
 "use client";
 
 import { useCallback, useState } from "react";
+import type { ResumoDoDestino } from "@/catalogo";
+import { atividadeDoPrograma } from "@/catalogo/atividade-do-programa";
+import type { ProgramaOuIdeia } from "@/catalogo/esquema";
 import { AvisoDesfazer } from "@/componentes/AvisoDesfazer";
 import { BotaoLink } from "@/componentes/Botao";
 import { Carregando } from "@/componentes/Carregando";
@@ -10,9 +13,11 @@ import { SemFerias } from "@/componentes/SemFerias";
 import type { Remarcacao } from "@/dominio/cronograma";
 import { dataNoFuso } from "@/dominio/datas";
 import { emQueDiaDasFerias, saudacao } from "@/dominio/inicio";
-import { diasQueAindaDaoParaMarcar, fraseDoLugar } from "@/dominio/lugar-da-atividade";
+import { novoId } from "@/dominio/ids";
+import { diasQueAindaDaoParaMarcar, fraseDoLugar, proximaOrdem } from "@/dominio/lugar-da-atividade";
+import { horarioNoTurno } from "@/dominio/rascunho";
 import { diaInicial, tituloDoDia } from "@/dominio/semana";
-import { sugestoesDoPlano, type Sugestao } from "@/dominio/sugestoes";
+import type { Sugestao, SugestaoDoCatalogo } from "@/dominio/sugestoes";
 import { turnoDeAgora } from "@/dominio/turnos";
 import type { AtividadeEntrada } from "@/esquemas/atividade";
 import { useAgora } from "@/ganchos/useAgora";
@@ -24,12 +29,20 @@ import { useGavetaNovaAtividade } from "./cronograma/useGavetaNovaAtividade";
 import { PainelAssistente } from "./PainelAssistente";
 import { SugestoesParaVoce } from "./SugestoesParaVoce";
 import { TurnosDoDia } from "./TurnosDoDia";
+import { useSugestoesParaVoce, type SugestaoNaTela } from "./useSugestoesParaVoce";
 
 /**
  * Abre o plano salvo e mostra o dia de hoje, ou o convite para planejar. O primeiro nome é o
- * da saudação: null sem conta ou sem nome.
+ * da saudação: null sem conta ou sem nome. `destinos` são os resumos do catálogo, para achar
+ * os programas do destino da viagem.
  */
-export function PainelInicio({ primeiroNome }: { primeiroNome: string | null }) {
+export function PainelInicio({
+  primeiroNome,
+  destinos,
+}: {
+  primeiroNome: string | null;
+  destinos: ResumoDoDestino[];
+}) {
   const agora = useAgora();
   const { estado, erroAoSalvar, marcarFeita, remarcar, voltarComoEstava, adicionar, desfazerAdicionar } =
     useCronograma(agora);
@@ -42,6 +55,7 @@ export function PainelInicio({ primeiroNome }: { primeiroNome: string | null }) 
       plano={estado}
       agora={agora}
       primeiroNome={primeiroNome}
+      destinos={destinos}
       erroAoSalvar={erroAoSalvar}
       aoMarcarFeita={marcarFeita}
       aoRemarcar={remarcar}
@@ -69,13 +83,14 @@ function chaveDoAviso(aviso: AvisoComDesfazer): string {
 
 /**
  * O Início (prancha 03): a saudação, os três turnos do dia com o de agora em destaque, o
- * Assistente (desligado até a etapa 3) e, na lateral, as Sugestões para você, que por enquanto
- * vêm do Ficou para trás e do Se der tempo (src/dominio/sugestoes.ts).
+ * Assistente (desligado até o PR 7 da etapa 3) e, na lateral, as Sugestões para você, que vêm do
+ * Ficou para trás, do Se der tempo e do catálogo do destino (src/dominio/sugestoes.ts).
  */
 function Inicio({
   plano,
   agora,
   primeiroNome,
+  destinos,
   erroAoSalvar,
   aoMarcarFeita,
   aoRemarcar,
@@ -86,6 +101,7 @@ function Inicio({
   plano: PlanoCarregado;
   agora: Date;
   primeiroNome: string | null;
+  destinos: ResumoDoDestino[];
   erroAoSalvar: string | null;
   aoMarcarFeita: (atividade: Atividade, feita: boolean) => void;
   aoRemarcar: (atividade: Atividade, destino: Remarcacao | null) => Promise<Atividade | null>;
@@ -99,16 +115,23 @@ function Inicio({
   const diaMostrado = diaInicial(viagem, hoje);
   const ehHoje = diaMostrado === hoje;
 
-  // As sugestões dispensadas com "Agora não", pelo id da atividade, até recarregar a página.
-  const [dispensadas, setDispensadas] = useState<ReadonlySet<string>>(() => new Set());
+  const { sugestoes, dispensar } = useSugestoesParaVoce(plano, agora, destinos);
   const [aviso, setAviso] = useState<AvisoComDesfazer | null>(null);
+  // O Adicionar de um programa do catálogo grava uma atividade nova; a falha aparece aqui.
+  const [erroAoAdicionar, setErroAoAdicionar] = useState<string | null>(null);
   const esconderAviso = useCallback(() => setAviso(null), []);
-  const sugestoes = sugestoesDoPlano({ viagem, atividades, bloqueados, agora }, dispensadas);
   const gaveta = useGavetaNovaAtividade(plano, agora, aoAdicionar);
   const diasParaEscolher = diasQueAindaDaoParaMarcar(viagem, agora);
 
-  async function adicionar({ atividade, lugar }: Sugestao<Atividade>) {
+  async function adicionar(sugestao: SugestaoNaTela) {
     setAviso(null);
+    setErroAoAdicionar(null);
+    if (sugestao.origem === "catalogo") await adicionarPrograma(sugestao);
+    else await remarcarAtividade(sugestao);
+  }
+
+  /** O que ficou para trás ou estava no Se der tempo vai para o lugar sugerido. */
+  async function remarcarAtividade({ atividade, lugar }: Sugestao<Atividade>) {
     const salva = await aoRemarcar(atividade, lugar);
     if (!salva) return; // o erro já aparece na tela
     setAviso({
@@ -116,6 +139,22 @@ function Inicio({
       anterior: atividade,
       mensagem: `${salva.titulo} entrou ${fraseDoLugar(lugar)}.`,
     });
+  }
+
+  /** Um programa do catálogo vira uma atividade nova, com origem "sugestao"; Desfazer apaga. */
+  async function adicionarPrograma({ programa, lugar }: SugestaoDoCatalogo<ProgramaOuIdeia>) {
+    const nova = atividadeDoPrograma(
+      programa,
+      { ...lugar, horario: horarioNoTurno(programa, lugar.turno) },
+      { id: novoId(), viagemId: viagem.id, ordem: proximaOrdem(atividades, lugar), origem: "sugestao" },
+    );
+    try {
+      const salvas = await aoAdicionar([nova]);
+      setAviso({ desfazer: "apagar", salvas, mensagem: `${programa.titulo} entrou ${fraseDoLugar(lugar)}.` });
+    } catch (erro) {
+      console.error("Não deu para adicionar a sugestão", programa.id, erro);
+      setErroAoAdicionar(`Não deu para adicionar ${programa.titulo}. Tente de novo.`);
+    }
   }
 
   // O convite das sugestões abre a gaveta já no Se der tempo: é de lá que elas vêm.
@@ -130,10 +169,6 @@ function Inicio({
     if (!novaAtividade) return;
     const { salvas, lugar } = novaAtividade;
     setAviso({ desfazer: "apagar", salvas, mensagem: mensagemDeQuemEntrou(salvas, lugar) });
-  }
-
-  function dispensar({ atividade }: Sugestao<Atividade>) {
-    setDispensadas((anteriores) => new Set(anteriores).add(atividade.id));
   }
 
   function desfazer(avisoDesfeito: AvisoComDesfazer) {
@@ -163,9 +198,9 @@ function Inicio({
           </nav>
         </header>
 
-        {erroAoSalvar && (
+        {(erroAoAdicionar ?? erroAoSalvar) && (
           <p role="alert" className="rounded-cartao bg-coral-claro px-4 py-3 font-semibold text-coral-texto">
-            {erroAoSalvar}
+            {erroAoAdicionar ?? erroAoSalvar}
           </p>
         )}
 
