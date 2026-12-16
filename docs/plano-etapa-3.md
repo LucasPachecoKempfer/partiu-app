@@ -18,7 +18,7 @@ Sugerir não custa nada: os programas vêm do catálogo, e o Groq é usado sem c
 - **Destinos (prancha 09):** tipos com foto (Praia, Serra, Cidade histórica, Cachoeiras, Interior e Em casa), os destinos de cada tipo e a busca por nome.
 - **Configurar férias completo (prancha 10, à esquerda):** a viagem ligada ao destino do catálogo, com a foto e a frase do destino.
 - **Rascunho do assistente (prancha 10, à direita):** montado por regra a partir do catálogo, respeitando o ritmo, os gostos e os turnos ocupados. Tem o x para tirar, o + para acrescentar em cada turno, "Gerar de novo", "Salvar no cronograma" e "Prefiro montar do zero".
-- **Sugestões para você:** os programas do catálogo entram na mesma fila do Ficou para trás e do Se der tempo, com o contador "1 de 8".
+- **Sugestões para você:** os programas do catálogo entram na mesma fila do Ficou para trás e do Se der tempo, até 8 de cada vez.
 - **Assistente por regras:** no painel do Início (prancha 03) e na tela própria `/assistente` (prancha 04). Conversa por botões, texto livre simples, perguntas proativas por regra, e Adicionar com Desfazer.
 - **"Pedir sugestões" na semana vazia** (prancha 11).
 - **Pedidos livres com o Groq:** o que as regras não entendem vai para o plano grátis do Groq, que devolve só o filtro (dia, turno, tipo, preço). Com conta e com limite por pessoa.
@@ -64,6 +64,8 @@ Sugerir não custa nada: os programas vêm do catálogo, e o Groq é usado sem c
 
 Cada destino é um arquivo em `src/catalogo/destinos/`, por exemplo `rio-de-janeiro.ts`, com os dados do destino e a lista de programas. Um teste de unidade passa todos os arquivos pelo esquema Zod e confere as regras: ids únicos, categorias e turnos válidos, nada sem fonte.
 
+Destino novo entra em dois lugares (desde o PR 6): na lista `DESTINOS` de `src/catalogo/index.ts` e em `src/catalogo/carregar-destino.ts`. O segundo existe para o navegador baixar só os programas do destino da viagem, e não o catálogo inteiro. O teste do catálogo avisa quando as duas listas não batem.
+
 | Campo do destino | Exemplo |
 |---|---|
 | `id` | UUID fixo, que vai em `viagem.destino_id` |
@@ -107,6 +109,17 @@ O x e o + ficam guardados à parte do rascunho montado: tirar um programa não s
 **Só para férias novas** (decidido no PR 5): em férias que já existem, a tela continua com o resumo e "Salvar férias". O cronograma delas já começou, e a tela de férias não lê as atividades; as sugestões para elas chegam pelo Início (PRs 6 e 7).
 
 O rascunho fica só na tela até "Salvar no cronograma", que grava as férias e depois as atividades pelo `salvarAtividades` que já existe (tudo ou nada), com `origem: "rascunho"` e o id do programa em `sugestao_id`. A dica do programa vira a nota da atividade, e a faixa de preço vai como texto ("Até R$ 30"). Se as atividades falharem, as férias já estão salvas, e tentar de novo grava as mesmas atividades com as mesmas ids. "Prefiro montar do zero" grava só as férias. Os dois vão para o Cronograma.
+
+## Sugestões para você com o catálogo (feito no PR 6)
+
+Os programas do destino da viagem e as ideias genéricas entram nas Sugestões para você do Início, depois do Ficou para trás e do Se der tempo, que são da própria pessoa e vêm primeiro.
+
+- **Onde cada um entra:** a mesma reserva de lugares de `sugestoesDoPlano` (`src/dominio/sugestoes.ts`). Cada sugestão ocupa o turno que o encaixe escolheu antes da próxima, então duas nunca disputam o mesmo turno nem passam do ritmo. O encaixe ganhou `turnosPossiveis`: um programa só vai para um dos turnos em que faz sentido (uma roda de samba só à noite).
+- **Quais programas:** os que ainda não estão no plano (pela `sugestao_id` das atividades) e não foram dispensados, com os que têm mais gostos em comum com a viagem primeiro. No máximo 8 (`MAXIMO_DO_CATALOGO`), para a conta não crescer com o catálogo; quando um sai, o próximo entra.
+- **Contador:** fica o total ("8 sugestões"), como já estava, em vez do "1 de 8" da prancha: a tela mostra uma sugestão grande e três menores ao mesmo tempo, e "1 de 8" daria a entender que só uma aparece por vez.
+- **Agora não:** num programa do catálogo, fica guardado no navegador por viagem (`partiu-agora-nao-<id da viagem>`, os últimos 500), nos dois modos, com e sem conta (`src/ganchos/useProgramasDispensados.ts`). Numa atividade da própria pessoa, continua valendo até recarregar a página: o item ainda é dela e deve voltar depois.
+- **Adicionar:** monta a atividade com `atividadeDoPrograma` (`src/catalogo/atividade-do-programa.ts`, a mesma do rascunho), `origem: "sugestao"`, no turno da sugestão e com o horário típico só quando cai no turno dele. Grava pelo `salvarAtividades`, com o aviso de Desfazer; se falhar, o erro aparece no alto do Início.
+- **Carregamento:** o navegador baixa só os programas do destino da viagem (`carregarProgramas` em `src/catalogo/carregar-destino.ts`), cada destino num pedaço separado do JavaScript. O Início não importa o catálogo inteiro.
 
 ## O assistente por regras
 
@@ -169,8 +182,8 @@ Se ninguém usar, o botão sai sem deixar rastro no resto do app.
 - **Viagem:** `destino_id` já existe e passa a ser gravado. O fuso e a foto vêm do catálogo.
 - **Atividade:** `origem` e `sugestao_id` foram ligadas no PR 5, em `atividadeEntrada`, `interno.gravar_atividade` (que a `migrar_plano` usa), `ler_plano_ativo`, `linhas.ts` e o IndexedDB. Valem só na criação: editar não troca. A `sugestao_id` guarda o id do programa do catálogo, para a tela de detalhe (16) mostrar "Sugerida pelo assistente" no futuro.
 - **Nenhuma tabela nova:** o catálogo fica em arquivos, a conversa não é guardada e o Agora não fica no navegador. O limite dos pedidos livres fica no Redis, num tipo novo `pedido_livre` em `REGRAS` de `src/servidor/seguranca/limite.ts`, que recusa quando o Redis não responde.
-- **Sugestões:** `Sugestao<T>` hoje supõe uma atividade que já existe, porque a chave da lista é `atividade.id`. Os programas do catálogo precisam de outro formato na mesma lista e entram na reserva de lugares de `sugestoesDoPlano`, para duas sugestões não disputarem o mesmo turno. A checagem de ritmo `cabeNoRitmo`, hoje privada em `sugestoes.ts`, vira pública.
-- **Erro ao adicionar:** `adicionar` lança o erro em vez de pôr em `erroAoSalvar`, como faz o `remarcar`. O Adicionar das sugestões precisa tratar.
+- **Sugestões:** feito no PR 6. A lista junta dois formatos (`SugestaoParaVoce`), a chave vem de `idDaSugestao`, e os programas entram na reserva de lugares. A `cabeNoRitmo` continuou privada: o assistente do PR 7 pode reaproveitar `sugestoesDoPlano` em vez de checar o ritmo por conta própria.
+- **Erro ao adicionar:** tratado no PR 6: o Adicionar de um programa mostra o erro no alto do Início.
 - **Rotas:** `/assistente` entra em `PAGINAS_DO_PLANEJADOR` (`src/servidor/escolha-de-entrada.ts`).
 
 ## Ordem de trabalho

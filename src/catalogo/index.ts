@@ -14,7 +14,10 @@ import { SALVADOR } from "./destinos/salvador";
 
 export { IDEIAS_GENERICAS } from "./ideias-genericas";
 
-/** Os destinos do catálogo, na ordem em que aparecem na tela Destinos. Destino novo entra aqui. */
+/**
+ * Os destinos do catálogo, na ordem em que aparecem na tela Destinos. Destino novo entra aqui e
+ * em `carregar-destino.ts`, que o navegador usa para baixar só os programas da viagem.
+ */
 export const DESTINOS: readonly Destino[] = [
   RIO_DE_JANEIRO,
   FLORIANOPOLIS,

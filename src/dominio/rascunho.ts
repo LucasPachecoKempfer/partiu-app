@@ -134,10 +134,16 @@ function itemNoTurno<Programa extends ProgramaParaRascunho>(
   turno: Turno,
   programa: Programa,
 ): ItemDoRascunho<Programa> {
-  // Um museu que abre às 10h pode ir para a tarde: aí o horário de abertura não vale.
-  const horario =
-    programa.horario_tipico && turnoDoHorario(programa.horario_tipico) === turno ? programa.horario_tipico : null;
-  return { data, turno, horario, programa };
+  return { data, turno, horario: horarioNoTurno(programa, turno), programa };
+}
+
+/**
+ * O horário típico do programa, quando ele cai no turno escolhido. Um museu que abre às 10h pode
+ * ir para a tarde: aí o horário de abertura não vale, e fica só o turno.
+ */
+export function horarioNoTurno(programa: ProgramaParaRascunho, turno: Turno | null): string | null {
+  if (!turno || !programa.horario_tipico) return null;
+  return turnoDoHorario(programa.horario_tipico) === turno ? programa.horario_tipico : null;
 }
 
 /**

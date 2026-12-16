@@ -24,6 +24,11 @@ export type PedidoEncaixe = {
    * turno onde estava o que ficou para trás. Ganha pontos, mas não obriga, como o horário.
    */
   turnoPreferido?: Turno | null;
+  /**
+   * Os únicos turnos em que pode entrar: um programa do catálogo que só faz sentido à noite.
+   * Sem a lista, vale qualquer turno. O horário, quando há, decide antes dela.
+   */
+  turnosPossiveis?: readonly Turno[];
 };
 
 export type ContextoEncaixe = {
@@ -111,7 +116,7 @@ function diasInteirosLivres(plano: Plano): Candidato[] {
 
 /** Passos 1 a 3: turnos que ainda não começaram, com vaga, e no turno do horário se houver um. */
 function turnosComVaga(pedido: PedidoEncaixe, vagasNecessarias: number, plano: Plano): Candidato[] {
-  const turnosPossiveis = pedido.horario ? [turnoDoHorario(pedido.horario)] : TURNOS;
+  const turnosPossiveis = pedido.horario ? [turnoDoHorario(pedido.horario)] : (pedido.turnosPossiveis ?? TURNOS);
 
   const candidatos: Candidato[] = [];
   for (const data of plano.dias) {

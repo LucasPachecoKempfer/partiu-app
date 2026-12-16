@@ -1,4 +1,5 @@
-import { ROTULO_FAIXA_DE_PRECO, type ProgramaOuIdeia } from "@/catalogo/esquema";
+import { atividadeDoPrograma } from "@/catalogo/atividade-do-programa";
+import type { ProgramaOuIdeia } from "@/catalogo/esquema";
 import { diasEntre } from "@/dominio/datas";
 import type { ItemDoRascunho } from "@/dominio/rascunho";
 import { TURNOS, type Turno } from "@/dominio/tipos";
@@ -43,9 +44,8 @@ export function contagemDoRascunho(dias: number, atividades: number): string {
 }
 
 /**
- * As atividades que "Salvar no cronograma" grava. Cada uma leva a origem "rascunho" e o id do
- * programa, a dica vira a nota e a faixa de preço vai como texto ("Até R$ 30"). `idDoItem`
- * devolve sempre a mesma id para o mesmo item: tentar de novo depois de uma falha não duplica.
+ * As atividades que "Salvar no cronograma" grava, com a origem "rascunho". `idDoItem` devolve
+ * sempre a mesma id para o mesmo item: tentar de novo depois de uma falha não duplica.
  */
 export function atividadesDoRascunho(
   itens: readonly ItemNaTela[],
@@ -58,30 +58,6 @@ export function atividadesDoRascunho(
     const lugar = `${item.data}/${item.turno}`;
     const ordem = quantosNoTurno.get(lugar) ?? 0;
     quantosNoTurno.set(lugar, ordem + 1);
-
-    const { programa } = item;
-    return {
-      id: idDoItem(item),
-      viagem_id: viagemId,
-      titulo: programa.titulo,
-      data: item.data,
-      turno: item.turno,
-      turno_preferido: null,
-      duracao: programa.duracao,
-      horario: item.horario,
-      // As ideias genéricas não têm lugar: servem em qualquer cidade.
-      local: "local" in programa ? programa.local : null,
-      nota: programa.dica,
-      categoria: programa.categoria,
-      prioridade: "normal",
-      ao_ar_livre: programa.ao_ar_livre,
-      data_fixa: false,
-      serie_id: null,
-      preco: ROTULO_FAIXA_DE_PRECO[programa.preco],
-      ordem,
-      estado: "planejada",
-      origem: "rascunho",
-      sugestao_id: programa.id,
-    };
+    return atividadeDoPrograma(item.programa, item, { id: idDoItem(item), viagemId, ordem, origem: "rascunho" });
   });
 }
