@@ -93,6 +93,9 @@ export const ideiaGenerica = z
 
 export type IdeiaGenerica = z.infer<typeof ideiaGenerica>;
 
+/** O que o rascunho e as sugestões oferecem: um programa do destino ou uma ideia genérica. */
+export type ProgramaOuIdeia = Programa | IdeiaGenerica;
+
 export const destino = z
   .object({
     id,

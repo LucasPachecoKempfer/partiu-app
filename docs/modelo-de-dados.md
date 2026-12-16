@@ -95,11 +95,11 @@ Com o Supabase Auth, escolhido pelo Lucas, e-mail, senha e sessões ficam no esq
 | ordem | número | Posição dentro do turno quando não há horário |
 | estado | planejada, feita, ficou_para_tras, descartada | Ver regras abaixo |
 | feita_em | data e hora ou vazio |  |
-| origem | manual, sugestao, rascunho |  |
-| sugestao_id | uuid ou vazio | De onde veio |
+| origem | manual, sugestao, rascunho | Gravada na criação; editar não troca. Vazio no pedido vale manual |
+| sugestao_id | uuid ou vazio | O id do programa do catálogo de onde a atividade veio, sem chave estrangeira (o catálogo fica em `src/catalogo/`) |
 | criado_em, atualizado_em, apagado_em | data e hora | apagado_em permite o Desfazer e a sincronização |
 
-**Fora do MVP:** Lote de sugestões, Sugestão, Conversa e Mensagem existem só para o assistente. No MVP, Atividade.origem é sempre manual e sugestao_id fica vazio.
+**Fora do MVP:** Lote de sugestões, Sugestão, Conversa e Mensagem existem só para o assistente. Na etapa 3 eles não viraram tabelas: o rascunho e as sugestões vêm do catálogo em arquivos e ficam só na tela. O que fica gravado é a origem da atividade (rascunho ou sugestão) e o id do programa em sugestao_id.
 
 ### Lote de sugestões
 
@@ -272,7 +272,7 @@ O banco marca de novo `criado_em` e, nas atividades feitas, `feita_em`: elas pas
 | Desfazer | Fica 6 segundos. Apaga a atividade e devolve a sugestão para pendente na mesma posição da fila. | Tela 11 |
 | Agora não | Dispensa a sugestão e não mostra a mesma de novo nesta viagem. **[Suposição]** | Tela 03 |
 | Sugestão vencida | Se a data proposta passou ou o turno foi ocupado, a sugestão vira expirada e sai da fila. | Dedução |
-| Rascunho do destino | Respeita ritmo e turnos bloqueados. O "x" tira só do rascunho. Gerar de novo substitui o lote inteiro. Salvar no cronograma cria todas as atividades de uma vez. | Tela 10 |
+| Rascunho do destino | Só para férias novas. Um programa por turno até o ritmo, pulando os turnos bloqueados e os que já começaram, sem repetir programa; prefere os gostos da viagem. Passeio de dia todo, só do catálogo do destino, no segundo dia e depois de três em três, nunca no último. Quando o destino acaba, usa as ideias genéricas. O "x" tira só do rascunho e o "+" traz o próximo programa que serve no turno. Gerar de novo troca a semente do sorteio. Salvar no cronograma grava as férias e depois as atividades, com origem rascunho (`src/dominio/rascunho.ts`). | Tela 10 |
 | Pergunta do assistente | "Sim, deixa livre" cria um turno bloqueado. "Não precisa" dispensa. | Tela 03 |
 | Mudar datas da viagem | Atividades que ficarem fora das novas datas vão para "Se der tempo", com aviso. **[Suposição]** Cópias de "Repetir todo dia" que ficarem fora saem do plano, para o Se der tempo não encher de itens iguais; as dos dias que continuam ficam (decidido pelo Lucas em 12/12/2026). | Dedução |
 | Repetir todo dia | Cria uma cópia em cada dia da viagem a partir do escolhido, no mesmo turno. Dia com o turno ocupado ou acima do ritmo recebe a cópia mesmo assim, com aviso antes de salvar (decidido em 11/12/2026). Apagar pergunta: só esta ou esta e as próximas; as dos dias que já passaram ficam. | Tela 07, Mais opções |

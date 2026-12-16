@@ -1,4 +1,4 @@
-import type { Destino } from "./esquema";
+import type { Destino, Programa } from "./esquema";
 import { FLORIANOPOLIS } from "./destinos/florianopolis";
 import { FORTALEZA } from "./destinos/fortaleza";
 import { FOZ_DO_IGUACU } from "./destinos/foz-do-iguacu";
@@ -33,6 +33,14 @@ export const DESTINOS: readonly Destino[] = [
 /** O destino do endereço (`/ferias?destino=salvador`), ou undefined quando o slug não está no catálogo. */
 export function destinoPeloSlug(slug: string): Destino | undefined {
   return DESTINOS.find((destino) => destino.slug === slug);
+}
+
+/**
+ * Os programas do destino da viagem, para o rascunho das férias. Destino livre, ou um id que
+ * saiu do catálogo, não tem programas: o rascunho usa só as ideias genéricas.
+ */
+export function programasDoDestino(destinoId: string | null): Programa[] {
+  return DESTINOS.find((destino) => destino.id === destinoId)?.programas ?? [];
 }
 
 /**

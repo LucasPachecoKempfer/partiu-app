@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import type { ResumoDoDestino } from "@/catalogo";
+import type { ProgramaOuIdeia } from "@/catalogo/esquema";
 import { ESTILO_TITULO_PERGUNTA, MensagemDeErro } from "@/componentes/Formulario";
 import { Icone } from "@/componentes/Icone";
 import { OpcaoCartao, OpcaoPilula } from "@/componentes/Opcao";
@@ -22,8 +23,10 @@ import {
 } from "./dados-ferias";
 import type { DestinoEscolhido } from "./destino-escolhido";
 import { FotoDoDestino } from "./FotoDoDestino";
+import { PainelDoRascunho } from "./PainelDoRascunho";
 import { ResumoFerias } from "./ResumoFerias";
 import { TurnosOcupados } from "./TurnosOcupados";
+import { useRascunhoDoAssistente } from "./useRascunhoDoAssistente";
 
 const ID_CAMPO_DESTINO = "destino";
 
@@ -35,7 +38,11 @@ const ERRO_DO_CAMPO: Partial<Record<keyof RascunhoDasFerias, keyof ErrosFerias>>
 };
 
 /**
- * Formulário de criar ou editar as férias. Nada é gravado antes de "Salvar férias".
+ * Formulário de criar ou editar as férias. Nada é gravado antes de salvar.
+ *
+ * Férias novas têm, à direita, o rascunho do assistente (prancha 10), montado com os `programas`
+ * do destino escolhido e as `ideias` genéricas. Férias que já existem têm o resumo e "Salvar
+ * férias": o cronograma delas já começou, e as sugestões chegam pelo Início.
  * `destinos` são os resumos do catálogo, para mostrar a foto do destino escolhido.
  */
 export function FormularioFerias({
@@ -43,7 +50,14 @@ export function FormularioFerias({
   bloqueados,
   escolhido,
   destinos,
-}: ViagemCarregada & { escolhido: DestinoEscolhido | null; destinos: ResumoDoDestino[] }) {
+  programas,
+  ideias,
+}: ViagemCarregada & {
+  escolhido: DestinoEscolhido | null;
+  destinos: ResumoDoDestino[];
+  programas: ProgramaOuIdeia[];
+  ideias: ProgramaOuIdeia[];
+}) {
   const router = useRouter();
   const repositorioAtual = useRepositorio();
   const [rascunho, setRascunho] = useState(() => rascunhoInicial(viagem, escolhido));
@@ -93,8 +107,17 @@ export function FormularioFerias({
   // tela e, ao salvar, saem do plano; até lá, voltar as datas traz eles de volta.
   const bloqueiosNasDatas = dentroDasDatas(bloqueios, rascunho.data_inicio, rascunho.data_fim);
 
-  async function salvar(evento: FormEvent) {
-    evento.preventDefault();
+  const feriasNovas = viagem === null;
+  const rascunhoDoAssistente = useRascunhoDoAssistente({
+    ligado: feriasNovas,
+    ferias: rascunho,
+    bloqueios: bloqueiosNasDatas,
+    programas,
+    ideias,
+  });
+
+  /** Com o rascunho: "Salvar no cronograma". Sem: "Prefiro montar do zero" e "Salvar férias". */
+  async function salvar(comRascunho: boolean) {
     const encontrados = validarFerias(rascunho);
     setErros(encontrados);
     if (temErros(encontrados)) {
@@ -109,18 +132,28 @@ export function FormularioFerias({
     try {
       // Viagem e turnos ocupados numa gravação só: ou entra tudo, ou nada.
       await repositorioAtual.salvarViagem(rascunho, bloqueiosNasDatas);
+      // Depois da viagem, porque as atividades apontam para ela. Se esta parte falhar, as férias
+      // já estão salvas, e tentar de novo grava as mesmas atividades, com as mesmas ids.
+      const atividades = comRascunho ? rascunhoDoAssistente.atividadesParaSalvar() : [];
+      if (atividades.length > 0) await repositorioAtual.salvarAtividades(atividades);
     } catch (erro) {
       console.error("Não deu para salvar as férias", erro);
       setFalhouAoSalvar(true);
       setSalvando(false);
       return;
     }
-    router.push("/");
+    // Férias novas vão para o cronograma, com o rascunho ou vazio; editar volta para o Início.
+    router.push(feriasNovas ? "/cronograma" : "/");
+  }
+
+  function aoEnviar(evento: FormEvent) {
+    evento.preventDefault();
+    void salvar(feriasNovas);
   }
 
   return (
     <form
-      onSubmit={salvar}
+      onSubmit={aoEnviar}
       noValidate
       className="grid items-start gap-8 lg:grid-cols-[minmax(0,560px)_minmax(0,1fr)] lg:gap-9"
     >
@@ -227,12 +260,22 @@ export function FormularioFerias({
         />
       </div>
 
-      <ResumoFerias
-        rascunho={rascunho}
-        turnosOcupados={bloqueiosNasDatas.length}
-        salvando={salvando}
-        falhouAoSalvar={falhouAoSalvar}
-      />
+      {feriasNovas ? (
+        <PainelDoRascunho
+          rascunho={rascunhoDoAssistente}
+          destinoLivre={!destinoDoCatalogo && rascunho.nome_destino.trim() !== ""}
+          salvando={salvando}
+          falhouAoSalvar={falhouAoSalvar}
+          aoMontarDoZero={() => void salvar(false)}
+        />
+      ) : (
+        <ResumoFerias
+          rascunho={rascunho}
+          turnosOcupados={bloqueiosNasDatas.length}
+          salvando={salvando}
+          falhouAoSalvar={falhouAoSalvar}
+        />
+      )}
     </form>
   );
 }

@@ -132,6 +132,23 @@ export function contratoDoRepositorio(novoRepositorio: () => Promise<Repositorio
       expect(desmarcada.feita_em).toBeNull();
     });
 
+    it("guarda de onde a atividade veio, e editar não troca a origem", async () => {
+      const doRascunho = atividade({ origem: "rascunho", sugestao_id: RIO_DE_JANEIRO.programas[0].id });
+      const semOrigem = atividade({ titulo: "Jantar no Leme" });
+      await repositorio.salvarAtividades([doRascunho, semOrigem]);
+
+      // A gaveta de editar não manda a origem: a atividade continua sendo do rascunho.
+      const { origem, sugestao_id, ...editadaNaGaveta } = doRascunho;
+      await repositorio.salvarAtividade({ ...editadaNaGaveta, titulo: "Cristo pela manhã" });
+
+      const daOrigem = (lista: AtividadeEntrada[] | undefined, id: string) =>
+        lista?.find((lida) => lida.id === id);
+      for (const lista of [await repositorio.listarAtividades(RIO.id), (await repositorio.planoAtivo())?.atividades]) {
+        expect(daOrigem(lista, doRascunho.id)).toMatchObject({ titulo: "Cristo pela manhã", origem, sugestao_id });
+        expect(daOrigem(lista, semOrigem.id)).toMatchObject({ origem: "manual", sugestao_id: null });
+      }
+    });
+
     it("apagar esconde da lista e Desfazer traz de volta", async () => {
       const almoco = atividade();
       await repositorio.salvarAtividade(almoco);

@@ -96,12 +96,17 @@ Cada destino é um arquivo em `src/catalogo/destinos/`, por exemplo `rio-de-jane
 
 Uma função pura, `montarRascunho`, em `src/dominio/rascunho.ts`:
 
-1. Para cada dia da viagem, ocupa os turnos até o teto do ritmo, pulando os turnos já ocupados e os bloqueados.
-2. Em cada turno, escolhe um programa do destino que combina com o turno e com os gostos da viagem, sem repetir na mesma viagem. Programa de dia todo ocupa o dia inteiro.
-3. Quando os programas do destino acabam, usa as ideias genéricas. Quando acabam também, deixa o turno livre.
-4. "Gerar de novo" troca a semente do sorteio, e a mesma semente gera sempre o mesmo rascunho, o que permite testar.
+1. Para cada dia da viagem, ocupa os turnos até o teto do ritmo, pulando os turnos bloqueados e os que já começaram. Quais turnos encher é sorteado; na tela, eles aparecem na ordem do dia.
+2. Em cada turno, escolhe um programa do destino que combina com o turno, sem repetir na mesma viagem. Entre os que servem, sorteia um dos que têm mais gostos em comum com a viagem. O horário típico só aparece quando o programa cai no turno dele.
+3. Um passeio de dia todo do destino (nunca uma ideia genérica) pode ocupar o segundo dia e depois um a cada três, num dia sem turno ocupado e nunca no último dia.
+4. Quando os programas do destino acabam, usa as ideias genéricas. Quando acabam também, deixa o turno livre. Como nada se repete, o rascunho nunca passa do número de programas do destino mais as ideias.
+5. "Gerar de novo" troca a semente do sorteio, e a mesma semente gera sempre o mesmo rascunho, o que permite testar.
 
-O rascunho fica só na tela até "Salvar no cronograma", que grava tudo de uma vez pelo `salvarAtividades` que já existe (tudo ou nada), com `origem: "rascunho"`. "Prefiro montar do zero" vai para o cronograma vazio.
+O x e o + ficam guardados à parte do rascunho montado: tirar um programa não sorteia os outros de novo, e mudar as datas ou o ritmo remonta o rascunho sem esquecer o que a pessoa tirou. O + traz o próximo programa que serve no turno e ainda não está no rascunho.
+
+**Só para férias novas** (decidido no PR 5): em férias que já existem, a tela continua com o resumo e "Salvar férias". O cronograma delas já começou, e a tela de férias não lê as atividades; as sugestões para elas chegam pelo Início (PRs 6 e 7).
+
+O rascunho fica só na tela até "Salvar no cronograma", que grava as férias e depois as atividades pelo `salvarAtividades` que já existe (tudo ou nada), com `origem: "rascunho"` e o id do programa em `sugestao_id`. A dica do programa vira a nota da atividade, e a faixa de preço vai como texto ("Até R$ 30"). Se as atividades falharem, as férias já estão salvas, e tentar de novo grava as mesmas atividades com as mesmas ids. "Prefiro montar do zero" grava só as férias. Os dois vão para o Cronograma.
 
 ## O assistente por regras
 
@@ -162,7 +167,7 @@ Se ninguém usar, o botão sai sem deixar rastro no resto do app.
 ## Mudanças no banco e no código
 
 - **Viagem:** `destino_id` já existe e passa a ser gravado. O fuso e a foto vêm do catálogo.
-- **Atividade:** `origem` e `sugestao_id` já existem, mas nada as lê nem grava. Ligar as duas mexe em `atividadeEntrada`, `interno.gravar_atividade`, `ler_plano_ativo`, `linhas.ts`, o IndexedDB e `migrar_plano`. A `sugestao_id` passa a guardar o id do programa do catálogo, para a tela de detalhe (16) mostrar "Sugerida pelo assistente" no futuro.
+- **Atividade:** `origem` e `sugestao_id` foram ligadas no PR 5, em `atividadeEntrada`, `interno.gravar_atividade` (que a `migrar_plano` usa), `ler_plano_ativo`, `linhas.ts` e o IndexedDB. Valem só na criação: editar não troca. A `sugestao_id` guarda o id do programa do catálogo, para a tela de detalhe (16) mostrar "Sugerida pelo assistente" no futuro.
 - **Nenhuma tabela nova:** o catálogo fica em arquivos, a conversa não é guardada e o Agora não fica no navegador. O limite dos pedidos livres fica no Redis, num tipo novo `pedido_livre` em `REGRAS` de `src/servidor/seguranca/limite.ts`, que recusa quando o Redis não responde.
 - **Sugestões:** `Sugestao<T>` hoje supõe uma atividade que já existe, porque a chave da lista é `atividade.id`. Os programas do catálogo precisam de outro formato na mesma lista e entram na reserva de lugares de `sugestoesDoPlano`, para duas sugestões não disputarem o mesmo turno. A checagem de ritmo `cabeNoRitmo`, hoje privada em `sugestoes.ts`, vira pública.
 - **Erro ao adicionar:** `adicionar` lança o erro em vez de pôr em `erroAoSalvar`, como faz o `remarcar`. O Adicionar das sugestões precisa tratar.

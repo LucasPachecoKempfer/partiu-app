@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { CATEGORIAS, DURACOES, ESTADOS_ATIVIDADE, PRIORIDADES, TURNOS } from "@/dominio/tipos";
+import { CATEGORIAS, DURACOES, ESTADOS_ATIVIDADE, ORIGENS_DA_ATIVIDADE, PRIORIDADES, TURNOS } from "@/dominio/tipos";
 import { data, horario, id, textoCurto, textoOpcional } from "./comum";
 
 /**
@@ -26,6 +26,10 @@ export const atividadeEntrada = z
     preco: textoOpcional(60),
     ordem: z.number().int().min(0).max(10_000).default(0),
     estado: z.enum(ESTADOS_ATIVIDADE).default("planejada"),
+    // De onde veio e, se veio do catálogo, o id do programa. Vazio vale "manual": as atividades
+    // salvas no navegador antes destes campos não os têm. Só contam na criação; editar não troca.
+    origem: z.enum(ORIGENS_DA_ATIVIDADE).nullish(),
+    sugestao_id: id.nullish(),
   })
   .strict()
   .refine((atividade) => !(atividade.duracao === "dia_todo" && atividade.turno), {
