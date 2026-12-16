@@ -3,6 +3,7 @@ import { MENSAGEM_DO_PROBLEMA, problemaNasDatas } from "@/dominio/periodo";
 import { FUSO_PADRAO } from "@/dominio/tipos";
 import type { ViagemEntrada } from "@/esquemas/viagem";
 import type { Viagem } from "@/repositorio/tipos";
+import type { DestinoEscolhido } from "./destino-escolhido";
 
 /**
  * O que o formulário de férias guarda enquanto a pessoa preenche. Tem o formato da viagem,
@@ -12,8 +13,17 @@ export type RascunhoDasFerias = ViagemEntrada;
 
 export type ErrosFerias = { destino?: string; datas?: string };
 
-/** O formulário abre com a viagem salva, ou em branco para uma viagem nova. */
-export function rascunhoInicial(viagem: Viagem | null): RascunhoDasFerias {
+/**
+ * O formulário abre com a viagem salva, ou em branco para uma viagem nova. O destino escolhido
+ * na tela Destinos entra por cima do que estava salvo; só grava no "Salvar férias".
+ */
+export function rascunhoInicial(viagem: Viagem | null, escolhido: DestinoEscolhido | null = null): RascunhoDasFerias {
+  const rascunho = rascunhoSalvoOuEmBranco(viagem);
+  if (!escolhido) return rascunho;
+  return { ...rascunho, nome_destino: escolhido.nome_destino, fuso: escolhido.fuso ?? rascunho.fuso };
+}
+
+function rascunhoSalvoOuEmBranco(viagem: Viagem | null): RascunhoDasFerias {
   if (viagem) {
     // Tudo menos os campos que o repositório controla (o esquema .strict() recusaria).
     const { ativa, criado_em, atualizado_em, ...rascunho } = viagem;

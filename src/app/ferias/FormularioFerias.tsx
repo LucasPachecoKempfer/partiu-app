@@ -19,6 +19,7 @@ import {
   type ErrosFerias,
   type RascunhoDasFerias,
 } from "./dados-ferias";
+import type { DestinoEscolhido } from "./destino-escolhido";
 import { ResumoFerias } from "./ResumoFerias";
 import { TurnosOcupados } from "./TurnosOcupados";
 
@@ -32,10 +33,14 @@ const ERRO_DO_CAMPO: Partial<Record<keyof RascunhoDasFerias, keyof ErrosFerias>>
 };
 
 /** Formulário de criar ou editar as férias. Nada é gravado antes de "Salvar férias". */
-export function FormularioFerias({ viagem, bloqueados }: ViagemCarregada) {
+export function FormularioFerias({
+  viagem,
+  bloqueados,
+  escolhido,
+}: ViagemCarregada & { escolhido: DestinoEscolhido | null }) {
   const router = useRouter();
   const repositorioAtual = useRepositorio();
-  const [rascunho, setRascunho] = useState(() => rascunhoInicial(viagem));
+  const [rascunho, setRascunho] = useState(() => rascunhoInicial(viagem, escolhido));
   const [bloqueios, setBloqueios] = useState<TurnoBloqueadoEntrada[]>(bloqueados);
   const [erros, setErros] = useState<ErrosFerias>({});
   const [salvando, setSalvando] = useState(false);

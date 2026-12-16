@@ -21,6 +21,7 @@ const CAMINHOS = {
   lapis: "M4.5 19.5l1-4L16 5a2.1 2.1 0 0 1 3 3L8.5 18.5ZM14 7l3 3",
   microfone: "M12 3.5a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0v-5a3 3 0 0 0-3-3ZM6 11.5a6 6 0 0 0 12 0M12 17.5v3",
   envelope: "M4 6.5h16v11H4ZM4.5 7l7.5 6 7.5-6",
+  lupa: "M10.5 4a6.5 6.5 0 1 0 0 13a6.5 6.5 0 1 0 0-13M15.3 15.3L20 20",
 } as const;
 
 export type NomeIcone = keyof typeof CAMINHOS;
