@@ -1,0 +1,196 @@
+# Partiu: plano da etapa 3 (destinos e assistente por regras)
+
+2026-12-15 · parte de `main` em 8b86cde
+
+## Resumo
+
+A etapa 3 deixa o Partiu sugerir programas sem usar IA. O Lucas decidiu, em 15/12/2026 e de forma definitiva, que não paga nada de IA. Então a etapa troca de lugar com a antiga etapa 4: primeiro vêm o catálogo de destinos e de programas, o rascunho das férias e um assistente que funciona por regras. A IA fica para a etapa 4, e só entra se não custar nada para o Lucas.
+
+O assistente segue o visual das pranchas 03 e 04, mas conversa por botões: ele pergunta, a pessoa escolhe. O campo de texto continua lá para pedidos específicos, como "museu na segunda à tarde". O app tenta entender por palavras-chave e, quando não consegue, pede ajuda ao plano grátis do Groq, que só traduz a frase para os mesmos filtros dos botões. Os programas vêm do catálogo, que é escrito pela equipe e revisado. Nada entra no cronograma sem a pessoa tocar em Adicionar ou em Salvar no cronograma.
+
+Sugerir não custa nada: os programas vêm do catálogo, e o Groq é usado sem cartão cadastrado, então não tem como cobrar. Por isso o assistente também funciona sem conta, e a trava "O assistente precisa de uma conta" da prancha 11 sai do plano. Sem conta, só o Groq fica de fora.
+
+## O que entra e o que fica fora
+
+**Entra na etapa 3**
+
+- **Catálogo:** destinos e programas, escrito pela equipe, com a fonte de cada programa. Começa com poucos destinos e cresce aos poucos.
+- **Destinos (prancha 09):** tipos com foto (Praia, Serra, Cidade histórica, Cachoeiras, Interior e Em casa), os destinos de cada tipo e a busca por nome.
+- **Configurar férias completo (prancha 10, à esquerda):** a viagem ligada ao destino do catálogo, com a foto e a frase do destino.
+- **Rascunho do assistente (prancha 10, à direita):** montado por regra a partir do catálogo, respeitando o ritmo, os gostos e os turnos ocupados. Tem o x para tirar, o + para acrescentar em cada turno, "Gerar de novo", "Salvar no cronograma" e "Prefiro montar do zero".
+- **Sugestões para você:** os programas do catálogo entram na mesma fila do Ficou para trás e do Se der tempo, com o contador "1 de 8".
+- **Assistente por regras:** no painel do Início (prancha 03) e na tela própria `/assistente` (prancha 04). Conversa por botões, texto livre simples, perguntas proativas por regra, e Adicionar com Desfazer.
+- **"Pedir sugestões" na semana vazia** (prancha 11).
+- **Pedidos livres com o Groq:** o que as regras não entendem vai para o plano grátis do Groq, que devolve só o filtro (dia, turno, tipo, preço). Com conta e com limite por pessoa.
+- **Experimento "Pedir ideias à sua IA":** o Partiu monta um pedido pronto, a pessoa cola na IA que ela já usa de graça e traz a resposta de volta.
+
+**Fica para a etapa 4 (assistente com IA)**
+
+- Conversa em texto livre de verdade, em que a IA também conversa e explica, e não só traduz o pedido. Só entra se não custar nada para o Lucas: um plano grátis de API sem cartão (conferindo os termos e a LGPD), uma IA no navegador da pessoa ou uma forma de cobrar que pague a conta.
+
+**Fica para a etapa 5**
+
+- Voz: o botão Falar aparece desligado, como hoje.
+- Assistente em tela cheia no celular (tela 20).
+- "Em casa: programas perto de mim", que precisa da localização da pessoa. Até lá, Em casa mostra só as ideias que servem em qualquer lugar.
+
+## Decisões
+
+### Precisam de você
+
+| # | Decisão | Recomendação |
+|---|---|---|
+| 1 | Quais destinos entram primeiro | Um de cada tipo: Rio de Janeiro (praia), Gramado (serra), Ouro Preto (cidade histórica), Chapada dos Veadeiros (cachoeiras) e Tiradentes (interior). Os outros da prancha 09 entram aos poucos, em PRs próprios. |
+| 2 | Quem escreve o catálogo | Eu rascunho cada destino nas nossas sessões, com a fonte de cada programa (site oficial, prefeitura, secretaria de turismo), e você revisa no pull request. Não custa dinheiro, só o seu tempo de revisão. O risco de lugar fechado ou errado fica menor porque cada item tem fonte e data de conferência, e o cartão mostra "Confira antes de ir". |
+| 3 | Quem desenvolve e com quantas horas | Está em aberto desde a etapa 0. |
+
+### Posso seguir com a recomendação se você não disser nada
+
+| # | Decisão | Recomendação |
+|---|---|---|
+| 4 | Assistente sem conta | Funciona para todos. Sem IA, não há custo para limitar. |
+| 5 | Onde fica a conversa | Só na tela, sem histórico guardado: as respostas são montadas na hora a partir do plano e do catálogo. O "Ontem / Hoje" da prancha 04 não entra. Isso dispensa tabelas novas, RLS e LGPD da conversa. |
+| 6 | Agora não | Fica guardado no navegador, por viagem, e não mostra o mesmo programa de novo nesta viagem. Vale nos dois modos, com e sem conta. |
+| 7 | Onde fica o catálogo | Em arquivos do repositório (`src/catalogo/`, um por destino), validados por Zod nos testes, e não numa tabela. Quem edita é a equipe, por pull request. Funciona sem conta e não pede RLS. |
+| 8 | Horário no rascunho | A prancha 10 mostra horários (08:00, 10:00). O rascunho só mostra horário quando o programa do catálogo tem um horário típico. Sem isso, fica só o turno, como no encaixe de hoje. |
+| 9 | Destino digitado livre (fora do catálogo) | Continua valendo. O rascunho e as sugestões usam as ideias genéricas, que servem em qualquer lugar ("pôr do sol num mirante", "feira de rua"). |
+| 10 | Perguntas proativas | Por regra, a partir de datas fixas (Natal, Réveillon, Carnaval) e do plano (ritmo estourado, dia sem nada). |
+| 11 | Textos das pranchas | Trocar "Coloquei na quarta à tarde" e "Separei o sábado" por frases que não dão a entender que o assistente gravou sozinho, como "Sugiro a quarta à tarde". |
+| 12 | Cor do balão da pessoa | Verde `#DFEEEA`, como no protótipo. O teste da prancha 00 continua aberto. |
+| 13 | Serviço de IA para os pedidos livres | **Decidido em 15/12/2026: o plano grátis do Groq**, numa conta sem cartão. |
+| 14 | Limite de pedidos livres | 10 por pessoa por dia, contados no Redis. |
+
+## O catálogo
+
+Cada destino é um arquivo em `src/catalogo/destinos/`, por exemplo `rio-de-janeiro.ts`, com os dados do destino e a lista de programas. Um teste de unidade passa todos os arquivos pelo esquema Zod e confere as regras: ids únicos, categorias e turnos válidos, nada sem fonte.
+
+| Campo do destino | Exemplo |
+|---|---|
+| `id` | UUID fixo, que vai em `viagem.destino_id` |
+| `nome`, `frase` | "Rio de Janeiro", "Praia, morro e cidade no mesmo dia." |
+| `tipo` | `praia`, `serra`, `cidade_historica`, `cachoeiras`, `interior` |
+| `cidade`, `estado`, `fuso` | "Rio de Janeiro", "RJ", "America/Sao_Paulo" |
+
+| Campo do programa | Exemplo |
+|---|---|
+| `id` | UUID fixo |
+| `titulo`, `local` | "Pôr do sol no Arpoador", "Ipanema" |
+| `categoria` | `ao_ar_livre`, `cultura`, `comida_e_festa`, `descanso` |
+| `gostos` | `praia`, `trilha`, `museus` (os mesmos da viagem) |
+| `duracao` | `rapidinho`, `turno_todo`, `dia_todo` |
+| `turnos` | Os turnos em que faz sentido, por exemplo só `tarde` |
+| `horario_tipico` | Opcional, como "17:00" |
+| `preco` | `de_graca`, `ate_30`, `ate_100`, `mais_de_100` |
+| `ao_ar_livre` | `true` (para a pergunta "e se chover?") |
+| `dica` | "Chegue uma hora antes para pegar lugar na pedra." |
+| `fonte`, `conferido_em` | Link da fonte e a data em que foi conferido |
+
+- **Ideias genéricas:** ficam num arquivo à parte, sem destino. Servem para destino digitado livre, para Em casa e para quando o catálogo do destino acabar.
+- **Fotos:** uma por tipo de destino, como na prancha 09, e as fotos por categoria que já existem para os programas. Nada de foto por lugar, que pediria licença de cada imagem.
+- **Licença:** escrever os programas a partir de sites oficiais é curadoria nossa. Copiar listas do OpenStreetMap traria a licença ODbL para o catálogo, então ele serve só como referência na pesquisa.
+- **Tamanho:** o servidor lê só o arquivo do destino da viagem, e não o catálogo inteiro.
+
+## O rascunho das férias
+
+Uma função pura, `montarRascunho`, em `src/dominio/rascunho.ts`:
+
+1. Para cada dia da viagem, ocupa os turnos até o teto do ritmo, pulando os turnos já ocupados e os bloqueados.
+2. Em cada turno, escolhe um programa do destino que combina com o turno e com os gostos da viagem, sem repetir na mesma viagem. Programa de dia todo ocupa o dia inteiro.
+3. Quando os programas do destino acabam, usa as ideias genéricas. Quando acabam também, deixa o turno livre.
+4. "Gerar de novo" troca a semente do sorteio, e a mesma semente gera sempre o mesmo rascunho, o que permite testar.
+
+O rascunho fica só na tela até "Salvar no cronograma", que grava tudo de uma vez pelo `salvarAtividades` que já existe (tudo ou nada), com `origem: "rascunho"`. "Prefiro montar do zero" vai para o cronograma vazio.
+
+## O assistente por regras
+
+O painel tem o visual da prancha 03: o fio da conversa, a lista de opções com Adicionar e x, e os chips de resposta. Cada mensagem do assistente é montada por regra, e a conversa anda por botões.
+
+**Começo da conversa:** uma frase pelo momento da viagem ("Hoje à tarde está livre. Quer uma ideia?") e os atalhos:
+
+- **Quero algo para…** pergunta o dia (Hoje, Amanhã, e os próximos dias com turno livre), depois o turno e depois o tipo ("Ao ar livre", "Cultura", "Comer bem", "Descansar", "Tanto faz"). Responde com até 3 programas que cabem ali, com Adicionar e x, e "Mostrar outros".
+- **O que falta planejar?** lista os dias com turnos livres e oferece "Sugerir para esse dia".
+- **Deixar um turno livre** escolhe o dia e o turno e cria o turno bloqueado, com Desfazer.
+- **E se chover?** troca os programas ao ar livre de um dia por outros cobertos.
+
+**Texto livre:** a função pura `entenderPedido`, em `src/dominio/pedido-livre.ts`, procura palavras-chave e devolve o mesmo filtro dos botões:
+
+| Reconhece | Exemplos |
+|---|---|
+| Dia | "hoje", "amanhã", "segunda", "sábado", "dia 28", "fim de semana" |
+| Turno | "de manhã", "à tarde", "à noite" |
+| Tipo | "museu", "praia", "trilha", "comer", "barzinho", "descansar" |
+| Preço | "de graça", "barato" |
+| Nome de programa do catálogo | "Arpoador", "Pão de Açúcar" |
+
+Quando não entende, responde com honestidade e oferece os botões: "Não entendi esse pedido. Eu entendo coisas como 'museu na segunda à tarde'. Ou escolha uma opção:".
+
+**Pedidos livres com o Groq:** quando `entenderPedido` não entende a frase, ela vai para o plano grátis do Groq.
+
+1. **A tarefa da IA é uma só:** devolver o mesmo filtro dos botões (dia, turno, tipo, preço e, se for o caso, o id de um programa do catálogo). Ela nunca cria nem nomeia lugar: os programas continuam vindo do catálogo, pelas regras.
+2. **Vai o mínimo:** a frase da pessoa e a lista de valores válidos (os dias da viagem, os turnos, os tipos e os nomes dos programas do destino). Não vão o plano, o nome, o e-mail nem ids. O campo avisa: "Para entender pedidos livres, o texto vai para um serviço de IA."
+3. **Resposta validada:** o filtro passa por um esquema Zod `.strict()` e pelas regras do domínio. Resposta inválida vira "Não entendi" com os botões.
+4. **Limite por pessoa:** 10 pedidos livres por dia, no Redis, para uma pessoa só não gastar a cota grátis de todo mundo. Como o limite é por pessoa, o Groq só vale com conta; sem conta, ficam as regras e os botões.
+5. **Custo zero garantido:** a conta do Groq fica sem cartão cadastrado. Quando a cota grátis acaba, a API só responde "limite excedido" (429), e o assistente volta a oferecer os botões. Regra para sempre: **nunca cadastrar cartão nessa conta**.
+6. **Fácil de trocar:** um único arquivo do servidor fala com a IA (`src/servidor/assistente/tradutor.ts`, com `import "server-only"`). Se o Groq mudar o plano grátis, troca-se pelo Cloudflare Workers AI sem mexer no resto.
+7. **Chave:** `GROQ_API_KEY`, opcional, fora do esquema obrigatório de `ambiente()`, como a `chaveDoCaptcha()`. Sem ela, o assistente fica só com as regras. Ela fica na Vercel e no `.env.local`, nunca com `NEXT_PUBLIC_`. Os testes usam um Groq simulado.
+8. **Antes de implementar:** conferir nos termos atuais do Groq se o plano grátis pode ser usado num site aberto ao público e se eles guardam ou usam o texto para treinar. O que for confirmado entra na política de privacidade.
+
+**Perguntas proativas por regra:**
+
+- véspera de Natal ou de Réveillon: "Amanhã tem a ceia de Natal. Quer que eu deixe a tarde livre para os preparativos?", com "Sim, deixa livre" (bloqueia o turno) e "Não precisa";
+- dia acima do ritmo: "Quinta está com mais programas que o seu ritmo. Quer mover algum para o Se der tempo?";
+- dia sem nada: "Sábado está vazio. Quer uma sugestão?".
+
+**Adicionar e Desfazer:** Adicionar monta a atividade a partir do programa, com `novoId()` e o lugar escolhido (ou o do encaixe), e grava pelo `salvarAtividades` de sempre. Depois mostra o aviso de 6 segundos com Desfazer (prancha 11). A atividade grava `origem: "sugestao"` e o id do programa do catálogo.
+
+**Tela própria `/assistente` (prancha 04):** o mesmo assistente, com a barra própria (Voltar ao início, título e Aa) e a coluna de 840 px. A nota do rodapé fica "O assistente só sugere. Nada entra no cronograma antes de você tocar em Adicionar."
+
+## O experimento "Pedir ideias à sua IA"
+
+Um botão no assistente abre uma janela com três passos:
+
+1. **Copiar o pedido:** um texto pronto com o destino, as datas, os turnos livres, os gostos e o ritmo, sem nome nem e-mail. No fim, ele pede a resposta num formato fixo e fácil de ler, com uma linha por programa.
+2. **Colar na sua IA:** um lembrete de que serve qualquer uma (ChatGPT, Claude, Gemini) e que a conversa fica na conta da pessoa.
+3. **Colar a resposta aqui:** o Partiu lê o texto, valida cada linha com Zod e com as regras do domínio (data dentro da viagem, turno válido, categoria conhecida) e mostra os programas com Adicionar, como os do catálogo.
+
+O texto colado é tratado como dado não confiável: tem teto de tamanho, é desenhado como texto e linha inválida é descartada com aviso. Nenhuma chave fica guardada, nada sai do navegador para fora do Partiu e não custa nada para ninguém.
+
+Se ninguém usar, o botão sai sem deixar rastro no resto do app.
+
+## Mudanças no banco e no código
+
+- **Viagem:** `destino_id` já existe e passa a ser gravado. O fuso e a foto vêm do catálogo.
+- **Atividade:** `origem` e `sugestao_id` já existem, mas nada as lê nem grava. Ligar as duas mexe em `atividadeEntrada`, `interno.gravar_atividade`, `ler_plano_ativo`, `linhas.ts`, o IndexedDB e `migrar_plano`. A `sugestao_id` passa a guardar o id do programa do catálogo, para a tela de detalhe (16) mostrar "Sugerida pelo assistente" no futuro.
+- **Nenhuma tabela nova:** o catálogo fica em arquivos, a conversa não é guardada e o Agora não fica no navegador. O limite dos pedidos livres fica no Redis, num tipo novo `pedido_livre` em `REGRAS` de `src/servidor/seguranca/limite.ts`, que recusa quando o Redis não responde.
+- **Sugestões:** `Sugestao<T>` hoje supõe uma atividade que já existe, porque a chave da lista é `atividade.id`. Os programas do catálogo precisam de outro formato na mesma lista e entram na reserva de lugares de `sugestoesDoPlano`, para duas sugestões não disputarem o mesmo turno. A checagem de ritmo `cabeNoRitmo`, hoje privada em `sugestoes.ts`, vira pública.
+- **Erro ao adicionar:** `adicionar` lança o erro em vez de pôr em `erroAoSalvar`, como faz o `remarcar`. O Adicionar das sugestões precisa tratar.
+- **Rotas:** `/assistente` entra em `PAGINAS_DO_PLANEJADOR` (`src/servidor/escolha-de-entrada.ts`).
+
+## Ordem de trabalho
+
+Um branch e um pull request por item, cada um partindo da `main` atualizada.
+
+| PR | Título | O que entra | Pronto quando |
+|---|---|---|---|
+| 1 | `docs: troca a ordem das etapas e planeja a etapa 3 sem ia` | Este plano, `plano-mvp.md`, `CLAUDE.md` e o roteiro do README. | Você aprovou o plano. |
+| 2 | `feat(catalogo): cria o catálogo com os primeiros destinos` | Esquema Zod do catálogo, ideias genéricas e os 5 primeiros destinos, cada um com uns 30 programas. | O teste do catálogo passa, e você revisou os programas. |
+| 3 | `feat(destinos): mostra os destinos da prancha 09` | Tela Destinos com os tipos, os destinos e a busca por nome. Tocar num destino abre Configurar férias com ele. | A tela cabe em 960 px de altura com zoom 1 e se reorganiza abaixo de 1024 px. |
+| 4 | `feat(ferias): liga a viagem ao destino do catálogo` | Configurar férias completo (prancha 10, à esquerda), `destino_id` gravado e a foto do destino no Início. | Funciona com e sem conta, e a migração do plano do navegador leva o `destino_id`. |
+| 5 | `feat(ferias): monta o rascunho das férias por regra` | `montarRascunho`, o lado direito da prancha 10 e "Salvar no cronograma". `origem` ligada na atividade. | Testes de unidade do rascunho: ritmo, turnos ocupados, gostos, sem repetir, mesma semente e mesmo rascunho. |
+| 6 | `feat(sugestoes): traz os programas do catálogo para sugestões para você` | Programas na fila, contador "1 de 8", Agora não guardado no navegador. | Testes da reserva de lugares com os programas do catálogo. |
+| 7 | `feat(assistente): conversa por botões no painel do início` | O assistente por regras, o texto livre por palavras-chave, as perguntas proativas, Adicionar com Desfazer e o "Pedir sugestões" na semana vazia. | Testes de unidade de `entenderPedido` e das perguntas proativas. Conversar não muda nada no plano antes de um Adicionar. |
+| 8 | `feat(assistente): entende pedidos livres com uma ia gratuita` | O tradutor com o Groq, a ação protegida com o limite de 10 por dia, o aviso no campo e a volta para os botões quando o Groq falha. | Testes com o Groq simulado: sem sessão, limite estourado e Redis fora do ar não chamam o Groq; resposta com campo a mais, dia fora da viagem ou texto enorme vira "Não entendi"; a chave não aparece em `.next/static` depois do build. |
+| 9 | `feat(assistente): abre o assistente em tela própria` | Rota `/assistente` (prancha 04). | Cabe em 960 px de altura e se reorganiza abaixo de 1024 px. |
+| 10 | `feat(assistente): pede ideias à ia da própria pessoa` | O experimento do copiar e colar. | Testes de leitura da resposta colada: linha inválida, data fora da viagem, texto enorme, `<script>`. |
+| 11 | `docs: marca a etapa 3 como feita` | Docs e a revisão de fim de etapa a partir de 86ec743. | Revisão feita e consertos em PRs próprios, como na etapa 2. |
+
+Os destinos que faltam da prancha 09 entram depois, um PR por destino (`feat(catalogo): acrescenta florianópolis`), sem esperar o fim da etapa.
+
+## Riscos
+
+- **O catálogo é trabalho contínuo:** cada destino leva tempo para escrever e conferir, e lugares mudam. A data de conferência em cada programa mostra o que está velho. Uma revisão por ano por destino é um bom ritmo.
+- **O plano grátis do Groq pode mudar:** os limites diários mudaram várias vezes em 2026. Se a cota cair muito ou o plano grátis acabar, o assistente continua com as regras e os botões, e dá para trocar de serviço mexendo num arquivo só.
+- **O texto livre entende pouco sem o Groq:** o assistente precisa deixar isso claro e sempre oferecer os botões. Nunca fingir que entendeu.
+- **O rascunho pode parecer repetitivo** em viagens longas com poucos programas no destino. As ideias genéricas e o turno livre seguram, e "Gerar de novo" ajuda.
+- **Não há teste de componente nem de fluxo:** sem jsdom e sem Playwright, o "nada entra sem toque" só se testa nas funções puras e nas ações. Vale decidir se a etapa instala o Playwright, que o plano do MVP já citava.
+- **Desempenho:** `sugestoesDoPlano` monta a ocupação várias vezes por candidata. Com os programas do catálogo na fila, isso cresce, e pode pedir uma montagem só da ocupação por cálculo.

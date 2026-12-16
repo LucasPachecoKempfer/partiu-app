@@ -6,7 +6,7 @@ Planejador de férias que divide cada dia em três turnos fixos (**Manhã**, **T
 
 ![Início do Partiu: os três turnos de hoje, o painel do assistente e as sugestões para você](docs/imagens/inicio.png)
 
-> **Em desenvolvimento.** O cronograma montado à mão funciona sem conta, salvo no próprio navegador (IndexedDB). Com conta, o plano fica no banco e abre em qualquer computador: a etapa 2 (contas) foi concluída em 15/12/2026, com a revisão de código de fim de etapa. Assistente com IA e catálogo de destinos vêm nas próximas etapas ([roteiro](#roteiro)).
+> **Em desenvolvimento.** O cronograma montado à mão funciona sem conta, salvo no próprio navegador (IndexedDB). Com conta, o plano fica no banco e abre em qualquer computador: a etapa 2 (contas) foi concluída em 15/12/2026, com a revisão de código de fim de etapa. Catálogo de destinos e um assistente por regras vêm na próxima etapa ([roteiro](#roteiro)).
 
 ## Sumário
 
@@ -198,8 +198,8 @@ Os detalhes, com diagramas, estão em [docs/arquitetura.md](docs/arquitetura.md)
 | 0. Fundação | Estrutura, guia visual, componentes base, segurança e CI | Feita |
 | 1. MVP | Cronograma montado à mão, sem conta, salvo no navegador | Feita |
 | 2. Contas | Entrar com e-mail e senha ou com o Google, plano no banco, migração do plano do navegador, CAPTCHA, registro de acesso e revisão OWASP | Feita |
-| 3. Assistente | IA que sugere programas para os turnos livres; nada entra sem um toque | A fazer |
-| 4. Destinos | Catálogo de lugares e rascunho automático das férias | A fazer |
+| 3. Destinos e assistente | Catálogo de destinos e programas, rascunho automático das férias e um assistente por regras que sugere programas para os turnos livres; nada entra sem um toque | A fazer |
+| 4. Assistente com IA | Conversa em texto livre, só se não tiver custo | A fazer |
 | 5. Refinamentos | Voz, app de celular e modo escuro | A fazer |
 
 O plano completo, com o que entra em cada etapa e as decisões em aberto, está em [docs/plano-mvp.md](docs/plano-mvp.md).
