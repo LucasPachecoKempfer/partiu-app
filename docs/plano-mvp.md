@@ -130,7 +130,7 @@ O Lucas não paga nada de IA (decidido em 15/12/2026, de forma definitiva). Por 
 - Destinos (09) com busca por nome, Configurar férias completo e o rascunho das férias montado por regra (10).
 - Programas do catálogo no cartão "Sugestões para você".
 - Assistente por regras no Início e em tela própria (03 e 04): conversa por botões, texto livre por palavras-chave, perguntas proativas por regra, Adicionar com Desfazer. Funciona com e sem conta.
-- Pedidos livres que as regras não entendem vão para o plano grátis do Groq, numa conta sem cartão, que só traduz a frase para os filtros dos botões (decidido em 15/12/2026). Com conta e até 10 por pessoa por dia.
+- Pedidos livres que as regras não entendem vão para o plano grátis do Groq, numa conta sem cartão, que só traduz a frase para os filtros dos botões (decidido em 15/12/2026). Com conta, até 5 por pessoa por dia e 90 por dia no site inteiro (decidido em 17/12/2026).
 - Experimento "Pedir ideias à sua IA": a pessoa cola um pedido pronto na IA que já usa e traz a resposta de volta.
 
 ### 4. Assistente com IA

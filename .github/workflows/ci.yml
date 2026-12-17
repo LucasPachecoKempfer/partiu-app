@@ -27,6 +27,15 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+        env:
+          # Uma chave de mentira, só para o passo seguinte conferir que ela não vai para o navegador.
+          GROQ_API_KEY: chave-de-mentira-do-ci-que-nunca-vai-para-o-navegador
+      - name: A chave da IA não está no que o navegador baixa
+        run: |
+          if grep -rq "chave-de-mentira-do-ci" .next/static; then
+            echo "A GROQ_API_KEY apareceu em .next/static."
+            exit 1
+          fi
       - name: Dependências com falha conhecida
         run: npm audit --audit-level=high
 

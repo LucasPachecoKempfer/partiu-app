@@ -49,7 +49,7 @@ Planejador de férias que divide cada dia em três turnos fixos (**Manhã**, **T
 - **Nova atividade:** gaveta com três jeitos de marcar: no dia e turno escolhidos, onde o Partiu encaixar ou no Se der tempo, com turno preferido. Avisa quando o turno está ocupado, cheio ou acima do ritmo.
 - **Repetir todo dia:** uma cópia em cada dia até a volta, no mesmo turno. Antes de salvar, a gaveta diz em quais dias o turno já está tomado. Ao apagar uma cópia, dá para tirar só ela ou ela e as próximas.
 - **Início:** saudação, "Dia 5 de 16 das férias", os turnos de hoje e as **Sugestões para você**, que já mostram o turno livre onde cada uma entra. Primeiro vêm os itens do Ficou para trás e do Se der tempo; depois, programas do destino da viagem que combinam com os gostos e ainda não estão no plano. "Agora não" num programa não o mostra de novo nesta viagem; para só olhar as próximas, as setas ‹ › passam as sugestões pelo cartão grande.
-- **Assistente:** no Início, pergunta o dia, o turno e o tipo de programa ("Quero algo para…") e responde com até três programas do catálogo, com Adicionar e x. Também diz o que falta planejar, deixa um turno livre e, em "E se chover?", troca um programa ao ar livre por um coberto. Entende pedidos escritos como "algo de graça pro fim de semana" e, quando não entende, diz isso e oferece os botões. Pergunta sozinho em datas como a véspera da ceia de Natal, num dia acima do ritmo e num dia sem nada. Na semana vazia do Cronograma, "Pedir sugestões" abre o assistente.
+- **Assistente:** no Início, pergunta o dia, o turno e o tipo de programa ("Quero algo para…") e responde com até três programas do catálogo, com Adicionar e x. Também diz o que falta planejar, deixa um turno livre e, em "E se chover?", troca um programa ao ar livre por um coberto. Entende pedidos escritos como "algo de graça pro fim de semana" e, quando não entende, diz isso e oferece os botões. Com conta, o que as palavras-chave não entendem vai para uma IA gratuita, que só traduz a frase para os mesmos filtros dos botões (até 5 pedidos por pessoa por dia). Pergunta sozinho em datas como a véspera da ceia de Natal, num dia acima do ritmo e num dia sem nada. Na semana vazia do Cronograma, "Pedir sugestões" abre o assistente.
 - **Apagar e renomear:** apagar pede confirmação, e as duas coisas mostram um aviso com **Desfazer**. Numa cópia de Repetir todo dia, dá para renomear também as próximas.
 
 **Conta**
@@ -91,6 +91,7 @@ O visual segue um protótipo de 12 pranchas em 1440x1024 ([docs/prototipo](docs/
 | CAPTCHA | [Turnstile](https://www.cloudflare.com/products/turnstile/), da Cloudflare, conferido pelo Supabase Auth |
 | E-mail | [Resend](https://resend.com), pelo SMTP do Supabase Auth (produção). No local, o Mailpit |
 | Limite de pedidos | Redis ([Upstash](https://upstash.com) em produção) |
+| Pedidos livres do assistente | Plano grátis do [Groq](https://groq.com), numa conta sem cartão cadastrado, opcional. A IA só traduz a frase para os filtros dos botões; os programas vêm do catálogo |
 | Testes | [Vitest](https://vitest.dev): testes de unidade e de segurança contra o Supabase local |
 | Hospedagem | [Vercel](https://vercel.com). Docker só no ambiente local e no CI |
 
@@ -193,7 +194,8 @@ O projeto nasceu com segurança desde a etapa 0, antes de existir qualquer dado 
 - **Força bruta e DoS:** limite de pedidos no Redis, mais o limite por IP e o CAPTCHA (Turnstile) do Supabase Auth; o corpo das ações vai até 1 MB.
 - **Sessão:** cookies HttpOnly, Secure e SameSite=Lax, que nenhum script da página lê. Trocar a senha encerra as sessões dos outros aparelhos.
 - **Registro de acesso:** entradas, falhas, cadastros, trocas de senha, saídas e limites estourados ficam 90 dias na tabela `registro_acesso`, que o app só consegue inserir.
-- **Segredos:** `.env*` fica fora do Git e da imagem Docker. Nenhuma variável `NEXT_PUBLIC_`, e o CI faz varredura com Gitleaks.
+- **Segredos:** `.env*` fica fora do Git e da imagem Docker. Nenhuma variável `NEXT_PUBLIC_`, e o CI faz varredura com Gitleaks e confere que a chave da IA não vai para o que o navegador baixa.
+- **IA dos pedidos livres:** só com conta, depois de todas as conferências da `acaoProtegida`, com 5 pedidos por pessoa e 90 por dia no site inteiro. Vai só a frase e os valores aceitos, nunca o plano nem quem é a pessoa, e a resposta passa por um esquema Zod `.strict()` antes de virar filtro.
 - **Dependências:** Dependabot toda semana e `npm audit` no CI.
 
 Os detalhes, com diagramas, estão em [docs/arquitetura.md](docs/arquitetura.md). A revisão pelo OWASP Top 10:2025, com os riscos aceitos, está em [docs/revisao-owasp.md](docs/revisao-owasp.md).
@@ -252,4 +254,8 @@ Hoje o site publicado roda só sem conta. Para ligar as contas em produção:
    - No SMTP do Supabase: servidor `smtp.resend.com`, porta `465`, usuário `resend`, senha igual à chave do Resend, remetente `nao-responda@<domínio>` com o nome "Partiu".
    - Em Authentication > Rate Limits, o limite de e-mails por hora pode subir depois do SMTP próprio.
 7. Chave de assinatura das sessões: no painel do Supabase, em Project Settings > JWT Keys, use "Migrate JWT secret", crie uma chave reserva do tipo ECC (P-256) e use "Rotate keys" para ela assinar as sessões. Com a chave antiga (HS256, o padrão dos projetos mais velhos), o servidor do Partiu pergunta ao Supabase Auth se a sessão vale a cada página e a cada ação, uma ida a mais em cada uma. Com a ECC, ele confere a assinatura sozinho, com a chave pública. As sessões abertas continuam valendo durante a troca.
-8. No GitHub, proteja a `main` exigindo o CI verde antes do merge.
+8. Pedidos livres do assistente (opcional). Sem esta chave, o assistente entende só pelas palavras-chave e pelos botões:
+   - Crie uma conta no [console do Groq](https://console.groq.com) **sem cadastrar cartão**, e nunca cadastre: sem cartão, o plano grátis não tem como cobrar, e quando a cota acaba ele só recusa.
+   - Em Settings > Data Controls, ligue o Zero Data Retention, para o Groq não guardar as frases nem para investigar erros.
+   - Em API Keys, crie uma chave e cadastre como `GROQ_API_KEY` na Vercel (e no `.env.local`, para testar no computador).
+9. No GitHub, proteja a `main` exigindo o CI verde antes do merge.

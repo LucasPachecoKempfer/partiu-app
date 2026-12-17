@@ -149,11 +149,25 @@ Quando não entende, responde com honestidade e oferece os botões: "Não entend
 1. **A tarefa da IA é uma só:** devolver o mesmo filtro dos botões (dia, turno, tipo, preço e, se for o caso, o id de um programa do catálogo). Ela nunca cria nem nomeia lugar: os programas continuam vindo do catálogo, pelas regras.
 2. **Vai o mínimo:** a frase da pessoa e a lista de valores válidos (os dias da viagem, os turnos, os tipos e os nomes dos programas do destino). Não vão o plano, o nome, o e-mail nem ids. O campo avisa: "Para entender pedidos livres, o texto vai para um serviço de IA."
 3. **Resposta validada:** o filtro passa por um esquema Zod `.strict()` e pelas regras do domínio. Resposta inválida vira "Não entendi" com os botões.
-4. **Limite por pessoa:** 10 pedidos livres por dia, no Redis, para uma pessoa só não gastar a cota grátis de todo mundo. Como o limite é por pessoa, o Groq só vale com conta; sem conta, ficam as regras e os botões.
+4. **Limite por pessoa e do site:** 5 pedidos livres por pessoa por dia e 90 por dia no site inteiro, no Redis (decidido pelo Lucas em 17/12/2026; eram 10 por pessoa, antes de o plano grátis cair para uns 100 pedidos por dia para a organização inteira). O de cada pessoa impede que uma só gaste a cota de todo mundo; o do site avisa que a cota do dia acabou antes de o Groq começar a recusar. Como o limite é por pessoa, o Groq só vale com conta; sem conta, ficam as regras e os botões.
 5. **Custo zero garantido:** a conta do Groq fica sem cartão cadastrado. Quando a cota grátis acaba, a API só responde "limite excedido" (429), e o assistente volta a oferecer os botões. Regra para sempre: **nunca cadastrar cartão nessa conta**.
 6. **Fácil de trocar:** um único arquivo do servidor fala com a IA (`src/servidor/assistente/tradutor.ts`, com `import "server-only"`). Se o Groq mudar o plano grátis, troca-se pelo Cloudflare Workers AI sem mexer no resto.
 7. **Chave:** `GROQ_API_KEY`, opcional, fora do esquema obrigatório de `ambiente()`, como a `chaveDoCaptcha()`. Sem ela, o assistente fica só com as regras. Ela fica na Vercel e no `.env.local`, nunca com `NEXT_PUBLIC_`. Os testes usam um Groq simulado.
-8. **Antes de implementar:** conferir nos termos atuais do Groq se o plano grátis pode ser usado num site aberto ao público e se eles guardam ou usam o texto para treinar. O que for confirmado entra na política de privacidade.
+8. **Termos conferidos em 17/12/2026,** nas páginas oficiais do Groq. O que for confirmado entra na política de privacidade, quando ela existir (docs/telas-que-faltam.md):
+   - O Services Agreement (modificado em 22/06/2026) deixa oferecer o serviço a quem usa um app nosso ("make the Cloud Services and AI Model Services available to End Users through your Customer Applications") e não restringe o plano grátis a avaliação. O "uso pessoal, não comercial" dos Terms of Use vale só para o site institucional do Groq, não para a API.
+   - Treino: a seção 4.2 proíbe o Groq de usar as entradas e as saídas para treinar modelos sem autorização.
+   - Guarda: por padrão, o Groq não guarda o que entra nem o que sai; só registra por até 30 dias para investigar erro ou abuso, em servidores do Google Cloud nos Estados Unidos. Qualquer cliente pode ligar o Zero Data Retention, que desliga esse registro: ligar na conta do Partiu.
+   - Cota: uns 100 pedidos por dia e 10 por minuto por modelo, para a organização inteira (a página de limites mostra os números da conta).
+
+**Como ficou no PR 8:**
+
+- Ordem: as palavras-chave primeiro, que não custam nada. Só o que elas não entendem vai para a ação `entenderPedidoLivre` (`src/servidor/acoes/assistente.ts`), que passa pela `acaoProtegida` (origem, sessão, limite de 5 por pessoa, Zod), lê as férias e o catálogo da conta, confere o teto do site e só então chama o Groq. O navegador manda só a frase.
+- O teto do site fecha quando o Redis não responde a tempo (`exigirCotaDaIaDoSite`, em `src/servidor/seguranca/limite.ts`): os outros limites deixam passar, mas sem saber o gasto nada vai para a IA.
+- Vai para a IA: a frase, o dia de hoje, até 31 dias das férias com o dia da semana, os tipos, os preços e os nomes de até 80 programas do catálogo. Os valores aceitos vão num esquema JSON estrito, gerado do mesmo esquema Zod que confere a resposta (`src/esquemas/pedido-livre.ts`). Os programas vão pelo nome e voltam como id do catálogo.
+- Modelo: `openai/gpt-oss-20b`, que no plano grátis aceita o esquema estrito. Espera até 8 segundos; se passar disso, ou se o Groq falhar, o assistente diz que não entendeu e oferece os botões.
+- O Groq respondendo 429 ou o teto do site estourado viram "Por hoje acabou a cota grátis da IA…"; o limite da pessoa vira "Por hoje você já fez os pedidos escritos…". Os botões continuam sempre.
+- O aviso "Para entender pedidos livres, o texto vai para um serviço de IA." aparece embaixo do campo só quando a IA está ligada: com conta e com a `GROQ_API_KEY` no servidor.
+- O CI monta o site com uma chave de mentira e confere que ela não aparece em `.next/static`.
 
 **Perguntas proativas por regra:**
 
