@@ -7,14 +7,14 @@ import {
 } from "@/servidor/escolha-de-entrada";
 
 describe("as páginas do planejador", () => {
-  it("são o Início, o Cronograma, Destinos e Configurar férias", () => {
-    for (const caminho of ["/", "/cronograma", "/destinos", "/ferias"]) {
+  it("são o Início, o Cronograma, Destinos, Configurar férias e o Assistente", () => {
+    for (const caminho of ["/", "/cronograma", "/destinos", "/ferias", "/assistente"]) {
       expect(ehPaginaDoPlanejador(caminho)).toBe(true);
     }
   });
 
   it("não incluem as telas de conta, o guia visual nem endereços parecidos", () => {
-    for (const caminho of ["/entrar", "/criar-conta", "/confirmar", "/guia-visual", "/cronogramas", "/ferias-velhas"]) {
+    for (const caminho of ["/entrar", "/criar-conta", "/confirmar", "/guia-visual", "/cronogramas", "/ferias-velhas", "/assistentes"]) {
       expect(ehPaginaDoPlanejador(caminho)).toBe(false);
     }
   });

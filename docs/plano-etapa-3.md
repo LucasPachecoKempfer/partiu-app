@@ -192,6 +192,15 @@ Quando não entende, responde com honestidade e oferece os botões: "Não entend
 
 **Tela própria `/assistente` (prancha 04):** o mesmo assistente, com a barra própria (Voltar ao início, título e Aa) e a coluna de 840 px. A nota do rodapé fica "O assistente só sugere. Nada entra no cronograma antes de você tocar em Adicionar."
 
+**Como ficou no PR 9:**
+
+- **Como se chega:** pelo botão de tela cheia no painel do Início, ao lado de "Nova conversa" (a prancha 03 não mostra o caminho). A barra da tela leva de volta ao Início.
+- **A conversa continua** entre o painel e a tela, só na memória da aba (`src/app/assistente/conversa-da-aba.ts`): recarregar a página, "Nova conversa" e o "Pedir sugestões" da semana vazia recomeçam. Nada vai para o banco nem para o navegador. Um pedido que ficou sem resposta, porque a pessoa trocou de tela enquanto a IA pensava, sai do fim da conversa.
+- **Peças em comum:** o fio da conversa e o campo ficam em `ConversaDoAssistente.tsx`, e cada tela os põe na sua moldura. O Adicionar de um programa, o aviso com Desfazer e o erro no alto da tela ficam em `src/app/useGravacoesComDesfazer.ts`, que o Início também usa.
+- **Altura:** a barra fica em cima e o campo embaixo, e só a conversa rola: a tela cabe na janela também no notebook (1366 por 768).
+- **Celular:** a barra mostra "Início" e o Nova conversa vira só o ícone. O Falar, desligado até a etapa 5, vira só o ícone abaixo de 640 px, também no Início, para o campo caber na mesma linha.
+- **Sem a navbar:** a tela segue a prancha, então os avisos de "sem conta" e do plano no navegador, que ficam embaixo da navbar, não aparecem nela.
+
 ## O experimento "Pedir ideias à sua IA"
 
 Um botão no assistente abre uma janela com três passos:
@@ -226,7 +235,7 @@ Um branch e um pull request por item, cada um partindo da `main` atualizada.
 | 5 | `feat(ferias): monta o rascunho das férias por regra` | `montarRascunho`, o lado direito da prancha 10 e "Salvar no cronograma". `origem` ligada na atividade. | Testes de unidade do rascunho: ritmo, turnos ocupados, gostos, sem repetir, mesma semente e mesmo rascunho. |
 | 6 | `feat(sugestoes): traz os programas do catálogo para sugestões para você` | Programas na fila, contador "1 de 8", Agora não guardado no navegador. | Testes da reserva de lugares com os programas do catálogo. |
 | 7 | `feat(assistente): conversa por botões no painel do início` | O assistente por regras, o texto livre por palavras-chave, as perguntas proativas, Adicionar com Desfazer e o "Pedir sugestões" na semana vazia. | Testes de unidade de `entenderPedido` e das perguntas proativas. Conversar não muda nada no plano antes de um Adicionar. |
-| 8 | `feat(assistente): entende pedidos livres com uma ia gratuita` | O tradutor com o Groq, a ação protegida com o limite de 10 por dia, o aviso no campo e a volta para os botões quando o Groq falha. | Testes com o Groq simulado: sem sessão, limite estourado e Redis fora do ar não chamam o Groq; resposta com campo a mais, dia fora da viagem ou texto enorme vira "Não entendi"; a chave não aparece em `.next/static` depois do build. |
+| 8 | `feat(assistente): entende pedidos livres com uma ia gratuita` | O tradutor com o Groq, a ação protegida com o limite de 5 por pessoa e 90 no site por dia, o aviso no campo e a volta para os botões quando o Groq falha. | Testes com o Groq simulado: sem sessão, limite estourado e Redis fora do ar não chamam o Groq; resposta com campo a mais, dia fora da viagem ou texto enorme vira "Não entendi"; a chave não aparece em `.next/static` depois do build. |
 | 9 | `feat(assistente): abre o assistente em tela própria` | Rota `/assistente` (prancha 04). | Cabe em 960 px de altura e se reorganiza abaixo de 1024 px. |
 | 10 | `feat(assistente): pede ideias à ia da própria pessoa` | O experimento do copiar e colar. | Testes de leitura da resposta colada: linha inválida, data fora da viagem, texto enorme, `<script>`. |
 | 11 | `feat(catalogo): busca candidatos de destino novo no openstreetmap` | O script de candidatos, fora do app, e o passo a passo para escrever um destino novo. | Roda sem chave e sem cartão; nada do que ele escreve entra no repositório sem revisão. |

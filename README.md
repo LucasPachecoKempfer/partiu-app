@@ -6,7 +6,7 @@ Planejador de férias que divide cada dia em três turnos fixos (**Manhã**, **T
 
 ![Início do Partiu: os três turnos de hoje, o painel do assistente e as sugestões para você](docs/imagens/inicio.png)
 
-> **Em desenvolvimento.** O cronograma montado à mão funciona sem conta, salvo no próprio navegador (IndexedDB). Com conta, o plano fica no banco e abre em qualquer computador: a etapa 2 (contas) foi concluída em 15/12/2026, com a revisão de código de fim de etapa. A etapa 3 está em andamento: o catálogo de destinos, a tela Destinos, o rascunho das férias, as sugestões do catálogo e o assistente por regras no Início já funcionam ([roteiro](#roteiro)).
+> **Em desenvolvimento.** O cronograma montado à mão funciona sem conta, salvo no próprio navegador (IndexedDB). Com conta, o plano fica no banco e abre em qualquer computador: a etapa 2 (contas) foi concluída em 15/12/2026, com a revisão de código de fim de etapa. A etapa 3 está em andamento: o catálogo de destinos, a tela Destinos, o rascunho das férias, as sugestões do catálogo e o assistente por regras, no Início e em tela própria, já funcionam ([roteiro](#roteiro)).
 
 ## Sumário
 
@@ -34,7 +34,7 @@ Planejador de férias que divide cada dia em três turnos fixos (**Manhã**, **T
 | **Se der tempo** | Lista de programas sem dia. Quando sobra um turno livre, eles voltam como sugestão. |
 | **Ficou para trás** | O que estava planejado e não foi marcado como feito até as 4h do dia seguinte. Dá para remarcar com um toque. |
 | **Catálogo** | Destinos e programas escritos e conferidos pela equipe, cada programa com fonte e data de conferência. O app não chama serviço de fora nem usa IA para sugerir. |
-| **Assistente** | Funciona por regras, sem IA: a conversa anda por botões e entende pedidos escritos simples ("museu na segunda à tarde"). Os programas vêm do catálogo. Só sugere: nada entra no cronograma antes de um toque. |
+| **Assistente** | Funciona por regras: a conversa anda por botões e entende pedidos escritos simples ("museu na segunda à tarde"). Com conta, uma IA gratuita só traduz o que as regras não entendem. Os programas vêm do catálogo. Só sugere: nada entra no cronograma antes de um toque. |
 | **Rascunho das férias** | Ao criar as férias, o Partiu propõe um programa do catálogo para cada turno, até o ritmo, preferindo os gostos marcados e sem repetir. Só propõe: nada entra no cronograma antes de Salvar. |
 
 ## O que já funciona
@@ -49,7 +49,7 @@ Planejador de férias que divide cada dia em três turnos fixos (**Manhã**, **T
 - **Nova atividade:** gaveta com três jeitos de marcar: no dia e turno escolhidos, onde o Partiu encaixar ou no Se der tempo, com turno preferido. Avisa quando o turno está ocupado, cheio ou acima do ritmo.
 - **Repetir todo dia:** uma cópia em cada dia até a volta, no mesmo turno. Antes de salvar, a gaveta diz em quais dias o turno já está tomado. Ao apagar uma cópia, dá para tirar só ela ou ela e as próximas.
 - **Início:** saudação, "Dia 5 de 16 das férias", os turnos de hoje e as **Sugestões para você**, que já mostram o turno livre onde cada uma entra. Primeiro vêm os itens do Ficou para trás e do Se der tempo; depois, programas do destino da viagem que combinam com os gostos e ainda não estão no plano. "Agora não" num programa não o mostra de novo nesta viagem; para só olhar as próximas, as setas ‹ › passam as sugestões pelo cartão grande.
-- **Assistente:** no Início, pergunta o dia, o turno e o tipo de programa ("Quero algo para…") e responde com até três programas do catálogo, com Adicionar e x. Também diz o que falta planejar, deixa um turno livre e, em "E se chover?", troca um programa ao ar livre por um coberto. Entende pedidos escritos como "algo de graça pro fim de semana" e, quando não entende, diz isso e oferece os botões. Com conta, o que as palavras-chave não entendem vai para uma IA gratuita, que só traduz a frase para os mesmos filtros dos botões (até 5 pedidos por pessoa por dia). Pergunta sozinho em datas como a véspera da ceia de Natal, num dia acima do ritmo e num dia sem nada. Na semana vazia do Cronograma, "Pedir sugestões" abre o assistente.
+- **Assistente:** no Início, pergunta o dia, o turno e o tipo de programa ("Quero algo para…") e responde com até três programas do catálogo, com Adicionar e x. Também diz o que falta planejar, deixa um turno livre e, em "E se chover?", troca um programa ao ar livre por um coberto. Entende pedidos escritos como "algo de graça pro fim de semana" e, quando não entende, diz isso e oferece os botões. Com conta, o que as palavras-chave não entendem vai para uma IA gratuita, que só traduz a frase para os mesmos filtros dos botões (até 5 pedidos por pessoa por dia). Pergunta sozinho em datas como a véspera da ceia de Natal, num dia acima do ritmo e num dia sem nada. Na semana vazia do Cronograma, "Pedir sugestões" abre o assistente. O botão de tela cheia, ao lado de "Nova conversa", abre a mesma conversa na tela própria do assistente (`/assistente`), e ela continua ao voltar para o Início até a página ser recarregada.
 - **Apagar e renomear:** apagar pede confirmação, e as duas coisas mostram um aviso com **Desfazer**. Numa cópia de Repetir todo dia, dá para renomear também as próximas.
 
 **Conta**
@@ -207,7 +207,7 @@ Os detalhes, com diagramas, estão em [docs/arquitetura.md](docs/arquitetura.md)
 | 0. Fundação | Estrutura, guia visual, componentes base, segurança e CI | Feita |
 | 1. MVP | Cronograma montado à mão, sem conta, salvo no navegador | Feita |
 | 2. Contas | Entrar com e-mail e senha ou com o Google, plano no banco, migração do plano do navegador, CAPTCHA, registro de acesso e revisão OWASP | Feita |
-| 3. Destinos e assistente | Catálogo de destinos e programas, rascunho automático das férias e um assistente por regras que sugere programas para os turnos livres; nada entra sem um toque | Em andamento: catálogo, Destinos, rascunho, sugestões e assistente por botões feitos |
+| 3. Destinos e assistente | Catálogo de destinos e programas, rascunho automático das férias e um assistente por regras que sugere programas para os turnos livres; nada entra sem um toque | Em andamento: catálogo, Destinos, rascunho, sugestões, assistente por botões, pedidos livres e a tela do assistente feitos |
 | 4. Assistente com IA | Conversa em texto livre, só se não tiver custo | A fazer |
 | 5. Refinamentos | Voz, app de celular e modo escuro | A fazer |
 

@@ -9,7 +9,7 @@ export const COOKIE_SEM_CONTA = "partiu-sem-conta";
 export const DURACAO_DA_ESCOLHA_EM_SEGUNDOS = 60 * 60 * 24 * 365;
 
 /** Telas do planejador. As de conta, o guia visual e a página 404 abrem sem a escolha. */
-const PAGINAS_DO_PLANEJADOR = ["/cronograma", "/destinos", "/ferias"];
+const PAGINAS_DO_PLANEJADOR = ["/cronograma", "/destinos", "/ferias", "/assistente"];
 
 export function ehPaginaDoPlanejador(caminho: string): boolean {
   if (caminho === "/") return true;

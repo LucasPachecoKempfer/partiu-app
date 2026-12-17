@@ -13,7 +13,7 @@ import type { TurnoBloqueadoEntrada } from "@/esquemas/turno-bloqueado";
 import type { PlanoCarregado } from "@/ganchos/useCronograma";
 import { usePerguntasDispensadas } from "@/ganchos/usePerguntasDispensadas";
 import type { Atividade, TurnoBloqueado } from "@/repositorio/tipos";
-import type { AvisoComDesfazer } from "../aviso-do-inicio";
+import type { AvisoComDesfazer } from "../aviso-com-desfazer";
 import type { ProgramasDaViagem } from "../useProgramasDaViagem";
 import type { AcoesDasOpcoes } from "./OpcoesDaConversa";
 import { useConversa, type ComecoDaConversa, type PerguntarAIa } from "./useConversa";
@@ -26,10 +26,11 @@ type Gravacoes = {
 };
 
 /**
- * O assistente ligado ao plano do Início: a conversa e o que cada toque grava. Cada gravação
- * mostra o aviso com Desfazer, como as Sugestões para você; o que falha aparece no alto da tela.
+ * O assistente ligado ao plano, no painel do Início e na tela própria: a conversa e o que cada
+ * toque grava. Cada gravação mostra o aviso com Desfazer, como as Sugestões para você; o que
+ * falha aparece no alto da tela.
  */
-export function useAssistenteNoInicio({
+export function useAssistenteDoPlano({
   plano,
   agora,
   programasDaViagem,
