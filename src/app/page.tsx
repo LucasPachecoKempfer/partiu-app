@@ -1,5 +1,6 @@
 import { resumosDosDestinos } from "@/catalogo";
 import { AvisoDaPagina } from "@/componentes/AvisoDaPagina";
+import { Assinatura } from "@/componentes/Assinatura";
 import { Navbar } from "@/componentes/Navbar";
 import { mensagemDoAvisoDepoisDeEntrar } from "@/servidor/acoes/mensagens-de-conta";
 import { chaveDaIa, contasConfiguradas } from "@/servidor/ambiente";
@@ -20,7 +21,7 @@ export default async function Inicio({ searchParams }: PageProps<"/">) {
     <>
       <Navbar ativo="/" />
       {/* Flex em coluna: no desktop, o Início estica até o fim da janela, com o Assistente crescendo. */}
-      <main className="largura-da-pagina flex flex-1 flex-col pb-10 pt-6 sm:pt-[30px]">
+      <main className="largura-da-pagina flex flex-1 flex-col pb-5 pt-6 sm:pt-[30px]">
         {/* Só o resumo dos destinos: os programas do destino da viagem chegam depois, sob demanda. */}
         <PainelInicio
           primeiroNome={usuario?.primeiroNome ?? null}
@@ -30,6 +31,7 @@ export default async function Inicio({ searchParams }: PageProps<"/">) {
           iaNoServidor={contasConfiguradas() && chaveDaIa() !== undefined}
         />
       </main>
+      <Assinatura className="largura-da-pagina pb-3" />
       {aviso && <AvisoDaPagina mensagem={aviso} />}
     </>
   );

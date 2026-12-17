@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Bricolage_Grotesque, Plus_Jakarta_Sans } from "next/font/google";
 import { connection } from "next/server";
 import { AcertarTamanhoDoTexto } from "@/componentes/AcertarTamanhoDoTexto";
+import { AUTOR } from "@/componentes/Assinatura";
 import { atributoDoTamanho } from "@/dominio/tamanho-do-texto";
 import { ProvedorDoRepositorio } from "@/repositorio/ProvedorDoRepositorio";
 import { usuarioDaSessao } from "@/servidor/sessao";
@@ -15,6 +16,8 @@ const fonteTexto = Plus_Jakarta_Sans({ variable: "--fonte-texto", subsets: ["lat
 export const metadata: Metadata = {
   title: { default: "Partiu", template: "%s · Partiu" },
   description: "Planejador de férias: seus dias divididos em manhã, tarde e noite.",
+  authors: [{ name: AUTOR.nome, url: AUTOR.endereco }],
+  creator: AUTOR.nome,
 };
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { notFound, redirect } from "next/navigation";
+import { Assinatura } from "@/componentes/Assinatura";
 import { AvisoDaPagina } from "@/componentes/AvisoDaPagina";
 import { Navbar } from "@/componentes/Navbar";
 import { sair } from "@/servidor/acoes/conta";
@@ -27,7 +28,7 @@ export default async function PaginaDaConta({ searchParams }: PageProps<"/conta"
   return (
     <>
       <Navbar />
-      <main className="largura-da-pagina flex-1 pb-10 pt-6 sm:pt-[30px]">
+      <main className="largura-da-pagina flex-1 pb-5 pt-6 sm:pt-[30px]">
         <div className="mx-auto grid max-w-[720px] gap-4">
           <h1 className="text-titulo-pagina">Perfil e conta</h1>
 
@@ -66,6 +67,7 @@ export default async function PaginaDaConta({ searchParams }: PageProps<"/conta"
           </Cartao>
         </div>
       </main>
+      <Assinatura className="largura-da-pagina pb-3" />
       {aviso && <AvisoDaPagina mensagem={aviso} />}
     </>
   );
