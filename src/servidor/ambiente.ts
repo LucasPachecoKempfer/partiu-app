@@ -41,6 +41,15 @@ export function chaveDoCaptcha(): string | undefined {
   return process.env.TURNSTILE_SITE_KEY || undefined;
 }
 
+/**
+ * Chave da IA gratuita dos pedidos livres do assistente (o Groq, numa conta sem cartão cadastrado:
+ * docs/plano-etapa-3.md). Opcional: sem ela, o assistente entende só pelas palavras-chave e pelos
+ * botões. É segredo: só src/servidor/assistente/tradutor.ts a usa, e ela nunca vai para o navegador.
+ */
+export function chaveDaIa(): string | undefined {
+  return process.env.GROQ_API_KEY || undefined;
+}
+
 /** As contas (Supabase) só entram na etapa 2; até lá o app roda sem essas variáveis. */
 export function contasConfiguradas(): boolean {
   return Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_PUBLISHABLE_KEY);

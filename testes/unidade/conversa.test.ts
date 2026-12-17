@@ -3,7 +3,9 @@ import {
   ATALHOS,
   comecarConversa,
   NAO_ENTENDI,
+  naoEntendeu,
   responder,
+  responderAoFiltro,
   responderAoTexto,
   type Chip,
   type Escolha,
@@ -21,6 +23,13 @@ const CATALOGO = catalogo([
 
 function escolher(escolha: Escolha, plano = contexto()) {
   return responder<AtividadeDeTeste, ProgramaDeTeste>(escolha, plano, CATALOGO);
+}
+
+/** Um pedido escrito que as palavras-chave entendem. */
+function entendido(frase: string) {
+  const resposta = responderAoTexto<AtividadeDeTeste, ProgramaDeTeste>(frase, contexto(), CATALOGO);
+  if (!resposta) throw new Error(`As palavras-chave não entenderam "${frase}"`);
+  return resposta;
 }
 
 function chip(chips: readonly Chip[], rotulo: string): Escolha {
@@ -74,7 +83,7 @@ describe("Quero algo para…", () => {
   });
 
   it("sem programa para o pedido, oferece afrouxar o pedido", () => {
-    const resposta = responderAoTexto("trilha no sábado à noite", contexto(), CATALOGO);
+    const resposta = entendido("trilha no sábado à noite");
     expect(resposta.texto).toBe("Não achei programa para sábado, 26, à noite.");
     expect(rotulos(resposta.chips)).toEqual(["Qualquer turno", "Qualquer tipo", "Começar de novo"]);
   });
@@ -82,25 +91,38 @@ describe("Quero algo para…", () => {
 
 describe("texto livre", () => {
   it("um pedido entendido vira a mesma resposta dos botões, com o preço", () => {
-    const resposta = responderAoTexto("quero algo de graça pra amanhã à noite", contexto(), CATALOGO);
+    const resposta = entendido("quero algo de graça pra amanhã à noite");
     expect(resposta.texto).toBe("Achei dois programas para amanhã à noite. Todos de graça.");
   });
 
   it("um programa pelo nome responde onde ele cabe", () => {
-    const resposta = responderAoTexto("museu do amanhã", contexto(), CATALOGO);
+    const resposta = entendido("museu do amanhã");
     expect(resposta.texto).toBe("Museu do Amanhã cabe na terça, 22, à tarde.");
   });
 
   it("um dia fora das férias diz quando são as férias", () => {
-    expect(responderAoTexto("samba no dia 5", contexto(), CATALOGO).texto).toBe(
+    expect(entendido("samba no dia 5").texto).toBe(
       "Esse dia não está nas férias, que vão de 21 a 31 de dezembro.",
     );
   });
 
-  it("o que não entende, diz com honestidade e oferece os botões", () => {
-    const resposta = responderAoTexto("quero voar de asa delta", contexto(), CATALOGO);
-    expect(resposta.texto).toBe(NAO_ENTENDI);
-    expect(rotulos(resposta.chips)).toEqual(rotulos(ATALHOS));
+  it("o que as palavras-chave não entendem fica para a tela decidir (a IA, com conta)", () => {
+    expect(responderAoTexto("quero voar de asa delta", contexto(), CATALOGO)).toBeNull();
+  });
+
+  it("um filtro vindo da IA vira a mesma resposta dos botões", () => {
+    const filtro = { dias: ["2026-12-23"], turno: "noite", categoria: "comida_festa", gosto: null, preco: "de_graca", programaId: null } as const;
+    const resposta = responderAoFiltro<AtividadeDeTeste, ProgramaDeTeste>(filtro, contexto(), CATALOGO);
+    expect(resposta.texto).toBe("Achei dois programas para amanhã à noite. Todos de graça.");
+  });
+
+  it("o que ninguém entende, diz com honestidade o porquê e oferece os botões", () => {
+    const naoEntendi = naoEntendeu("nao_entendi");
+    expect(naoEntendi.texto).toBe(NAO_ENTENDI);
+    expect(rotulos(naoEntendi.chips)).toEqual(rotulos(ATALHOS));
+    expect(naoEntendeu("limite_da_pessoa").texto).toMatch(/^Por hoje você já fez os pedidos escritos/);
+    expect(naoEntendeu("cota_do_site").texto).toMatch(/^Por hoje acabou a cota grátis da IA/);
+    expect(rotulos(naoEntendeu("cota_do_site").chips)).toEqual(rotulos(ATALHOS));
   });
 });
 

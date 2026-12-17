@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { exigirDentroDoLimite, LimiteExcedido } from "@/servidor/seguranca/limite";
+import { CotaDaIaEsgotada, exigirCotaDaIaDoSite, exigirDentroDoLimite, LimiteExcedido } from "@/servidor/seguranca/limite";
 
 // O limitador do Upstash e o Redis de mentira: o teste com o Redis de verdade é testes/seguranca/limite.test.ts.
 const falsos = vi.hoisted(() => ({ limit: vi.fn(), set: vi.fn() }));
@@ -50,5 +50,23 @@ describe("o limite de pedidos quando o Redis não ajuda", () => {
     falsos.set.mockResolvedValueOnce("OK").mockResolvedValueOnce(null);
     await expect(exigirDentroDoLimite("login", "203.0.113.7")).rejects.toMatchObject({ primeiraRecusaDaJanela: true });
     await expect(exigirDentroDoLimite("login", "203.0.113.7")).rejects.toMatchObject({ primeiraRecusaDaJanela: false });
+  });
+});
+
+describe("a cota grátis da IA do site inteiro", () => {
+  it("com cota, o pedido segue", async () => {
+    falsos.limit.mockResolvedValue({ success: true, reset: Date.now() });
+    await expect(exigirCotaDaIaDoSite()).resolves.toBeUndefined();
+  });
+
+  it("sem cota, o pedido não vai para a IA", async () => {
+    falsos.limit.mockResolvedValue({ success: false, reset: Date.now() + 60_000 });
+    await expect(exigirCotaDaIaDoSite()).rejects.toBeInstanceOf(CotaDaIaEsgotada);
+  });
+
+  it("ao contrário dos outros limites, o Redis sem resposta fecha: sem saber o gasto, nada vai para a IA", async () => {
+    falsos.limit.mockResolvedValue({ success: true, reset: Date.now(), reason: "timeout" });
+    await expect(exigirCotaDaIaDoSite()).rejects.toBeInstanceOf(CotaDaIaEsgotada);
+    expect(console.error).toHaveBeenCalledWith("Cota da IA sem resposta do Redis: o pedido não foi para a IA.");
   });
 });

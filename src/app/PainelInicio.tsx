@@ -24,10 +24,13 @@ import type { AtividadeEntrada } from "@/esquemas/atividade";
 import type { TurnoBloqueadoEntrada } from "@/esquemas/turno-bloqueado";
 import { useAgora } from "@/ganchos/useAgora";
 import { useCronograma, type PlanoCarregado } from "@/ganchos/useCronograma";
+import { useModoDoPlano } from "@/repositorio/ProvedorDoRepositorio";
 import type { Atividade, TurnoBloqueado } from "@/repositorio/tipos";
+import { entenderPedidoLivre } from "@/servidor/acoes/assistente";
 import { PainelAssistente } from "./assistente/PainelAssistente";
+import { filtroOuMotivo } from "./assistente/perguntar-a-ia";
 import { useAssistenteNoInicio } from "./assistente/useAssistenteNoInicio";
-import type { ComecoDaConversa } from "./assistente/useConversa";
+import type { ComecoDaConversa, PerguntarAIa } from "./assistente/useConversa";
 import { chaveDoAviso, type AvisoComDesfazer } from "./aviso-do-inicio";
 import { mensagemDeQuemEntrou, rascunhoInicial } from "./cronograma/dados-atividade";
 import { GavetaNovaAtividade } from "./cronograma/GavetaNovaAtividade";
@@ -41,17 +44,21 @@ import { useSugestoesParaVoce, type SugestaoNaTela } from "./useSugestoesParaVoc
  * Abre o plano salvo e mostra o dia de hoje, ou o convite para planejar. O primeiro nome é o
  * da saudação: null sem conta ou sem nome. `destinos` são os resumos do catálogo, para achar
  * os programas do destino da viagem. `comeco` abre o assistente no "O que falta planejar?",
- * para o "Pedir sugestões" da semana vazia.
+ * para o "Pedir sugestões" da semana vazia. `iaNoServidor` diz se o servidor tem a chave da IA
+ * dos pedidos livres; ela só vale com conta, por causa do limite por pessoa.
  */
 export function PainelInicio({
   primeiroNome,
   destinos,
   comeco,
+  iaNoServidor,
 }: {
   primeiroNome: string | null;
   destinos: ResumoDoDestino[];
   comeco: ComecoDaConversa;
+  iaNoServidor: boolean;
 }) {
+  const modo = useModoDoPlano();
   const agora = useAgora();
   const cronograma = useCronograma(agora);
   const { estado } = cronograma;
@@ -66,6 +73,7 @@ export function PainelInicio({
       primeiroNome={primeiroNome}
       destinos={destinos}
       comeco={comeco}
+      perguntarAIa={iaNoServidor && modo === "conta" ? perguntarAIaNoServidor : null}
       erroAoSalvar={cronograma.erroAoSalvar}
       aoMarcarFeita={cronograma.marcarFeita}
       aoRemarcar={cronograma.remarcar}
@@ -79,6 +87,9 @@ export function PainelInicio({
   );
 }
 
+/** O pedido livre que as palavras-chave não entenderam, pela ação protegida do servidor. */
+const perguntarAIaNoServidor: PerguntarAIa = async (frase) => filtroOuMotivo(await entenderPedidoLivre({ frase }));
+
 /**
  * O Início (prancha 03): a saudação, os três turnos do dia com o de agora em destaque, o
  * Assistente por regras e, na lateral, as Sugestões para você, que vêm do Ficou para trás, do
@@ -90,6 +101,7 @@ function Inicio({
   primeiroNome,
   destinos,
   comeco,
+  perguntarAIa,
   erroAoSalvar,
   aoMarcarFeita,
   aoRemarcar,
@@ -105,6 +117,7 @@ function Inicio({
   primeiroNome: string | null;
   destinos: ResumoDoDestino[];
   comeco: ComecoDaConversa;
+  perguntarAIa: PerguntarAIa | null;
   erroAoSalvar: string | null;
   aoMarcarFeita: (atividade: Atividade, feita: boolean) => void;
   aoRemarcar: (atividade: Atividade, destino: Remarcacao | null) => Promise<Atividade | null>;
@@ -135,6 +148,7 @@ function Inicio({
     agora,
     programasDaViagem,
     comeco,
+    perguntarAIa,
     gravacoes: { adicionarPrograma, trocar: aoTrocar, remarcar: aoRemarcar, bloquearTurno: aoBloquearTurno },
     mostrarAviso: setAviso,
     mostrarErro: setErroAoAdicionar,

@@ -22,6 +22,12 @@ const REGRAS = {
    * grande vai em algumas partes (src/repositorio/migracao/partes-do-plano.ts).
    */
   migracao: { pedidos: 20, janela: "1 h" },
+  /**
+   * Pedidos livres que vão para a IA gratuita: por usuário, para uma pessoa só não gastar a cota
+   * grátis de todo mundo (decisão do Lucas, 17/12/2026). O teto do site inteiro fica em
+   * exigirCotaDaIaDoSite, mais abaixo.
+   */
+  pedido_livre: { pedidos: 5, janela: "1 d" },
 } as const;
 
 export type TipoLimite = keyof typeof REGRAS;
@@ -67,6 +73,43 @@ export async function exigirDentroDoLimite(tipo: TipoLimite, chave: string): Pro
   const { success, reset, reason } = await limitador(tipo).limit(chave);
   if (reason === "timeout") console.error("Limite de pedidos sem resposta do Redis: o pedido passou.", tipo);
   if (!success) throw new LimiteExcedido(await primeiraRecusaDaJanela(tipo, chave, reset));
+}
+
+/**
+ * O plano grátis do Groq dá uns 100 pedidos por dia para o site inteiro (dezembro de 2026). O
+ * teto fica um pouco abaixo, para o assistente avisar que a cota do dia acabou antes de o Groq
+ * começar a recusar.
+ */
+const COTA_DA_IA_POR_DIA = 90;
+
+let limitadorDaIa: Ratelimit | undefined;
+
+/** Uma chave só: a cota é do site, não de uma pessoa. */
+const CHAVE_DO_SITE = "site";
+
+/**
+ * Lança CotaDaIaEsgotada quando o site já usou a cota grátis do dia. Ao contrário dos outros
+ * limites, este fecha quando o Redis não responde a tempo: sem saber quanto já foi gasto, o
+ * pedido não vai para a IA (o assistente oferece os botões).
+ */
+export async function exigirCotaDaIaDoSite(): Promise<void> {
+  limitadorDaIa ??= new Ratelimit({
+    redis: redis(),
+    limiter: Ratelimit.slidingWindow(COTA_DA_IA_POR_DIA, "1 d"),
+    prefix: "partiu:limite:ia_do_site",
+  });
+  const { success, reason } = await limitadorDaIa.limit(CHAVE_DO_SITE);
+  if (reason === "timeout") {
+    console.error("Cota da IA sem resposta do Redis: o pedido não foi para a IA.");
+    throw new CotaDaIaEsgotada();
+  }
+  if (!success) throw new CotaDaIaEsgotada();
+}
+
+export class CotaDaIaEsgotada extends Error {
+  constructor() {
+    super("A cota grátis da IA acabou por hoje.");
+  }
 }
 
 /**

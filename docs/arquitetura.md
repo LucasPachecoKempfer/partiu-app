@@ -219,6 +219,7 @@ As duas viagens ficam guardadas e a pessoa escolhe qual ver; atividades não sã
 | IDOR e escalada | Servidor + Postgres | `src/servidor/seguranca/posse.ts`, esquemas `.strict()`, RLS na migração, `testes/seguranca/rls.test.ts`, `plano-entre-pessoas.test.ts` e `levar-plano.test.ts` | 2 |
 | DoS | Borda + Servidor | firewall da Vercel; limite no Redis; corpo das ações até 1 MB (`next.config.ts`) | 0 e 2 |
 | Segredos fora do Git | Repositório e CI | `.gitignore`, `.dockerignore`, `.env.example`, Gitleaks no CI | 0 |
+| IA dos pedidos livres (gasto e vazamento) | Servidor | `src/servidor/acoes/assistente.ts` pela `acaoProtegida`, 5 por pessoa e 90 por dia no site (`limite.ts`, que fecha sem Redis), só a frase e os valores aceitos para o Groq (`src/servidor/assistente/tradutor.ts`), resposta conferida pelo Zod `.strict()` (`src/esquemas/pedido-livre.ts`); a chave conferida fora de `.next/static` no CI; `testes/unidade/pedido-livre-com-ia.test.ts` | 3 |
 | TLS em trânsito | Borda + Supabase | HSTS em `next.config.ts`, `upgrade-insecure-requests` na CSP | 0 |
 | Criptografia em repouso | Supabase | banco e backups com AES-256 | 2 |
 

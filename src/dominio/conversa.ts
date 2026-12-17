@@ -109,16 +109,47 @@ export function comecarConversa<T extends AtividadeDoAssistente, P>(
   return pergunta ? [abertura, resposta(pergunta.texto, chipsDaPergunta(pergunta))] : [abertura];
 }
 
-/** Um pedido escrito: entendido, vira a mesma resposta dos botões; senão, a resposta honesta. */
+/**
+ * Um pedido escrito, pelas palavras-chave: entendido, vira a mesma resposta dos botões. Sem
+ * nenhuma palavra conhecida, devolve null, e a tela decide: pergunta à IA gratuita (com conta) ou
+ * responde `naoEntendeu`.
+ */
 export function responderAoTexto<T extends AtividadeDoAssistente, P extends ProgramaDoAssistente>(
   frase: string,
   contexto: ContextoDoAssistente<T>,
   catalogo: CatalogoDoAssistente<P>,
-): RespostaDoAssistente<T, P> {
+): RespostaDoAssistente<T, P> | null {
   const hoje = diaCorrente(contexto.agora, contexto.viagem.fuso);
   const filtro = entenderPedido(frase, { viagem: contexto.viagem, hoje, programas: catalogo.programas });
-  if (!filtro) return resposta(NAO_ENTENDI, ATALHOS);
+  return filtro ? responderAoFiltro(filtro, contexto, catalogo) : null;
+}
+
+/** O filtro de um pedido escrito, entendido pelas palavras-chave ou pela IA: a mesma resposta dos botões. */
+export function responderAoFiltro<T extends AtividadeDoAssistente, P extends ProgramaDoAssistente>(
+  filtro: FiltroDoPedido,
+  contexto: ContextoDoAssistente<T>,
+  catalogo: CatalogoDoAssistente<P>,
+): RespostaDoAssistente<T, P> {
   return responderAoPedido(filtro, [], contexto, catalogo);
+}
+
+/**
+ * Por que um pedido escrito não foi entendido: nem as palavras-chave nem a IA acharam nada; a
+ * pessoa já fez os pedidos escritos do dia que vão para a IA; ou a cota grátis do site acabou.
+ */
+export type MotivoDeNaoEntender = "nao_entendi" | "limite_da_pessoa" | "cota_do_site";
+
+const COMO_PEDIR = "Eu ainda entendo coisas como \"museu na segunda à tarde\". Ou escolha uma opção:";
+
+const NAO_ENTENDEU: Record<MotivoDeNaoEntender, string> = {
+  nao_entendi: NAO_ENTENDI,
+  limite_da_pessoa: `Por hoje você já fez os pedidos escritos que eu mando para a IA. ${COMO_PEDIR}`,
+  cota_do_site: `Por hoje acabou a cota grátis da IA que me ajuda com pedidos escritos. ${COMO_PEDIR}`,
+};
+
+/** A resposta honesta, com os atalhos: o assistente nunca finge que entendeu. */
+export function naoEntendeu<T, P>(motivo: MotivoDeNaoEntender): RespostaDoAssistente<T, P> {
+  return resposta(NAO_ENTENDEU[motivo], ATALHOS);
 }
 
 /** A resposta a um botão, e o que a tela precisa gravar antes de mostrá-la. */

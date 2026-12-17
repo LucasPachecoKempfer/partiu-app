@@ -16,7 +16,7 @@ import type { Atividade, TurnoBloqueado } from "@/repositorio/tipos";
 import type { AvisoComDesfazer } from "../aviso-do-inicio";
 import type { ProgramasDaViagem } from "../useProgramasDaViagem";
 import type { AcoesDasOpcoes } from "./OpcoesDaConversa";
-import { useConversa, type ComecoDaConversa } from "./useConversa";
+import { useConversa, type ComecoDaConversa, type PerguntarAIa } from "./useConversa";
 
 type Gravacoes = {
   adicionarPrograma: (programa: ProgramaOuIdeia, lugar: LugarSugerido) => Promise<void>;
@@ -34,6 +34,7 @@ export function useAssistenteNoInicio({
   agora,
   programasDaViagem,
   comeco,
+  perguntarAIa,
   gravacoes,
   mostrarAviso,
   mostrarErro,
@@ -42,6 +43,7 @@ export function useAssistenteNoInicio({
   agora: Date;
   programasDaViagem: ProgramasDaViagem;
   comeco: ComecoDaConversa;
+  perguntarAIa: PerguntarAIa | null;
   gravacoes: Gravacoes;
   mostrarAviso: (aviso: AvisoComDesfazer) => void;
   mostrarErro: (mensagem: string) => void;
@@ -68,6 +70,7 @@ export function useAssistenteNoInicio({
     perguntasDispensadas,
     comeco,
     aoExecutar: executar,
+    perguntarAIa,
   });
 
   /** A versão de agora da atividade: a da resposta pode ter mudado desde que foi dita. */
