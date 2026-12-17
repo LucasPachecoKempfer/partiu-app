@@ -1,7 +1,7 @@
 import type { Atividade, TurnoBloqueado } from "@/repositorio/tipos";
 
 /**
- * O aviso com Desfazer do Início (prancha 11), e o que cada Desfazer faz:
+ * O aviso com Desfazer do Início e do Assistente (prancha 11), e o que cada Desfazer faz:
  * - voltar_como_estava: uma sugestão aceita ou um programa movido volta à versão de antes;
  * - apagar: o que entrou (uma ideia da gaveta, um programa do catálogo) sai do plano;
  * - trocar: a troca de chuva volta, com o programa ao ar livre no lugar e o coberto fora;

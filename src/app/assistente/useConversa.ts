@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { ProgramaOuIdeia } from "@/catalogo/esquema";
 import type { CatalogoDoAssistente } from "@/dominio/assistente";
 import {
@@ -18,6 +18,7 @@ import { novoId } from "@/dominio/ids";
 import type { FiltroDoPedido } from "@/dominio/pedido-livre";
 import type { PlanoCarregado } from "@/ganchos/useCronograma";
 import type { Atividade } from "@/repositorio/tipos";
+import { conversaDaAba, guardarConversaDaAba } from "./conversa-da-aba";
 
 export type RespostaNaTela = RespostaDoAssistente<Atividade, ProgramaOuIdeia>;
 
@@ -46,7 +47,7 @@ type Opcoes = {
   perguntarAIa: PerguntarAIa | null;
 };
 
-/** A resposta quando a gravação de uma escolha falha: o erro já aparece no alto do Início. */
+/** A resposta quando a gravação de uma escolha falha: o erro já aparece no alto da tela. */
 const NAO_DEU: RespostaNaTela = {
   texto: "Não deu para fazer isso agora. Tente de novo.",
   opcoes: [],
@@ -55,8 +56,9 @@ const NAO_DEU: RespostaNaTela = {
 
 /**
  * A conversa do assistente na tela. As respostas vêm de src/dominio/conversa.ts, montadas na
- * hora em que a pessoa escolhe, e ficam paradas no fio como foram ditas. Nada é guardado: a
- * conversa recomeça ao recarregar ou em "Nova conversa" (docs/plano-etapa-3.md, decisão 5).
+ * hora em que a pessoa escolhe, e ficam paradas no fio como foram ditas. A conversa segue entre
+ * o painel do Início e a tela do Assistente, só na memória da aba (conversa-da-aba.ts): recomeça
+ * ao recarregar, em "Nova conversa" e no "Pedir sugestões" da semana vazia.
  */
 export function useConversa({ plano, agora, catalogo, perguntasDispensadas, comeco, aoExecutar, perguntarAIa }: Opcoes) {
   const contexto = { viagem: plano.viagem, atividades: plano.atividades, bloqueados: plano.bloqueados, agora };
@@ -76,7 +78,13 @@ export function useConversa({ plano, agora, catalogo, perguntasDispensadas, come
     return comecarConversa<Atividade, ProgramaOuIdeia>(contexto, perguntasDispensadas).map(mensagemDoAssistente);
   }
 
-  const [mensagens, setMensagens] = useState<MensagemNaTela[]>(() => inicio(comeco));
+  const viagemId = plano.viagem.id;
+  const [mensagens, setMensagens] = useState<MensagemNaTela[]>(
+    () => (comeco === "abertura" ? conversaDaAba<MensagemNaTela>(viagemId) : null) ?? inicio(comeco),
+  );
+  useEffect(() => {
+    guardarConversaDaAba(viagemId, mensagens);
+  }, [viagemId, mensagens]);
   // Enquanto uma escolha grava, ou a IA pensa num pedido, os botões e o campo esperam: dois toques
   // não bloqueiam duas vezes, e duas frases não gastam dois pedidos da IA.
   const [ocupado, setOcupado] = useState(false);

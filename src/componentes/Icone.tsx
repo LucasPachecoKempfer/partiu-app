@@ -24,6 +24,8 @@ const CAMINHOS = {
   lupa: "M10.5 4a6.5 6.5 0 1 0 0 13a6.5 6.5 0 1 0 0-13M15.3 15.3L20 20",
   // "Gerar de novo": uma volta quase inteira com a ponta da seta em cima.
   de_novo: "M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4v3.5H16",
+  // "Abrir em tela cheia": duas setas para os cantos opostos.
+  expandir: "M14 4.5h5.5V10M19.5 4.5L13.5 10.5M10 19.5H4.5V14M4.5 19.5l6-6",
 } as const;
 
 export type NomeIcone = keyof typeof CAMINHOS;
