@@ -1,5 +1,6 @@
 import { resumosDosDestinos } from "@/catalogo";
 import { ROTULO_TIPO_DE_DESTINO, TIPOS_DE_DESTINO } from "@/catalogo/esquema";
+import { Assinatura } from "@/componentes/Assinatura";
 import { fotoDeCasa, fotosDosTipos } from "@/componentes/fotos-dos-destinos";
 import { Navbar } from "@/componentes/Navbar";
 import { EscolherDestino, type TipoNaTela } from "./EscolherDestino";
@@ -26,9 +27,10 @@ export default function Destinos() {
   return (
     <>
       <Navbar ativo="/destinos" />
-      <main className="largura-da-pagina flex-1 pb-10 pt-6 sm:pt-[30px]">
+      <main className="largura-da-pagina flex-1 pb-5 pt-6 sm:pt-[30px]">
         <EscolherDestino tipos={tipos} fotoDeCasa={fotoDeCasa(LARGURA_DO_CARTAO)} />
       </main>
+      <Assinatura className="largura-da-pagina pb-3" />
     </>
   );
 }

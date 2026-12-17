@@ -1,6 +1,7 @@
 "use client"; // o Next exige: o error.tsx é um Error Boundary do React, que só roda no navegador
 
 import { useEffect } from "react";
+import { Assinatura } from "@/componentes/Assinatura";
 import { Botao, BotaoLink } from "@/componentes/Botao";
 import { BarraDeNavegacao } from "@/componentes/BarraDeNavegacao";
 
@@ -18,7 +19,7 @@ export default function ErroNaTela({ error, retry }: { error: unknown; retry: ()
   return (
     <>
       <BarraDeNavegacao />
-      <main className="largura-da-pagina flex-1 pb-10 pt-6 sm:pt-[30px]">
+      <main className="largura-da-pagina flex-1 pb-5 pt-6 sm:pt-[30px]">
         <section role="alert" className="mx-auto mt-16 max-w-md text-center">
           <h1 className="text-titulo-secao">Algo deu errado nesta tela</h1>
           <p className="mt-2 text-texto-suave">
@@ -32,6 +33,7 @@ export default function ErroNaTela({ error, retry }: { error: unknown; retry: ()
           </div>
         </section>
       </main>
+      <Assinatura className="largura-da-pagina pb-3" />
     </>
   );
 }

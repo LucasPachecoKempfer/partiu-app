@@ -1,5 +1,6 @@
 import { resumosDosDestinos } from "@/catalogo";
 import { Navbar } from "@/componentes/Navbar";
+import { Assinatura } from "@/componentes/Assinatura";
 import { PainelCronograma } from "./PainelCronograma";
 
 export const metadata = { title: "Cronograma" };
@@ -12,9 +13,10 @@ export default function Cronograma() {
   return (
     <>
       <Navbar ativo="/cronograma" />
-      <main className="largura-da-pagina flex-1 pb-10 pt-6 sm:pt-[30px]">
+      <main className="largura-da-pagina flex-1 pb-5 pt-6 sm:pt-[30px]">
         <PainelCronograma destinos={resumosDosDestinos()} />
       </main>
+      <Assinatura className="largura-da-pagina pb-3" />
     </>
   );
 }

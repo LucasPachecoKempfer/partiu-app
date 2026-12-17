@@ -1,6 +1,7 @@
 import { getImageProps } from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Assinatura } from "@/componentes/Assinatura";
 import { Logo } from "@/componentes/Logo";
 import fotoDaPraia from "@/imagens/praia-de-fundo.jpg";
 import { chaveDoCaptcha, contasConfiguradas } from "@/servidor/ambiente";
@@ -23,6 +24,8 @@ export default function LayoutDaConta({ children }: LayoutProps<"/">) {
         </Link>
         <ProvedorDoCaptcha chave={chaveDoCaptcha()}>{children}</ProvedorDoCaptcha>
       </main>
+      {/* No canto de baixo da foto, dentro da margem: fora do cartão, para não parecer parte de Entrar. */}
+      <Assinatura sobreFoto className="absolute bottom-2.5 right-5 sm:bottom-5 sm:right-6" />
     </div>
   );
 }

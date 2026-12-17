@@ -22,6 +22,7 @@ Planejador de férias que divide cada dia em três turnos fixos (**Manhã**, **T
 - [Como contribuir](#como-contribuir)
 - [Documentação](#documentação)
 - [Publicar na Vercel](#publicar-na-vercel)
+- [Autor](#autor)
 
 ## Como funciona
 
@@ -259,3 +260,7 @@ Hoje o site publicado roda só sem conta. Para ligar as contas em produção:
    - Em Settings > Data Controls, ligue o Zero Data Retention, para o Groq não guardar as frases nem para investigar erros.
    - Em API Keys, crie uma chave e cadastre como `GROQ_API_KEY` na Vercel (e no `.env.local`, para testar no computador).
 9. No GitHub, proteja a `main` exigindo o CI verde antes do merge.
+
+## Autor
+
+Feito por [Lucas Pacheco Kempfer](https://github.com/LucasPachecoKempfer). A assinatura aparece no canto direito, embaixo das páginas e na foto das telas de conta, e nos metadados do site (`src/componentes/Assinatura.tsx`).

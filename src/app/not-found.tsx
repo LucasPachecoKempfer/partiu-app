@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Assinatura } from "@/componentes/Assinatura";
 import { BotaoLink } from "@/componentes/Botao";
 import { Navbar } from "@/componentes/Navbar";
 
@@ -13,7 +14,7 @@ export default function PaginaNaoEncontrada() {
   return (
     <>
       <Navbar />
-      <main className="largura-da-pagina flex-1 pb-10 pt-6 sm:pt-[30px]">
+      <main className="largura-da-pagina flex-1 pb-5 pt-6 sm:pt-[30px]">
         <section className="mx-auto mt-16 max-w-md text-center">
           {/* O número é só enfeite: o título já diz o que aconteceu ao leitor de tela. */}
           <p aria-hidden="true" className="font-titulo text-[96px] font-bold leading-none text-coral">
@@ -31,6 +32,7 @@ export default function PaginaNaoEncontrada() {
           </div>
         </section>
       </main>
+      <Assinatura className="largura-da-pagina pb-3" />
     </>
   );
 }

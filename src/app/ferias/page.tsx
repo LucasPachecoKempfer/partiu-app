@@ -1,4 +1,5 @@
 import { IDEIAS_GENERICAS, programasDoDestino, resumosDosDestinos } from "@/catalogo";
+import { Assinatura } from "@/componentes/Assinatura";
 import { Navbar } from "@/componentes/Navbar";
 import { ConfigurarFerias } from "./ConfigurarFerias";
 import { destinoEscolhido } from "./destino-escolhido";
@@ -20,7 +21,7 @@ export default async function PaginaFerias({ searchParams }: PageProps<"/ferias"
     <>
       {/* Vindo da tela Destinos, a aba dela continua marcada, como na prancha 10. */}
       <Navbar ativo={escolhido ? "/destinos" : "/"} />
-      <main className="largura-da-pagina flex-1 pb-10 pt-6">
+      <main className="largura-da-pagina flex-1 pb-5 pt-6">
         <ConfigurarFerias
           escolhido={escolhido}
           destinos={resumosDosDestinos()}
@@ -28,6 +29,7 @@ export default async function PaginaFerias({ searchParams }: PageProps<"/ferias"
           ideias={[...IDEIAS_GENERICAS]}
         />
       </main>
+      <Assinatura className="largura-da-pagina pb-3" />
     </>
   );
 }
