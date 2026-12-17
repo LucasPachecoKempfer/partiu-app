@@ -26,9 +26,12 @@ services:
     depends_on:
       - redis-http
 
-  # Redis local para o limite de pedidos.
+  # Redis local para o limite de pedidos. Os dois serviços do Redis voltam sozinhos quando o
+  # Docker Desktop abre de novo, como os containers do Supabase: sem eles, Entrar (com senha ou
+  # com Google) falha, porque o limite de pedidos não tem onde contar.
   redis:
     image: redis:7-alpine
+    restart: unless-stopped
     command: ["redis-server", "--save", "", "--appendonly", "no"]
     ports:
       - "127.0.0.1:6379:6379"
@@ -36,6 +39,7 @@ services:
   # Tradutor HTTP que imita a API do Upstash, para o mesmo cliente funcionar local e em produção.
   redis-http:
     image: hiett/serverless-redis-http:latest
+    restart: unless-stopped
     environment:
       SRH_MODE: env
       SRH_TOKEN: ${REDIS_TOKEN_LOCAL:-token-local-so-para-dev}
