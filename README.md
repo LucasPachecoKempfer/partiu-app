@@ -6,7 +6,7 @@ Planejador de férias que divide cada dia em três turnos fixos (**Manhã**, **T
 
 ![Início do Partiu: os três turnos de hoje, o painel do assistente e as sugestões para você](docs/imagens/inicio.png)
 
-> **Em desenvolvimento.** O cronograma montado à mão funciona sem conta, salvo no próprio navegador (IndexedDB). Com conta, o plano fica no banco e abre em qualquer computador: a etapa 2 (contas) foi concluída em 15/12/2026, com a revisão de código de fim de etapa. A etapa 3 está em andamento: o catálogo de destinos, a tela Destinos, o rascunho das férias e as sugestões do catálogo no Início já funcionam, e o assistente por regras vem a seguir ([roteiro](#roteiro)).
+> **Em desenvolvimento.** O cronograma montado à mão funciona sem conta, salvo no próprio navegador (IndexedDB). Com conta, o plano fica no banco e abre em qualquer computador: a etapa 2 (contas) foi concluída em 15/12/2026, com a revisão de código de fim de etapa. A etapa 3 está em andamento: o catálogo de destinos, a tela Destinos, o rascunho das férias, as sugestões do catálogo e o assistente por regras no Início já funcionam ([roteiro](#roteiro)).
 
 ## Sumário
 
@@ -34,6 +34,7 @@ Planejador de férias que divide cada dia em três turnos fixos (**Manhã**, **T
 | **Se der tempo** | Lista de programas sem dia. Quando sobra um turno livre, eles voltam como sugestão. |
 | **Ficou para trás** | O que estava planejado e não foi marcado como feito até as 4h do dia seguinte. Dá para remarcar com um toque. |
 | **Catálogo** | Destinos e programas escritos e conferidos pela equipe, cada programa com fonte e data de conferência. O app não chama serviço de fora nem usa IA para sugerir. |
+| **Assistente** | Funciona por regras, sem IA: a conversa anda por botões e entende pedidos escritos simples ("museu na segunda à tarde"). Os programas vêm do catálogo. Só sugere: nada entra no cronograma antes de um toque. |
 | **Rascunho das férias** | Ao criar as férias, o Partiu propõe um programa do catálogo para cada turno, até o ritmo, preferindo os gostos marcados e sem repetir. Só propõe: nada entra no cronograma antes de Salvar. |
 
 ## O que já funciona
@@ -48,6 +49,7 @@ Planejador de férias que divide cada dia em três turnos fixos (**Manhã**, **T
 - **Nova atividade:** gaveta com três jeitos de marcar: no dia e turno escolhidos, onde o Partiu encaixar ou no Se der tempo, com turno preferido. Avisa quando o turno está ocupado, cheio ou acima do ritmo.
 - **Repetir todo dia:** uma cópia em cada dia até a volta, no mesmo turno. Antes de salvar, a gaveta diz em quais dias o turno já está tomado. Ao apagar uma cópia, dá para tirar só ela ou ela e as próximas.
 - **Início:** saudação, "Dia 5 de 16 das férias", os turnos de hoje e as **Sugestões para você**, que já mostram o turno livre onde cada uma entra. Primeiro vêm os itens do Ficou para trás e do Se der tempo; depois, programas do destino da viagem que combinam com os gostos e ainda não estão no plano. "Agora não" num programa não o mostra de novo nesta viagem.
+- **Assistente:** no Início, pergunta o dia, o turno e o tipo de programa ("Quero algo para…") e responde com até três programas do catálogo, com Adicionar e x. Também diz o que falta planejar, deixa um turno livre e, em "E se chover?", troca um programa ao ar livre por um coberto. Entende pedidos escritos como "algo de graça pro fim de semana" e, quando não entende, diz isso e oferece os botões. Pergunta sozinho em datas como a véspera da ceia de Natal, num dia acima do ritmo e num dia sem nada. Na semana vazia do Cronograma, "Pedir sugestões" abre o assistente.
 - **Apagar e renomear:** apagar pede confirmação, e as duas coisas mostram um aviso com **Desfazer**. Numa cópia de Repetir todo dia, dá para renomear também as próximas.
 
 **Conta**
@@ -155,7 +157,7 @@ src/
     (conta)/      Entrar, Criar conta, Esqueci minha senha, Nova senha, o link dos e-mails e o CAPTCHA
   componentes/    peças da interface: botões, gaveta, aviso com Desfazer, navbar, confirmação, carregando
   catalogo/       destinos e programas escritos pela equipe, um arquivo por destino, e as ideias genéricas
-  dominio/        regras puras e testadas: turnos, datas, encaixe, ritmo, sugestões, mês e rascunho das férias
+  dominio/        regras puras e testadas: turnos, datas, encaixe, ritmo, sugestões, mês, rascunho das férias e o assistente
   esquemas/       esquemas Zod da viagem, da atividade, do turno ocupado, da conta e do plano que sobe
   ganchos/        hooks do React que abrem e gravam o plano
   repositorio/    a interface que as telas usam: local (IndexedDB) sem conta, remoto (ações de servidor)
@@ -203,7 +205,7 @@ Os detalhes, com diagramas, estão em [docs/arquitetura.md](docs/arquitetura.md)
 | 0. Fundação | Estrutura, guia visual, componentes base, segurança e CI | Feita |
 | 1. MVP | Cronograma montado à mão, sem conta, salvo no navegador | Feita |
 | 2. Contas | Entrar com e-mail e senha ou com o Google, plano no banco, migração do plano do navegador, CAPTCHA, registro de acesso e revisão OWASP | Feita |
-| 3. Destinos e assistente | Catálogo de destinos e programas, rascunho automático das férias e um assistente por regras que sugere programas para os turnos livres; nada entra sem um toque | Em andamento: catálogo, Destinos, rascunho e sugestões feitos |
+| 3. Destinos e assistente | Catálogo de destinos e programas, rascunho automático das férias e um assistente por regras que sugere programas para os turnos livres; nada entra sem um toque | Em andamento: catálogo, Destinos, rascunho, sugestões e assistente por botões feitos |
 | 4. Assistente com IA | Conversa em texto livre, só se não tiver custo | A fazer |
 | 5. Refinamentos | Voz, app de celular e modo escuro | A fazer |
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { ResumoDoDestino } from "@/catalogo";
 import { atividadeDoPrograma } from "@/catalogo/atividade-do-programa";
 import type { ProgramaOuIdeia } from "@/catalogo/esquema";
@@ -16,36 +16,45 @@ import { emQueDiaDasFerias, saudacao } from "@/dominio/inicio";
 import { novoId } from "@/dominio/ids";
 import { diasQueAindaDaoParaMarcar, fraseDoLugar, proximaOrdem } from "@/dominio/lugar-da-atividade";
 import { horarioNoTurno } from "@/dominio/rascunho";
+import type { LugarSugerido } from "@/dominio/reserva-de-lugares";
 import { diaInicial, tituloDoDia } from "@/dominio/semana";
-import type { Sugestao, SugestaoDoCatalogo } from "@/dominio/sugestoes";
+import type { Sugestao } from "@/dominio/sugestoes";
 import { turnoDeAgora } from "@/dominio/turnos";
 import type { AtividadeEntrada } from "@/esquemas/atividade";
+import type { TurnoBloqueadoEntrada } from "@/esquemas/turno-bloqueado";
 import { useAgora } from "@/ganchos/useAgora";
 import { useCronograma, type PlanoCarregado } from "@/ganchos/useCronograma";
-import type { Atividade } from "@/repositorio/tipos";
+import type { Atividade, TurnoBloqueado } from "@/repositorio/tipos";
+import { PainelAssistente } from "./assistente/PainelAssistente";
+import { useAssistenteNoInicio } from "./assistente/useAssistenteNoInicio";
+import type { ComecoDaConversa } from "./assistente/useConversa";
+import { chaveDoAviso, type AvisoComDesfazer } from "./aviso-do-inicio";
 import { mensagemDeQuemEntrou, rascunhoInicial } from "./cronograma/dados-atividade";
 import { GavetaNovaAtividade } from "./cronograma/GavetaNovaAtividade";
 import { useGavetaNovaAtividade } from "./cronograma/useGavetaNovaAtividade";
-import { PainelAssistente } from "./PainelAssistente";
 import { SugestoesParaVoce } from "./SugestoesParaVoce";
 import { TurnosDoDia } from "./TurnosDoDia";
+import { useProgramasDaViagem } from "./useProgramasDaViagem";
 import { useSugestoesParaVoce, type SugestaoNaTela } from "./useSugestoesParaVoce";
 
 /**
  * Abre o plano salvo e mostra o dia de hoje, ou o convite para planejar. O primeiro nome é o
  * da saudação: null sem conta ou sem nome. `destinos` são os resumos do catálogo, para achar
- * os programas do destino da viagem.
+ * os programas do destino da viagem. `comeco` abre o assistente no "O que falta planejar?",
+ * para o "Pedir sugestões" da semana vazia.
  */
 export function PainelInicio({
   primeiroNome,
   destinos,
+  comeco,
 }: {
   primeiroNome: string | null;
   destinos: ResumoDoDestino[];
+  comeco: ComecoDaConversa;
 }) {
   const agora = useAgora();
-  const { estado, erroAoSalvar, marcarFeita, remarcar, voltarComoEstava, adicionar, desfazerAdicionar } =
-    useCronograma(agora);
+  const cronograma = useCronograma(agora);
+  const { estado } = cronograma;
 
   if (estado.situacao === "carregando") return <Carregando />;
   if (estado.situacao === "erro") return <ErroAoAbrirPlano motivo={estado.motivo} />;
@@ -56,58 +65,55 @@ export function PainelInicio({
       agora={agora}
       primeiroNome={primeiroNome}
       destinos={destinos}
-      erroAoSalvar={erroAoSalvar}
-      aoMarcarFeita={marcarFeita}
-      aoRemarcar={remarcar}
-      aoVoltarComoEstava={voltarComoEstava}
-      aoAdicionar={adicionar}
-      aoDesfazerAdicionar={desfazerAdicionar}
+      comeco={comeco}
+      erroAoSalvar={cronograma.erroAoSalvar}
+      aoMarcarFeita={cronograma.marcarFeita}
+      aoRemarcar={cronograma.remarcar}
+      aoVoltarComoEstava={cronograma.voltarComoEstava}
+      aoAdicionar={cronograma.adicionar}
+      aoDesfazerAdicionar={cronograma.desfazerAdicionar}
+      aoTrocar={cronograma.trocar}
+      aoBloquearTurno={cronograma.bloquearTurno}
+      aoDesbloquearTurno={cronograma.desbloquearTurno}
     />
   );
 }
 
 /**
- * O aviso com Desfazer. Desfazer uma sugestão aceita volta à versão de antes, que o aviso
- * guarda; desfazer uma ideia guardada pela gaveta apaga o que entrou.
- */
-type AvisoComDesfazer = { mensagem: string } & (
-  | { desfazer: "voltar_como_estava"; anterior: Atividade }
-  | { desfazer: "apagar"; salvas: Atividade[] }
-);
-
-/** Com uma chave por atividade e tipo de aviso, um aviso novo no lugar de outro recomeça a contagem. */
-function chaveDoAviso(aviso: AvisoComDesfazer): string {
-  const atividade = aviso.desfazer === "apagar" ? aviso.salvas[0] : aviso.anterior;
-  return `${aviso.desfazer} ${atividade.id}`;
-}
-
-/**
  * O Início (prancha 03): a saudação, os três turnos do dia com o de agora em destaque, o
- * Assistente (desligado até o PR 7 da etapa 3) e, na lateral, as Sugestões para você, que vêm do
- * Ficou para trás, do Se der tempo e do catálogo do destino (src/dominio/sugestoes.ts).
+ * Assistente por regras e, na lateral, as Sugestões para você, que vêm do Ficou para trás, do
+ * Se der tempo e do catálogo do destino (src/dominio/sugestoes.ts).
  */
 function Inicio({
   plano,
   agora,
   primeiroNome,
   destinos,
+  comeco,
   erroAoSalvar,
   aoMarcarFeita,
   aoRemarcar,
   aoVoltarComoEstava,
   aoAdicionar,
   aoDesfazerAdicionar,
+  aoTrocar,
+  aoBloquearTurno,
+  aoDesbloquearTurno,
 }: {
   plano: PlanoCarregado;
   agora: Date;
   primeiroNome: string | null;
   destinos: ResumoDoDestino[];
+  comeco: ComecoDaConversa;
   erroAoSalvar: string | null;
   aoMarcarFeita: (atividade: Atividade, feita: boolean) => void;
   aoRemarcar: (atividade: Atividade, destino: Remarcacao | null) => Promise<Atividade | null>;
   aoVoltarComoEstava: (anterior: Atividade) => void;
   aoAdicionar: (novas: AtividadeEntrada[]) => Promise<Atividade[]>;
   aoDesfazerAdicionar: (ids: string[]) => void;
+  aoTrocar: (saiDoTurno: Atividade, entra: AtividadeEntrada) => Promise<Atividade[] | null>;
+  aoBloquearTurno: (bloqueio: TurnoBloqueadoEntrada) => Promise<TurnoBloqueado | null>;
+  aoDesbloquearTurno: (bloqueioId: string) => void;
 }) {
   const { viagem, atividades, bloqueados } = plano;
   const hoje = dataNoFuso(agora, viagem.fuso);
@@ -115,7 +121,8 @@ function Inicio({
   const diaMostrado = diaInicial(viagem, hoje);
   const ehHoje = diaMostrado === hoje;
 
-  const { sugestoes, dispensar } = useSugestoesParaVoce(plano, agora, destinos);
+  const programasDaViagem = useProgramasDaViagem(viagem, destinos);
+  const { sugestoes, dispensar } = useSugestoesParaVoce(plano, agora, programasDaViagem);
   const [aviso, setAviso] = useState<AvisoComDesfazer | null>(null);
   // O Adicionar de um programa do catálogo grava uma atividade nova; a falha aparece aqui.
   const [erroAoAdicionar, setErroAoAdicionar] = useState<string | null>(null);
@@ -123,10 +130,25 @@ function Inicio({
   const gaveta = useGavetaNovaAtividade(plano, agora, aoAdicionar);
   const diasParaEscolher = diasQueAindaDaoParaMarcar(viagem, agora);
 
+  const { conversa, acoesDasOpcoes } = useAssistenteNoInicio({
+    plano,
+    agora,
+    programasDaViagem,
+    comeco,
+    gravacoes: { adicionarPrograma, trocar: aoTrocar, remarcar: aoRemarcar, bloquearTurno: aoBloquearTurno },
+    mostrarAviso: setAviso,
+    mostrarErro: setErroAoAdicionar,
+  });
+
+  // Quem chega pelo "Pedir sugestões" da semana vazia cai direto no assistente.
+  useEffect(() => {
+    if (comeco === "falta_planejar") document.getElementById("assistente")?.scrollIntoView({ block: "start" });
+  }, [comeco]);
+
   async function adicionar(sugestao: SugestaoNaTela) {
     setAviso(null);
     setErroAoAdicionar(null);
-    if (sugestao.origem === "catalogo") await adicionarPrograma(sugestao);
+    if (sugestao.origem === "catalogo") await adicionarPrograma(sugestao.programa, sugestao.lugar);
     else await remarcarAtividade(sugestao);
   }
 
@@ -141,8 +163,13 @@ function Inicio({
     });
   }
 
-  /** Um programa do catálogo vira uma atividade nova, com origem "sugestao"; Desfazer apaga. */
-  async function adicionarPrograma({ programa, lugar }: SugestaoDoCatalogo<ProgramaOuIdeia>) {
+  /**
+   * Um programa do catálogo, das sugestões ou do assistente, vira uma atividade nova, com origem
+   * "sugestao"; Desfazer apaga.
+   */
+  async function adicionarPrograma(programa: ProgramaOuIdeia, lugar: LugarSugerido) {
+    setAviso(null);
+    setErroAoAdicionar(null);
     const nova = atividadeDoPrograma(
       programa,
       { ...lugar, horario: horarioNoTurno(programa, lugar.turno) },
@@ -152,7 +179,7 @@ function Inicio({
       const salvas = await aoAdicionar([nova]);
       setAviso({ desfazer: "apagar", salvas, mensagem: `${programa.titulo} entrou ${fraseDoLugar(lugar)}.` });
     } catch (erro) {
-      console.error("Não deu para adicionar a sugestão", programa.id, erro);
+      console.error("Não deu para adicionar o programa", programa.id, erro);
       setErroAoAdicionar(`Não deu para adicionar ${programa.titulo}. Tente de novo.`);
     }
   }
@@ -173,8 +200,21 @@ function Inicio({
 
   function desfazer(avisoDesfeito: AvisoComDesfazer) {
     setAviso(null);
-    if (avisoDesfeito.desfazer === "voltar_como_estava") aoVoltarComoEstava(avisoDesfeito.anterior);
-    else aoDesfazerAdicionar(avisoDesfeito.salvas.map((atividade) => atividade.id));
+    switch (avisoDesfeito.desfazer) {
+      case "voltar_como_estava":
+        aoVoltarComoEstava(avisoDesfeito.anterior);
+        break;
+      case "apagar":
+        aoDesfazerAdicionar(avisoDesfeito.salvas.map((atividade) => atividade.id));
+        break;
+      case "trocar":
+        aoVoltarComoEstava(avisoDesfeito.anterior);
+        aoDesfazerAdicionar([avisoDesfeito.nova.id]);
+        break;
+      case "desbloquear":
+        aoDesbloquearTurno(avisoDesfeito.bloqueio.id);
+        break;
+    }
   }
 
   return (
@@ -223,7 +263,12 @@ function Inicio({
           />
         </section>
 
-        <PainelAssistente />
+        <PainelAssistente
+          conversa={conversa}
+          atividades={atividades}
+          dispensados={programasDaViagem.dispensados}
+          {...acoesDasOpcoes}
+        />
       </div>
 
       <SugestoesParaVoce
