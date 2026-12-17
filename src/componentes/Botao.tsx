@@ -68,16 +68,25 @@ export function BotaoIcone({
   icone,
   rotulo,
   destaque = false,
+  compacto = false,
   className = "",
   type = "button",
   ...resto
-}: ButtonHTMLAttributes<HTMLButtonElement> & { icone: NomeIcone; rotulo: string; destaque?: boolean }) {
+}: ButtonHTMLAttributes<HTMLButtonElement> & {
+  icone: NomeIcone;
+  rotulo: string;
+  destaque?: boolean;
+  /** 36 px em vez de 44, para caber ao lado de um título sem aumentar a linha. */
+  compacto?: boolean;
+}) {
   return (
     <button
       type={type}
       aria-label={rotulo}
       title={rotulo}
-      className={`inline-flex size-11 shrink-0 items-center justify-center rounded-[12px] transition disabled:opacity-40 ${
+      className={`inline-flex shrink-0 items-center justify-center transition disabled:opacity-40 ${
+        compacto ? "size-9 rounded-[10px]" : "size-11 rounded-[12px]"
+      } ${
         destaque
           ? "bg-mar text-branco not-disabled:hover:brightness-110"
           : "bg-cartao text-texto border-[1.5px] border-borda not-disabled:hover:border-mar not-disabled:hover:bg-branco"

@@ -13,6 +13,7 @@ import fotoDaCidade from "@/imagens/cidade-provisoria.jpg";
 import fotoDoInterior from "@/imagens/interior-provisoria.jpg";
 import fotoDaPraia from "@/imagens/praia-provisoria.jpg";
 import fotoDaSerra from "@/imagens/serra-provisoria.jpg";
+import { comecandoPor, DESTAQUE_INICIAL, destaqueAoLado, posicaoDoDestaque } from "./sugestao-em-destaque";
 import type { SugestaoNaTela } from "./useSugestoesParaVoce";
 
 const FOTO_DA_CATEGORIA: Record<Categoria, StaticImageData> = {
@@ -61,7 +62,8 @@ type AcoesDaSugestao = {
 
 /**
  * Coluna da direita do Início (prancha 03): o que cabe nos turnos livres, com Agora não e
- * Adicionar. Com poucas sugestões, o espaço que sobra convida a guardar ideias no Se der tempo.
+ * Adicionar, e setas para passar as sugestões pelo cartão grande. Com poucas sugestões, o espaço
+ * que sobra convida a guardar ideias no Se der tempo.
  */
 export function SugestoesParaVoce({
   sugestoes,
@@ -70,7 +72,10 @@ export function SugestoesParaVoce({
   aoGuardarIdeia,
 }: { sugestoes: SugestaoNaTela[]; aoGuardarIdeia: () => void } & AcoesDaSugestao) {
   const [mostrarTodas, setMostrarTodas] = useState(false);
-  const [primeira, ...outras] = sugestoes;
+  const [destaque, setDestaque] = useState(DESTAQUE_INICIAL);
+  const ids = sugestoes.map(idDaSugestao);
+  const posicao = posicaoDoDestaque(ids, destaque);
+  const [primeira, ...outras] = comecandoPor(sugestoes, posicao);
   const menores = mostrarTodas ? outras : outras.slice(0, QUANTAS_MENORES);
   const acoes = { aoAdicionar, aoDispensar };
   const sobramNaLateralLarga = outras.length > QUANTAS_MENORES;
@@ -82,15 +87,17 @@ export function SugestoesParaVoce({
 
   return (
     <aside aria-labelledby="titulo-das-sugestoes" className="flex flex-col gap-3">
-      <div className="mb-0.5 flex items-baseline justify-between gap-3">
+      <div className="mb-0.5 flex min-h-9 items-center justify-between gap-3">
         <h2 id="titulo-das-sugestoes" className="text-titulo-secao">
           Sugestões para você
         </h2>
-        {/* O total, e não "1 de N": todas ficam na tela (as que sobram, no Mostrar mais). */}
-        {sugestoes.length > 0 && (
-          <span className="text-menor text-texto-suave">
-            {sugestoes.length} {sugestoes.length === 1 ? "sugestão" : "sugestões"}
-          </span>
+        {sugestoes.length === 1 && <span className="text-menor text-texto-suave">1 sugestão</span>}
+        {sugestoes.length > 1 && (
+          <SetasDasSugestoes
+            posicao={posicao}
+            total={sugestoes.length}
+            aoAndar={(passo) => setDestaque(destaqueAoLado(ids, posicao, passo))}
+          />
         )}
       </div>
 
@@ -128,6 +135,31 @@ export function SugestoesParaVoce({
         </div>
       )}
     </aside>
+  );
+}
+
+/**
+ * "‹ 2 de 8 ›", como o "1 de 8" da prancha 03: as setas trocam a sugestão do cartão grande sem
+ * dispensar nenhuma, para a pessoa ver as próximas sem tocar em "Agora não".
+ */
+function SetasDasSugestoes({
+  posicao,
+  total,
+  aoAndar,
+}: {
+  posicao: number;
+  total: number;
+  aoAndar: (passo: -1 | 1) => void;
+}) {
+  return (
+    <div className="flex items-center gap-1.5">
+      <BotaoIcone icone="voltar" rotulo="Sugestão anterior" compacto onClick={() => aoAndar(-1)} />
+      {/* Lido em voz alta a cada seta, para quem não vê o cartão grande trocar. */}
+      <span aria-live="polite" className="min-w-[52px] text-center text-menor tabular-nums text-texto-suave">
+        {posicao + 1} de {total}
+      </span>
+      <BotaoIcone icone="avancar" rotulo="Próxima sugestão" compacto onClick={() => aoAndar(1)} />
+    </div>
   );
 }
 
