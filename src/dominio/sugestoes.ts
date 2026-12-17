@@ -1,18 +1,12 @@
 import { diaDaSemanaCurto, numeroDoDia } from "./datas";
-import { encaixar, type PedidoEncaixe } from "./encaixe";
+import type { PedidoEncaixe } from "./encaixe";
 import { cartaoFicouParaTras } from "./ficou-para-tras";
 import { fraseDoLugar } from "./lugar-da-atividade";
-import {
-  diaEstaLivre,
-  montarOcupacao,
-  respeitaRitmo,
-  type AtividadeNoPlano,
-  type TurnoBloqueado,
-  type ViagemNoPlano,
-} from "./plano";
+import type { AtividadeNoPlano, TurnoBloqueado, ViagemNoPlano } from "./plano";
 import type { ProgramaParaRascunho } from "./rascunho";
+import { criarReservaDeLugares, programaComoAtividade, type LugarSugerido } from "./reserva-de-lugares";
 import { listaSeDerTempo } from "./se-der-tempo";
-import { TURNO_NA_FRASE, type Categoria, type Gosto, type Prioridade, type Turno } from "./tipos";
+import { TURNO_NA_FRASE, type Categoria, type Gosto, type Prioridade } from "./tipos";
 
 /**
  * As Sugestões para você do Início (prancha 03). Sem IA (decidido pelo Lucas em 11/12/2026),
@@ -25,8 +19,7 @@ type AtividadeSugerivel = AtividadeNoPlano & { prioridade?: Prioridade; sugestao
 /** O que a lista precisa saber de um programa do catálogo ou de uma ideia genérica. */
 export type ProgramaSugerivel = ProgramaParaRascunho & { categoria: Categoria };
 
-/** Um dia e um turno; turno null quando a sugestão é de dia todo. */
-export type LugarSugerido = { data: string; turno: Turno | null };
+export type { LugarSugerido };
 
 /** Uma atividade que a pessoa já tinha: o que ficou para trás ou um item do Se der tempo. */
 export type Sugestao<T> = {
@@ -84,7 +77,7 @@ export function sugestoesDoPlano<T extends AtividadeSugerivel, P extends Program
   let doCatalogo = 0;
   for (const programa of programasParaSugerir(catalogo, contexto.atividades, dispensadas)) {
     if (doCatalogo === MAXIMO_DO_CATALOGO) break;
-    const reserva = reservarLugar(comoAtividade(programa), pedidoDoPrograma(programa));
+    const reserva = reservarLugar(programaComoAtividade(programa), pedidoDoPrograma(programa));
     if (!reserva) continue;
     sugestoes.push({ programa, origem: "catalogo", ...reserva });
     doCatalogo += 1;
@@ -131,7 +124,7 @@ function atividadesParaSugerir<T extends AtividadeSugerivel>(contexto: {
  * dispensados, com os que combinam com mais gostos da viagem na frente. No empate, fica a
  * ordem do catálogo.
  */
-function programasParaSugerir<P extends ProgramaSugerivel>(
+export function programasParaSugerir<P extends ProgramaSugerivel>(
   catalogo: Catalogo<P>,
   atividades: readonly AtividadeSugerivel[],
   dispensadas: ReadonlySet<string>,
@@ -141,33 +134,6 @@ function programasParaSugerir<P extends ProgramaSugerivel>(
   return catalogo.programas
     .filter((programa) => !noPlano.has(programa.id) && !dispensadas.has(programa.id))
     .sort((primeiro, segundo) => gostosEmComum(segundo) - gostosEmComum(primeiro));
-}
-
-/**
- * Quem pede um lugar ganha o que o encaixe acha, se couber no ritmo, e o lugar fica reservado
- * para os próximos pedidos. Devolve null quando não há lugar.
- */
-function criarReservaDeLugares(contexto: {
-  viagem: ViagemNoPlano;
-  atividades: readonly AtividadeNoPlano[];
-  bloqueados: readonly TurnoBloqueado[];
-  agora: Date;
-}) {
-  const { viagem, atividades, bloqueados, agora } = contexto;
-  const reservas: AtividadeNoPlano[] = [];
-
-  return function reservarLugar(
-    quemPede: AtividadeNoPlano,
-    pedido: PedidoEncaixe,
-  ): { lugar: LugarSugerido; livre: boolean } | null {
-    const noPlano = [...atividades, ...reservas];
-    const lugar = encaixar(pedido, { viagem, atividades: noPlano, bloqueados, agora });
-    if (!lugar || !cabeNoRitmo(lugar, noPlano, bloqueados, viagem)) return null;
-
-    const livre = lugarEstaLivre(lugar, noPlano, bloqueados);
-    reservas.push({ ...quemPede, data: lugar.data, turno: lugar.turno, estado: "planejada" });
-    return { lugar, livre };
-  };
 }
 
 /**
@@ -187,38 +153,8 @@ function pedidoDaAtividade(atividade: AtividadeNoPlano): PedidoEncaixe {
  * Um programa só entra nos turnos em que faz sentido. O horário típico não vai no pedido: ele
  * prenderia o programa a um turno só, e um museu que abre às 10h também serve à tarde.
  */
-function pedidoDoPrograma(programa: ProgramaSugerivel): PedidoEncaixe {
+export function pedidoDoPrograma(programa: ProgramaSugerivel): PedidoEncaixe {
   return { duracao: programa.duracao, categoria: programa.categoria, turnosPossiveis: programa.turnos };
-}
-
-/** O programa como a reserva de lugares o vê: uma atividade planejada, ainda sem lugar. */
-function comoAtividade(programa: ProgramaSugerivel): AtividadeNoPlano {
-  return { id: programa.id, duracao: programa.duracao, categoria: programa.categoria, estado: "planejada" };
-}
-
-function lugarEstaLivre(
-  lugar: LugarSugerido,
-  atividades: readonly AtividadeNoPlano[],
-  bloqueados: readonly TurnoBloqueado[],
-): boolean {
-  const dia = montarOcupacao(atividades, bloqueados).get(lugar.data);
-  return lugar.turno ? !dia?.temAtividade[lugar.turno] : diaEstaLivre(dia);
-}
-
-/**
- * Sem lugar dentro do ritmo, o encaixe ainda devolve um turno que estoura o teto do dia (na
- * gaveta, a pessoa pediu e vê o aviso). Uma sugestão que ninguém pediu não passa do ritmo.
- * O dia todo só entra em dia inteiro livre, que sempre cabe.
- */
-function cabeNoRitmo(
-  lugar: LugarSugerido,
-  atividades: readonly AtividadeNoPlano[],
-  bloqueados: readonly TurnoBloqueado[],
-  viagem: ViagemNoPlano,
-): boolean {
-  if (!lugar.turno) return true;
-  const dia = montarOcupacao(atividades, bloqueados).get(lugar.data);
-  return respeitaRitmo(dia, lugar.turno, viagem.ritmo);
 }
 
 /** A ordem do Se der tempo, com a prioridade alta na frente (o sort mantém o resto na ordem). */

@@ -22,6 +22,13 @@ export type EstadoAtividade = (typeof ESTADOS_ATIVIDADE)[number];
 export const ORIGENS_DA_ATIVIDADE = ["manual", "sugestao", "rascunho"] as const;
 export type OrigemDaAtividade = (typeof ORIGENS_DA_ATIVIDADE)[number];
 
+/**
+ * Faixa de preço por pessoa de um programa do catálogo. Faixa, e não valor, porque preço muda e o
+ * catálogo não acompanha. Fica aqui porque o assistente também filtra por ela ("de graça").
+ */
+export const FAIXAS_DE_PRECO = ["de_graca", "ate_30", "ate_100", "mais_de_100"] as const;
+export type FaixaDePreco = (typeof FAIXAS_DE_PRECO)[number];
+
 export const QUEM_VAI = ["so_eu", "casal", "familia", "amigos"] as const;
 export type QuemVai = (typeof QUEM_VAI)[number];
 

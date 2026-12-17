@@ -4,10 +4,11 @@ import { useCallback, useEffect, useEffectEvent, useState } from "react";
 import type { Remarcacao } from "@/dominio/cronograma";
 import { deveFicarParaTras, queFicaramParaTras } from "@/dominio/ficou-para-tras";
 import type { AtividadeEntrada } from "@/esquemas/atividade";
+import type { TurnoBloqueadoEntrada } from "@/esquemas/turno-bloqueado";
 import { motivoDoErro, type MotivoDoErroAoAbrir } from "@/repositorio/erros";
 import { entradaDaAtividade } from "@/repositorio/entradas";
 import { useRepositorio } from "@/repositorio/ProvedorDoRepositorio";
-import type { Atividade, PlanoAtivo, Repositorio } from "@/repositorio/tipos";
+import type { Atividade, PlanoAtivo, Repositorio, TurnoBloqueado } from "@/repositorio/tipos";
 
 export type PlanoCarregado = PlanoAtivo;
 
@@ -24,6 +25,7 @@ export const ERRO_AO_SALVAR = "Não deu para salvar agora. Tente de novo.";
 const ERRO_AO_DESFAZER_ADICIONAR = "Não deu para desfazer. O que entrou continua no cronograma.";
 const ERRO_AO_APAGAR = "Não deu para apagar agora. Tente de novo.";
 const ERRO_AO_RESTAURAR = "Não deu para desfazer. O que saiu continua apagado.";
+const ERRO_AO_DESBLOQUEAR = "Não deu para desfazer. O turno continua livre de sugestões.";
 
 /**
  * O plano da viagem ativa para o cronograma, com as ações que a tela oferece.
@@ -82,7 +84,7 @@ export function useCronograma(agora: Date) {
       setErroAoSalvar(null);
       setEstado((anterior) =>
         anterior.situacao === "pronto"
-          ? { ...anterior, atividades: salvas.reduce(trocarAtividade, anterior.atividades) }
+          ? { ...anterior, atividades: salvas.reduce(juntarAtividade, anterior.atividades) }
           : anterior,
       );
       return salvas;
@@ -163,6 +165,60 @@ export function useCronograma(agora: Date) {
     return salvas;
   }, [repositorioAtual]);
 
+  /**
+   * "E se chover?": o programa ao ar livre vai para o Se der tempo, com o turno de antes como
+   * preferido, e o coberto entra no lugar dele. As duas mudanças gravam juntas (tudo ou nada).
+   * Devolve as duas salvas, na mesma ordem, ou null quando falha (o erro aparece na tela).
+   */
+  const trocar = useCallback(
+    (saiDoTurno: Atividade, entra: AtividadeEntrada) =>
+      salvarVarias([
+        {
+          ...entradaDaAtividade(saiDoTurno),
+          estado: "planejada",
+          data: null,
+          turno: null,
+          turno_preferido: saiDoTurno.turno ?? saiDoTurno.turno_preferido,
+        },
+        entra,
+      ]),
+    [salvarVarias],
+  );
+
+  /** Deixa um turno livre: o encaixe e as sugestões passam a tratá-lo como ocupado. */
+  const bloquearTurno = useCallback(async (bloqueio: TurnoBloqueadoEntrada): Promise<TurnoBloqueado | null> => {
+    try {
+      const salvo = await repositorioAtual.bloquearTurno(bloqueio);
+      setErroAoSalvar(null);
+      setEstado((anterior) =>
+        anterior.situacao === "pronto"
+          ? { ...anterior, bloqueados: [...anterior.bloqueados.filter((outro) => outro.id !== salvo.id), salvo] }
+          : anterior,
+      );
+      return salvo;
+    } catch (erro) {
+      console.error("Não deu para deixar o turno livre", bloqueio.data, bloqueio.turno, erro);
+      setErroAoSalvar(ERRO_AO_SALVAR);
+      return null;
+    }
+  }, [repositorioAtual]);
+
+  /** O Desfazer de "deixar um turno livre". */
+  const desbloquearTurno = useCallback(async (bloqueioId: string) => {
+    try {
+      await repositorioAtual.desbloquearTurno(bloqueioId);
+      setErroAoSalvar(null);
+      setEstado((anterior) =>
+        anterior.situacao === "pronto"
+          ? { ...anterior, bloqueados: anterior.bloqueados.filter((bloqueio) => bloqueio.id !== bloqueioId) }
+          : anterior,
+      );
+    } catch (erro) {
+      console.error("Não deu para desfazer o turno livre", bloqueioId, erro);
+      setErroAoSalvar(ERRO_AO_DESBLOQUEAR);
+    }
+  }, [repositorioAtual]);
+
   /** Apaga (marca apagado_em, para o Desfazer) e tira do plano. Devolve se deu certo. */
   const apagarDoPlano = useCallback(async (ids: string[], mensagemDeErro: string): Promise<boolean> => {
     try {
@@ -224,6 +280,9 @@ export function useCronograma(agora: Date) {
     desfazerAdicionar,
     apagar,
     restaurar,
+    trocar,
+    bloquearTurno,
+    desbloquearTurno,
   };
 }
 
@@ -267,4 +326,10 @@ function idsDe(atividades: readonly { id: string }[]): string[] {
 
 function trocarAtividade(atividades: Atividade[], salva: Atividade): Atividade[] {
   return atividades.map((atividade) => (atividade.id === salva.id ? salva : atividade));
+}
+
+/** Troca a atividade que já estava no plano, ou acrescenta a que acabou de entrar. */
+function juntarAtividade(atividades: Atividade[], salva: Atividade): Atividade[] {
+  const jaEstava = atividades.some((atividade) => atividade.id === salva.id);
+  return jaEstava ? trocarAtividade(atividades, salva) : [...atividades, salva];
 }

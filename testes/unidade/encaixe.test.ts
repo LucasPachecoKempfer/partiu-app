@@ -189,6 +189,14 @@ describe("O Partiu encaixa só nos turnos possíveis", () => {
     const pedido = { duracao: "turno_todo" as const, turnosPossiveis: ["noite" as const] };
     expect(encaixar(pedido, contexto({ data_fim: "2026-12-20" }, noitesCheias))).toBeNull();
   });
+
+  it("com dias pedidos, só entra num deles", () => {
+    expect(encaixar({ duracao: "turno_todo", diasPossiveis: ["2026-12-20"] }, contexto({}))).toMatchObject({
+      data: "2026-12-20",
+    });
+    const pedidoDeDiaTodo = { duracao: "dia_todo" as const, diasPossiveis: ["2026-12-20"] };
+    expect(encaixar(pedidoDeDiaTodo, contexto({}))).toEqual({ data: "2026-12-20", turno: null });
+  });
 });
 
 const diasDaViagemCurta = ["2026-12-19", "2026-12-20"];

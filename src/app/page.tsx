@@ -5,18 +5,23 @@ import { mensagemDoAvisoDepoisDeEntrar } from "@/servidor/acoes/mensagens-de-con
 import { usuarioDaSessao } from "@/servidor/sessao";
 import { PainelInicio } from "./PainelInicio";
 
-/** `?aviso=senha-trocada` vem de quem acabou de criar a nova senha (salvarNovaSenha). */
+/**
+ * `?aviso=senha-trocada` vem de quem acabou de criar a nova senha (salvarNovaSenha), e
+ * `?pedir=sugestoes`, do "Pedir sugestões" da semana vazia, que abre o assistente no que falta planejar.
+ */
 export default async function Inicio({ searchParams }: PageProps<"/">) {
   // O nome da saudação vem da sessão, lida aqui no servidor (a navbar pergunta no mesmo pedido).
   const usuario = await usuarioDaSessao();
-  const aviso = mensagemDoAvisoDepoisDeEntrar((await searchParams).aviso);
+  const parametros = await searchParams;
+  const aviso = mensagemDoAvisoDepoisDeEntrar(parametros.aviso);
+  const comeco = parametros.pedir === "sugestoes" ? "falta_planejar" : "abertura";
   return (
     <>
       <Navbar ativo="/" />
       {/* Flex em coluna: no desktop, o Início estica até o fim da janela, com o Assistente crescendo. */}
       <main className="largura-da-pagina flex flex-1 flex-col pb-10 pt-6 sm:pt-[30px]">
         {/* Só o resumo dos destinos: os programas do destino da viagem chegam depois, sob demanda. */}
-        <PainelInicio primeiroNome={usuario?.primeiroNome ?? null} destinos={resumosDosDestinos()} />
+        <PainelInicio primeiroNome={usuario?.primeiroNome ?? null} destinos={resumosDosDestinos()} comeco={comeco} />
       </main>
       {aviso && <AvisoDaPagina mensagem={aviso} />}
     </>
