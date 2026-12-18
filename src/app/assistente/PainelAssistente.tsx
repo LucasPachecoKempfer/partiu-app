@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { Botao } from "@/componentes/Botao";
 import { Icone } from "@/componentes/Icone";
 import { AVISO_DA_IA, CampoDoAssistente, FioDaConversa, type PropsDoFio } from "./ConversaDoAssistente";
@@ -13,8 +14,9 @@ import { AVISO_DA_IA, CampoDoAssistente, FioDaConversa, type PropsDoFio } from "
  * É o maior bloco da tela: no desktop, cresce até o fim da janela (o pai é flex em coluna). A base
  * de 0px, e não 0%, faz a conversa longa rolar dentro do painel em vez de esticar a página.
  * O botão ao lado de "Nova conversa" abre a mesma conversa na tela do Assistente (/assistente).
+ * `noRodape` vai embaixo do campo, à direita (o "Pedir ideias à sua IA").
  */
-export function PainelAssistente(props: PropsDoFio) {
+export function PainelAssistente({ noRodape, ...props }: PropsDoFio & { noRodape?: ReactNode }) {
   const { conversa } = props;
   return (
     <section
@@ -46,7 +48,10 @@ export function PainelAssistente(props: PropsDoFio) {
 
       <footer className="border-t border-borda px-5 pb-5 pt-3.5 sm:px-[18px] sm:pb-[18px]">
         <CampoDoAssistente conversa={conversa} />
-        {conversa.iaLigada && <p className="mt-2 text-menor text-texto-suave">{AVISO_DA_IA}</p>}
+        <div className="mt-2 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-menor">
+          <p className="text-texto-suave">{conversa.iaLigada && AVISO_DA_IA}</p>
+          {noRodape}
+        </div>
       </footer>
     </section>
   );

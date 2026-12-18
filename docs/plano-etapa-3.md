@@ -213,6 +213,13 @@ O texto colado é tratado como dado não confiável: tem teto de tamanho, é des
 
 Se ninguém usar, o botão sai sem deixar rastro no resto do app.
 
+**Como ficou no PR 10:**
+
+- **Onde está:** o link "Pedir ideias à sua IA" fica no rodapé do assistente, no painel do Início e na tela própria, e abre uma gaveta. Funciona com e sem conta. Tudo do experimento fica em `src/app/assistente/IdeiasDaSuaIa.tsx`, e as regras em `src/dominio/ideias-da-sua-ia.ts`: para tirar, apagam-se os dois e as duas linhas que põem o link.
+- **O pedido** conta o destino, as datas, quem vai, os gostos, o ritmo e os primeiros 30 turnos livres (dentro do ritmo), e pede até 10 linhas no formato `AAAA-MM-DD | turno | categoria | nome do programa | lugar`.
+- **A leitura** aceita o que as IAs costumam escrever: lista, número na frente, tabela em Markdown, negrito, acento e maiúscula, e a data DD/MM/AAAA. Linha sem a barra é conversa da IA e é ignorada. Linha com a barra que não fecha fica de fora, com o motivo: campo faltando, data, turno ou categoria que não existem, dia fora das férias ou que já passou, turno ocupado, já começado ou acima do ritmo, e turno repetido. Cada ideia aceita conta como turno ocupado para as linhas seguintes. O texto passa pelo Zod (`src/esquemas/ideia-colada.ts`), que recusa `<`, `>` e caracteres de controle. A resposta inteira tem teto de 6.000 caracteres, e entram no máximo 12 ideias.
+- **Adicionar** confere de novo se o turno está livre e grava a atividade como "manual", de turno todo, com a nota "Ideia da sua IA.". O Desfazer fica na própria linha, dentro da gaveta, porque o aviso de sempre ficaria escondido atrás dela.
+
 ## Mudanças no banco e no código
 
 - **Viagem:** `destino_id` já existe e passa a ser gravado. O fuso e a foto vêm do catálogo.
