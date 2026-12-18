@@ -21,6 +21,7 @@ import type { TurnoBloqueadoEntrada } from "@/esquemas/turno-bloqueado";
 import { useAgora } from "@/ganchos/useAgora";
 import { useCronograma, type PlanoCarregado } from "@/ganchos/useCronograma";
 import type { Atividade, TurnoBloqueado } from "@/repositorio/tipos";
+import { IdeiasDaSuaIa } from "./assistente/IdeiasDaSuaIa";
 import { PainelAssistente } from "./assistente/PainelAssistente";
 import { useAssistenteDoPlano } from "./assistente/useAssistenteDoPlano";
 import type { ComecoDaConversa, PerguntarAIa } from "./assistente/useConversa";
@@ -232,6 +233,9 @@ function Inicio({
           atividades={atividades}
           dispensados={programasDaViagem.dispensados}
           {...acoesDasOpcoes}
+          noRodape={
+            <IdeiasDaSuaIa plano={plano} agora={agora} aoAdicionar={aoAdicionar} aoDesfazerAdicionar={aoDesfazerAdicionar} />
+          }
         />
       </div>
 

@@ -65,7 +65,9 @@ export function Gaveta({
       // que o navegador dá ao dialog fechado, e a gaveta ficaria na tela.
       // 100% e não 100vw: o vw conta a faixa da barra de rolagem (scrollbar-gutter no html)
       // e, em tela estreita, a gaveta passaria da borda esquerda.
-      className="fixed inset-y-0 right-0 left-auto m-0 h-full max-h-none w-[min(540px,100%)] max-w-none flex-col bg-cartao p-0 text-texto shadow-2xl backdrop:bg-texto/30 open:flex"
+      // text-left e text-corpo: o dialog herda o texto de onde está no HTML, mesmo aberto
+      // por cima de tudo, e uma gaveta aberta de um rodapé centralizado viria centralizada.
+      className="fixed inset-y-0 right-0 left-auto m-0 h-full max-h-none w-[min(540px,100%)] max-w-none flex-col bg-cartao p-0 text-left text-corpo text-texto shadow-2xl backdrop:bg-texto/30 open:flex"
     >
       <div className="flex items-center justify-between px-5 pb-1 pt-5 sm:px-8">
         <h2 className="text-titulo-secao">{titulo}</h2>

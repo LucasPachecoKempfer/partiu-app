@@ -17,6 +17,7 @@ import { chaveDoAviso } from "../aviso-com-desfazer";
 import { useGravacoesComDesfazer } from "../useGravacoesComDesfazer";
 import { useProgramasDaViagem } from "../useProgramasDaViagem";
 import { AVISO_DA_IA, CampoDoAssistente, FioDaConversa } from "./ConversaDoAssistente";
+import { IdeiasDaSuaIa } from "./IdeiasDaSuaIa";
 import { useAssistenteDoPlano } from "./useAssistenteDoPlano";
 import type { Conversa, PerguntarAIa } from "./useConversa";
 import { usePerguntarAIa } from "./usePerguntarAIa";
@@ -107,10 +108,17 @@ function ConversaNaTela({
       <footer className="px-5 pb-5 pt-2 sm:px-8 sm:pb-6">
         <div className="mx-auto max-w-[840px]">
           <CampoDoAssistente conversa={conversa} />
-          <p className="mt-3 text-center text-menor text-texto-suave">
+          {/* div e não p: a gaveta do IdeiasDaSuaIa é um <dialog>, que não pode ficar dentro de um p. */}
+          <div className="mt-3 text-center text-menor text-texto-suave">
             {SO_SUGERE}
-            {conversa.iaLigada && ` ${AVISO_DA_IA}`}
-          </p>
+            {conversa.iaLigada && ` ${AVISO_DA_IA}`}{" "}
+            <IdeiasDaSuaIa
+              plano={plano}
+              agora={agora}
+              aoAdicionar={cronograma.adicionar}
+              aoDesfazerAdicionar={cronograma.desfazerAdicionar}
+            />
+          </div>
         </div>
       </footer>
 
