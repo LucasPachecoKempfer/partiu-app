@@ -89,9 +89,10 @@ Destino novo entra em dois lugares (desde o PR 6): na lista `DESTINOS` de `src/c
 
 - **Ideias genéricas:** ficam num arquivo à parte, sem destino. Servem para destino digitado livre, para Em casa e para quando o catálogo do destino acabar.
 - **Fotos:** uma por tipo de destino, como na prancha 09, e as fotos por categoria que já existem para os programas. Nada de foto por lugar, que pediria licença de cada imagem.
-- **Licença:** escrever os programas a partir de sites oficiais e guias é curadoria nossa, com texto nosso. Copiar listas do OpenStreetMap traria a licença ODbL para o catálogo, então ele serve só como referência na pesquisa.
+- **Licença:** escrever os programas a partir de sites oficiais e guias é curadoria nossa, com texto nosso. Copiar listas do OpenStreetMap traria a licença ODbL para o catálogo, então ele fica fora (veja o destino novo, abaixo).
 - **Sem API de lugares no app (decidido em 15/12/2026):** as APIs grátis (OpenStreetMap, Wikidata, Wikivoyage) dão nome e endereço, mas não turno, duração, preço nem dica, e as completas (Google Places, TripAdvisor) pedem cartão. O app lê só o catálogo, sem chamar serviço de fora.
-- **Destino novo mais rápido:** um script rodado à mão (`npm run catalogo:candidatos -- <cidade>`) busca no OpenStreetMap e na Wikidata os lugares turísticos da cidade e escreve uma lista de candidatos fora do repositório. Quem escreve o destino usa a lista como ponto de partida, completa turno, duração, preço e dica com texto próprio e confere cada item numa fonte. Antes de fazer, conferir que esse uso como referência não traz a ODbL para o catálogo.
+- **Destino novo mais rápido (feito no PR 11):** um script rodado à mão (`npm run catalogo:candidatos -- <cidade>`) busca na Wikidata os lugares turísticos da cidade e escreve uma lista de candidatos fora do repositório. Quem escreve o destino usa a lista como ponto de partida, completa turno, duração, preço e dica com texto próprio e confere cada item numa fonte. Passo a passo em [destino-novo.md](destino-novo.md).
+- **Só a Wikidata, sem o OpenStreetMap (decidido pelo Lucas em 18/12/2026):** a Wikidata é CC0. A diretriz da OSMF sobre o que é "substancial" só dispensa extrações de menos de 100 itens feitas uma vez, e diz que extrações pequenas repetidas contam como uma grande; uma por destino novo seria isso, e o catálogo correria o risco de cair na ODbL. A Wikidata acha menos ao ar livre (minas, mirantes, cachoeiras pequenas) e quase nada de comida, e o guia completa.
 - **Tamanho:** o servidor lê só o arquivo do destino da viagem, e não o catálogo inteiro.
 
 ## O rascunho das férias
@@ -220,6 +221,14 @@ Se ninguém usar, o botão sai sem deixar rastro no resto do app.
 - **A leitura** aceita o que as IAs costumam escrever: lista, número na frente, tabela em Markdown, negrito, acento e maiúscula, e a data DD/MM/AAAA. Linha sem a barra é conversa da IA e é ignorada. Linha com a barra que não fecha fica de fora, com o motivo: campo faltando, data, turno ou categoria que não existem, dia fora das férias ou que já passou, turno ocupado, já começado ou acima do ritmo, e turno repetido. Cada ideia aceita conta como turno ocupado para as linhas seguintes. O texto passa pelo Zod (`src/esquemas/ideia-colada.ts`), que recusa `<`, `>` e caracteres de controle. A resposta inteira tem teto de 6.000 caracteres, e entram no máximo 12 ideias.
 - **Adicionar** confere de novo se o turno está livre e grava a atividade como "manual", de turno todo, com a nota "Ideia da sua IA.". O Desfazer fica na própria linha, dentro da gaveta, porque o aviso de sempre ficaria escondido atrás dela.
 
+**Como ficou no PR 11:**
+
+- **Onde está:** `scripts/catalogo-candidatos.mts` fala com a Wikidata e grava o arquivo; as consultas e a leitura das respostas ficam em `scripts/candidatos/wikidata.mts`, e o texto da lista em `scripts/candidatos/lista.mts`, os dois sem rede e testados em `testes/unidade/candidatos-de-destino.test.ts`. O Node roda o TypeScript direto, sem pacote novo; por isso o `tsconfig.json` ganhou `allowImportingTsExtensions`.
+- **A cidade** é procurada entre os municípios do Brasil. Nome repetido em vários estados (há Bonito em cinco) pede a sigla do estado. O nome só passa se tiver letras, espaço, hífen, apóstrofo e ponto, e vai escapado para a consulta.
+- **Os lugares** são os da cidade com um de 25 tipos (museu, igreja, teatro, praia, cachoeira, parque, mirante, mercado...), até 150, com os mais citados nas Wikipédias primeiro. Cada um vem com a categoria sugerida pelo tipo e links para o site oficial, a Wikipédia e a Wikidata. Atração turística e praça ficam "a definir".
+- **A lista** vai para a pasta temporária do sistema, com o começo do arquivo do destino (id, slug, estado e fuso) e 20 ids novos. O fuso de um estado que o esquema ainda não aceita (MS, MT, o Norte) vem com o aviso de acrescentá-lo em `FUSOS_DO_BRASIL`.
+- **Como ficou na prática:** Ouro Preto deu 78 candidatos, o Rio e São Paulo os 150 do teto (uns 25 segundos), e Bonito, em MS, só 11.
+
 ## Mudanças no banco e no código
 
 - **Viagem:** `destino_id` já existe e passa a ser gravado. O fuso e a foto vêm do catálogo.
@@ -245,7 +254,7 @@ Um branch e um pull request por item, cada um partindo da `main` atualizada.
 | 8 | `feat(assistente): entende pedidos livres com uma ia gratuita` | O tradutor com o Groq, a ação protegida com o limite de 5 por pessoa e 90 no site por dia, o aviso no campo e a volta para os botões quando o Groq falha. | Testes com o Groq simulado: sem sessão, limite estourado e Redis fora do ar não chamam o Groq; resposta com campo a mais, dia fora da viagem ou texto enorme vira "Não entendi"; a chave não aparece em `.next/static` depois do build. |
 | 9 | `feat(assistente): abre o assistente em tela própria` | Rota `/assistente` (prancha 04). | Cabe em 960 px de altura e se reorganiza abaixo de 1024 px. |
 | 10 | `feat(assistente): pede ideias à ia da própria pessoa` | O experimento do copiar e colar. | Testes de leitura da resposta colada: linha inválida, data fora da viagem, texto enorme, `<script>`. |
-| 11 | `feat(catalogo): busca candidatos de destino novo no openstreetmap` | O script de candidatos, fora do app, e o passo a passo para escrever um destino novo. | Roda sem chave e sem cartão; nada do que ele escreve entra no repositório sem revisão. |
+| 11 | `feat(catalogo): busca candidatos de destino novo na wikidata` | O script de candidatos, fora do app, e o passo a passo para escrever um destino novo. | Roda sem chave e sem cartão; nada do que ele escreve entra no repositório sem revisão. |
 | 12 | `docs: marca a etapa 3 como feita` | Docs e a revisão de fim de etapa a partir de 86ec743. | Revisão feita e consertos em PRs próprios, como na etapa 2. |
 
 Os destinos que faltam da prancha 09 entram depois, um PR por destino (`feat(catalogo): acrescenta florianópolis`), sem esperar o fim da etapa.
