@@ -143,6 +143,8 @@ O painel tem o visual da prancha 03: o fio da conversa, a lista de opções com 
 | Preço | "de graça", "barato" |
 | Nome de programa do catálogo | "Arpoador", "Pão de Açúcar" |
 
+O nome do programa vale inteiro ou por um pedaço. Escrito inteiro, ele ganha sempre, mesmo sem nenhuma palavra que identifique ("Museu do Amanhã" é só tipo e dia), e entre dois nomes inteiros ganha o mais comprido. Senão, ganha o programa com mais palavras do nome na frase e, no empate, o primeiro da lista, que traz o destino antes das ideias genéricas ("copacabana" acha a Praia antes do Forte). Nessa conta não entram as palavras de tipo, de preço, de dia e de turno, nem as genéricas ("algo", "quero", "dar uma volta"): sem isso, "algo ao ar livre" virava "Manhã livre para dormir até mais tarde". Os tipos de lugar ("lagoa", "ilha", "mercado", "piscinas naturais", "cidade", "casa") são palavras fracas. Uma delas acha o programa quando a frase traz outra palavra do mesmo nome, que pode ser de tipo ou de turno ("cidade da música", "noite na lagoa"), ou quando ele é o único lugar do destino com ela no nome ("ilha" em Salvador é a Ilha dos Frades). As ideias genéricas não são lugar: uma delas só vale assim quando nenhum lugar do destino tem a palavra ("piscina" nas férias em casa é a tarde de leitura na piscina, mas em Porto de Galinhas é Muro Alto). "cidade" e "casa" nunca valem pelo lugar único: "um passeio pela cidade" fala do próprio destino.
+
 Quando não entende, responde com honestidade e oferece os botões: "Não entendi esse pedido. Eu entendo coisas como 'museu na segunda à tarde'. Ou escolha uma opção:".
 
 **Pedidos livres com o Groq:** quando `entenderPedido` não entende a frase, ela vai para o plano grátis do Groq.
