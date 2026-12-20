@@ -120,9 +120,14 @@ function atividadesParaSugerir<T extends AtividadeSugerivel>(contexto: {
 }
 
 /**
- * Os programas que ainda não estão no plano (nenhuma atividade veio deles) nem foram
- * dispensados, com os que combinam com mais gostos da viagem na frente. No empate, fica a
- * ordem do catálogo.
+ * Os programas que não viraram nenhuma atividade (nem uma descartada) e que não foram
+ * dispensados, com os que combinam com mais gostos da viagem na frente. No empate, fica a ordem
+ * do catálogo.
+ *
+ * Contar as descartadas é de propósito: a pessoa já decidiu sobre o programa, e ele não volta
+ * sozinho nas sugestões. Pedido pelo nome ao assistente, o descartado volta, porque ali quem pede
+ * é ela (`responderAoProgramaPedido`, em conversa.ts, só confere `estaNoPlano`, que ignora as
+ * descartadas).
  */
 export function programasParaSugerir<P extends ProgramaSugerivel>(
   catalogo: Catalogo<P>,

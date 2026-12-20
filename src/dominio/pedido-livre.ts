@@ -36,8 +36,14 @@ export type ContextoDoPedido = {
   viagem: { data_inicio: string; data_fim: string };
   /** O dia de hoje no fuso da viagem: "amanhã" e "segunda" contam a partir dele. */
   hoje: string;
-  programas: readonly { id: string; titulo: string }[];
+  programas: readonly ProgramaProcurado[];
 };
+
+/**
+ * `local` separa os lugares do destino das ideias genéricas, que não têm local porque não são de
+ * um lugar (veja PALAVRAS_FRACAS). Ele chega porque os programas vêm inteiros do catálogo.
+ */
+type ProgramaProcurado = { id: string; titulo: string; local?: string };
 
 /**
  * Entende um pedido escrito ("museu na segunda à tarde", "algo barato pro fim de semana") e
@@ -94,7 +100,7 @@ const TIPOS: readonly { palavras: string[]; categoria: Categoria | null; gosto: 
   { palavras: ["parque", "parques"], categoria: "ar_livre", gosto: "parques" },
   { palavras: ["ar livre"], categoria: "ar_livre", gosto: null },
   {
-    palavras: ["barzinho", "bar", "bares", "balada", "festa", "samba", "forro", "show", "musica"],
+    palavras: ["barzinho", "bar", "bares", "balada", "festa", "samba", "forro", "show", "shows", "musica"],
     categoria: "comida_festa",
     gosto: "vida_noturna",
   },
@@ -104,7 +110,7 @@ const TIPOS: readonly { palavras: string[]; categoria: Categoria | null; gosto: 
     gosto: "comer_bem",
   },
   { palavras: ["descansar", "descanso", "relaxar", "sossego"], categoria: "descanso", gosto: null },
-  { palavras: ["compras", "comprar", "shopping", "feira", "feirinha"], categoria: null, gosto: "compras" },
+  { palavras: ["compras", "comprar", "shopping", "feira", "feirinha", "mercado", "mercados"], categoria: null, gosto: "compras" },
 ];
 
 /** "De graça" vem antes: "nada caro, de preferência de graça" pede o de graça. */
@@ -156,53 +162,166 @@ function fimDeSemana(pelaFrente: readonly string[]): string[] {
 }
 
 /**
- * Palavras do nome que não ajudam a achar um programa: as de tipo ("praia" está em muitos), as
- * de dia e turno, e as pequenas.
+ * O nome é conferido palavra por palavra contra as listas abaixo, então as expressões entram
+ * quebradas: "ar livre" vira "ar" e "livre", e "nada muito caro" vira "nada", "muito" e "caro".
  */
-const PALAVRAS_COMUNS = new Set([
-  ...TIPOS.flatMap((tipo) => tipo.palavras),
-  ...TURNOS_NA_FRASE.flatMap((turno) => turno.palavras),
-  ...DIAS_DA_SEMANA,
-  "hoje",
-  "amanha",
-  "orla",
-  "centro",
-  "passeio",
-  "visita",
-  "mirante",
-  "vista",
-  "pelo",
-  "pela",
-  "para",
-]);
+function palavrasDe(expressoes: readonly string[]): string[] {
+  return expressoes.flatMap((expressao) => expressao.split(" "));
+}
+
+/** Palavras do nome com menos letras ("de", "na", "sol") não contam: são curtas demais para distinguir um programa. */
 const TAMANHO_MINIMO_DA_PALAVRA = 4;
 
 /**
- * O programa que a frase pede pelo nome, e a frase sem esse nome. O nome escrito inteiro vale
- * mais ("museu do amanhã", mesmo sendo só palavras comuns); senão, ganha o programa cujo nome tem
- * mais palavras na frase ("Arpoador" acha "Pôr do sol no Arpoador"). No empate, o primeiro do
- * catálogo.
+ * Palavras do nome que não ajudam a achar um programa, porque aparecem em pedidos que não são por
+ * um lugar: de preço, de dia, de tipo de passeio ("orla", "mirante", "dar uma volta") e genéricas
+ * ("algo", "quero"). Sem elas, "algo perto do hotel" achava a "Trilha curta perto da cidade".
+ * Também não confirmam uma palavra fraca: "dar uma volta na cidade" não pede o "Bate-volta a uma
+ * cidade vizinha".
  */
-function programaPeloNome(
-  texto: string,
-  programas: ContextoDoPedido["programas"],
-): { id: string | null; semONome: string } {
+const PALAVRAS_SEM_LUGAR = new Set([
+  ...palavrasDe(PRECOS.flatMap((preco) => preco.palavras)),
+  // Dia
+  ...DIAS_DA_SEMANA,
+  "hoje",
+  "amanha",
+  // Tipo de passeio
+  "orla",
+  "centro",
+  "bairro",
+  "passeio",
+  "visita",
+  "volta",
+  "mirante",
+  "vista",
+  // Genéricas de um pedido
+  "lugar",
+  "programa",
+  "algo",
+  "mais",
+  "quero",
+  "fazer",
+  "perto",
+  "calma",
+  "nova",
+  "novo",
+  "logo",
+]);
+
+/**
+ * Palavras de tipo e de turno. Sozinhas não acham um programa: "algo ao ar livre" achava "Manhã
+ * livre para dormir até mais tarde". Mas, quando estão no nome do programa, confirmam uma palavra
+ * fraca do mesmo nome: "cidade da música", "noite na lagoa".
+ */
+const PALAVRAS_DE_TIPO_E_TURNO = new Set([
+  ...palavrasDe(TIPOS.flatMap((tipo) => tipo.palavras)),
+  ...TURNOS_NA_FRASE.flatMap((turno) => turno.palavras),
+]);
+
+/** Palavras de ligação com o tamanho mínimo: não identificam nem confirmam nada. */
+const PALAVRAS_DE_LIGACAO = new Set(["pelo", "pela", "pelos", "pelas", "para", "numa", "como"]);
+
+/**
+ * Palavras que às vezes distinguem o programa e às vezes não, quase todas tipos de lugar: "ilha"
+ * em Salvador só pode ser a Ilha dos Frades, mas em Florianópolis está em dois nomes. Uma palavra
+ * fraca acha o programa em dois casos:
+ * - quando a frase traz outra palavra do mesmo nome, que pode ser de tipo ou de turno ("cidade da
+ *   música", "noite na lagoa", "piscinas naturais"; "uma ilha à tarde" em Florianópolis não basta,
+ *   porque nenhum nome com "ilha" tem "tarde");
+ * - quando o programa é o único lugar do destino com ela no nome. As ideias genéricas não são
+ *   lugar: uma delas só vale assim quando nenhum lugar do destino tem a palavra.
+ * São conferidas antes das de tipo: "mercado" também pede compras, mas "um mercado" em Salvador é
+ * o Mercado Modelo.
+ */
+const PALAVRAS_FRACAS = new Set(["lagoa", "ilha", "piscina", "piscinas", "naturais", "mercado", "cidade", "casa"]);
+
+/**
+ * Entre as PALAVRAS_FRACAS, as que só acham o programa com outra palavra do nome, mesmo num lugar
+ * só do destino: "a cidade" quase sempre é o próprio destino, e "casa" é onde a pessoa fica. Em
+ * Salvador, "um passeio pela cidade" não pede a "Cidade da Música da Bahia", mas "cidade da música"
+ * pede.
+ */
+const SO_COM_OUTRA_PALAVRA = new Set(["cidade", "casa"]);
+
+/** Em quantos nomes cada palavra aparece, contando à parte os lugares do destino e as ideias genéricas. */
+type NomesComAPalavra = { lugares: ReadonlyMap<string, number>; ideias: ReadonlyMap<string, number> };
+
+/**
+ * O programa que a frase pede pelo nome, e a frase sem esse nome. O nome escrito inteiro vale
+ * mais, mesmo sem palavra que identifique ("museu do amanhã" é só tipo e dia), e entre dois, o
+ * mais comprido ("stand up paddle na lagoa da conceição" é o paddle, e não a Lagoa da Conceição).
+ * Senão, ganha o programa cujo nome tem mais palavras na frase que o identificam ("Arpoador" acha
+ * "Pôr do sol no Arpoador"). No empate, o primeiro da lista, que traz o destino antes das ideias
+ * genéricas ("copacabana" acha a Praia antes do Forte).
+ */
+function programaPeloNome(texto: string, programas: readonly ProgramaProcurado[]): { id: string | null; semONome: string } {
   const nomeInteiro = programas
     .map((programa) => ({ id: programa.id, nome: normalizar(programa.titulo) }))
     .filter(({ nome }) => nome && temAlguma(texto, [nome]))
     .sort((primeiro, segundo) => segundo.nome.length - primeiro.nome.length)[0];
   if (nomeInteiro) return { id: nomeInteiro.id, semONome: texto.replace(` ${nomeInteiro.nome} `, " ") };
 
+  const nomesComAPalavra: NomesComAPalavra = {
+    lugares: contarNomesPorPalavra(programas.filter(ehLugar)),
+    ideias: contarNomesPorPalavra(programas.filter((programa) => !ehLugar(programa))),
+  };
   let melhor: { id: string; palavras: number } | null = null;
   for (const programa of programas) {
-    const palavras = palavrasQueIdentificam(programa.titulo).filter((palavra) => temAlguma(texto, [palavra])).length;
+    const palavras = palavrasQueIdentificam(programa, texto, nomesComAPalavra).length;
     if (palavras > 0 && (!melhor || palavras > melhor.palavras)) melhor = { id: programa.id, palavras };
   }
   return { id: melhor?.id ?? null, semONome: texto };
 }
 
-function palavrasQueIdentificam(titulo: string): string[] {
-  return normalizar(titulo)
-    .split(" ")
-    .filter((palavra) => palavra.length >= TAMANHO_MINIMO_DA_PALAVRA && !PALAVRAS_COMUNS.has(palavra));
+/** As palavras do nome que estão na frase e identificam o programa (veja PALAVRAS_FRACAS). */
+function palavrasQueIdentificam(programa: ProgramaProcurado, texto: string, nomesComAPalavra: NomesComAPalavra): string[] {
+  const naFrase = palavrasDoNome(programa.titulo).filter((palavra) => temAlguma(texto, [palavra]));
+  // A própria palavra fraca está entre as que confirmam: por isso, mais de uma.
+  const temOutraQueConfirma = naFrase.filter(podeConfirmar).length > 1;
+  return naFrase.filter((palavra) => {
+    if (PALAVRAS_FRACAS.has(palavra)) return temOutraQueConfirma || ehOUnicoCom(palavra, programa, nomesComAPalavra);
+    return identificaSozinha(palavra);
+  });
+}
+
+/** Palavra do nome que confirma uma fraca: qualquer uma, menos as sem lugar e as de ligação. */
+function podeConfirmar(palavra: string): boolean {
+  return !PALAVRAS_SEM_LUGAR.has(palavra) && !PALAVRAS_DE_LIGACAO.has(palavra);
+}
+
+/** Palavra do nome que acha o programa sozinha: as que confirmam, menos as de tipo e de turno. */
+function identificaSozinha(palavra: string): boolean {
+  return podeConfirmar(palavra) && !PALAVRAS_DE_TIPO_E_TURNO.has(palavra);
+}
+
+/**
+ * Se o programa é o único do seu grupo com a palavra fraca no nome: um lugar, entre os lugares do
+ * destino; uma ideia genérica, entre as ideias, e só quando nenhum lugar tem a palavra ("piscina"
+ * nas férias em casa é a tarde de leitura na piscina, mas em Porto de Galinhas é Muro Alto).
+ */
+function ehOUnicoCom(palavra: string, programa: ProgramaProcurado, nomesComAPalavra: NomesComAPalavra): boolean {
+  if (SO_COM_OUTRA_PALAVRA.has(palavra)) return false;
+  if (ehLugar(programa)) return nomesComAPalavra.lugares.get(palavra) === 1;
+  return !nomesComAPalavra.lugares.has(palavra) && nomesComAPalavra.ideias.get(palavra) === 1;
+}
+
+function ehLugar(programa: ProgramaProcurado): boolean {
+  return programa.local !== undefined;
+}
+
+/**
+ * As palavras do nome com o tamanho mínimo, sem repetir: assim a contagem diz em quantos nomes a
+ * palavra está, e não quantas vezes aparece.
+ */
+function palavrasDoNome(titulo: string): string[] {
+  return [...new Set(normalizar(titulo).split(" ").filter((palavra) => palavra.length >= TAMANHO_MINIMO_DA_PALAVRA))];
+}
+
+/** Em quantos nomes da lista cada palavra aparece. */
+function contarNomesPorPalavra(programas: readonly ProgramaProcurado[]): Map<string, number> {
+  const contagem = new Map<string, number>();
+  for (const palavra of programas.flatMap((programa) => palavrasDoNome(programa.titulo))) {
+    contagem.set(palavra, (contagem.get(palavra) ?? 0) + 1);
+  }
+  return contagem;
 }

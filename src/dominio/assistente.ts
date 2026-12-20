@@ -33,8 +33,16 @@ export type AtividadeDoAssistente = AtividadeNoPlano & {
   sugestao_id?: string | null;
 };
 
-/** O que o assistente precisa saber de um programa do catálogo ou de uma ideia genérica. */
-export type ProgramaDoAssistente = ProgramaSugerivel & { titulo: string; preco: FaixaDePreco; ao_ar_livre: boolean };
+/**
+ * O que o assistente precisa saber de um programa do catálogo ou de uma ideia genérica. Só o
+ * programa do destino tem `local`: o texto livre usa isso para separar lugares de ideias.
+ */
+export type ProgramaDoAssistente = ProgramaSugerivel & {
+  titulo: string;
+  preco: FaixaDePreco;
+  ao_ar_livre: boolean;
+  local?: string;
+};
 
 export type ContextoDoAssistente<T extends AtividadeDoAssistente> = {
   viagem: ViagemNoPlano;
