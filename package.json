@@ -12,7 +12,8 @@
     "test:seguranca": "vitest run testes/seguranca",
     "db:iniciar": "supabase start",
     "db:parar": "supabase stop",
-    "db:resetar": "supabase db reset"
+    "db:resetar": "supabase db reset",
+    "catalogo:candidatos": "node scripts/catalogo-candidatos.mts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

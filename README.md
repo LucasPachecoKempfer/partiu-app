@@ -34,7 +34,7 @@ Planejador de férias que divide cada dia em três turnos fixos (**Manhã**, **T
 | **O Partiu encaixa** | Escolhe o primeiro turno livre que respeita o ritmo, preferindo o turno que combina com a categoria. Só propõe: nada é gravado antes de Salvar. |
 | **Se der tempo** | Lista de programas sem dia. Quando sobra um turno livre, eles voltam como sugestão. |
 | **Ficou para trás** | O que estava planejado e não foi marcado como feito até as 4h do dia seguinte. Dá para remarcar com um toque. |
-| **Catálogo** | Destinos e programas escritos e conferidos pela equipe, cada programa com fonte e data de conferência. O app não chama serviço de fora nem usa IA para sugerir. |
+| **Catálogo** | Destinos e programas escritos e conferidos pela equipe, cada programa com fonte e data de conferência. O app não chama serviço de fora nem usa IA para sugerir. Um script tira da Wikidata os candidatos de um destino novo ([passo a passo](docs/destino-novo.md)). |
 | **Assistente** | Funciona por regras: a conversa anda por botões e entende pedidos escritos simples ("museu na segunda à tarde"). Com conta, uma IA gratuita só traduz o que as regras não entendem. Os programas vêm do catálogo. Só sugere: nada entra no cronograma antes de um toque. |
 | **Rascunho das férias** | Ao criar as férias, o Partiu propõe um programa do catálogo para cada turno, até o ritmo, preferindo os gostos marcados e sem repetir. Só propõe: nada entra no cronograma antes de Salvar. |
 
@@ -148,6 +148,7 @@ Os comandos funcionam no bash e no PowerShell.
 | `npm run test:seguranca` | Contra o Supabase e o Redis locais: tenta ler e alterar o plano de outra pessoa, injetar SQL, estourar o limite de pedidos, entrar sem CAPTCHA e mexer no registro de acesso (tudo tem que falhar); confere que trocar a senha derruba as outras sessões; e roda no banco os mesmos testes do repositório do navegador |
 | `npm run db:iniciar` e `npm run db:parar` | Liga e desliga o Supabase local |
 | `npm run db:resetar` | Recria o banco local a partir de `supabase/migrations` |
+| `npm run catalogo:candidatos -- <cidade>` | Lista os lugares da cidade na Wikidata, fora do repositório, para começar um destino novo do catálogo ([passo a passo](docs/destino-novo.md)) |
 
 ## Estrutura do projeto
 
@@ -178,7 +179,8 @@ testes/
   seguranca/      acesso entre pessoas (RLS e funções do banco), injeção de SQL, limite de pedidos,
                   registro de acesso, CAPTCHA e sessão
   apoio/          o contrato que os dois repositórios cumprem
-docs/             plano, modelo de dados, arquitetura, revisão OWASP, telas que faltam e protótipo
+scripts/          rodados à mão, fora do app: os candidatos de destino novo, tirados da Wikidata
+docs/             plano, modelo de dados, arquitetura, revisão OWASP, telas que faltam, destino novo e protótipo
 ```
 
 As regras de negócio ficam em `src/dominio`, como funções puras que não importam nada de fora dessa pasta. Por isso dá para testá-las sem navegador, e o banco confere as mesmas regras quando o plano é gravado na conta.
@@ -208,7 +210,7 @@ Os detalhes, com diagramas, estão em [docs/arquitetura.md](docs/arquitetura.md)
 | 0. Fundação | Estrutura, guia visual, componentes base, segurança e CI | Feita |
 | 1. MVP | Cronograma montado à mão, sem conta, salvo no navegador | Feita |
 | 2. Contas | Entrar com e-mail e senha ou com o Google, plano no banco, migração do plano do navegador, CAPTCHA, registro de acesso e revisão OWASP | Feita |
-| 3. Destinos e assistente | Catálogo de destinos e programas, rascunho automático das férias e um assistente por regras que sugere programas para os turnos livres; nada entra sem um toque | Em andamento: catálogo, Destinos, rascunho, sugestões, assistente por botões, pedidos livres, a tela do assistente e o "Pedir ideias à sua IA" feitos |
+| 3. Destinos e assistente | Catálogo de destinos e programas, rascunho automático das férias e um assistente por regras que sugere programas para os turnos livres; nada entra sem um toque | Em andamento: catálogo, Destinos, rascunho, sugestões, assistente por botões, pedidos livres, a tela do assistente, o "Pedir ideias à sua IA" e o script de candidatos de destino novo feitos |
 | 4. Assistente com IA | Conversa em texto livre, só se não tiver custo | A fazer |
 | 5. Refinamentos | Voz, app de celular e modo escuro | A fazer |
 
