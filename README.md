@@ -61,11 +61,12 @@ Planejador de férias que divide cada dia em três turnos fixos (**Manhã**, **T
 - **Aviso sem conta:** quem usa sem conta e já tem um plano vê, embaixo da navbar, que ele fica só neste navegador, com o botão "Criar conta para não perder".
 - **Levar o plano para a conta:** ao entrar, o Partiu pergunta se leva para a conta o plano feito sem conta neste navegador, mostrando o e-mail da conta. Ele sobe com os mesmos ids e só acrescenta o que a conta ainda não tem. Se a conta já tinha outro, o Partiu pergunta qual ver.
 - **Perfil e conta:** pelo menu do avatar, a pessoa baixa um arquivo com todos os seus dados ou apaga a conta com o plano inteiro, depois de digitar o e-mail.
+- **Cookies bloqueados:** Entrar, Criar conta e as páginas dos links de e-mail avisam quando o navegador bloqueia os cookies do Partiu, que a conta e o "Usar sem conta" precisam.
 - **CAPTCHA que quase nunca aparece:** o Turnstile, da Cloudflare, confere sozinho e só pede para marcar a caixinha quando desconfia.
 
 **Em todas as telas**
 
-- **Carregando e erros com saída:** enquanto o plano abre, aparece "Abrindo o seu plano…". Se ele não abre (janela anônima, outra aba segurando o banco, versão antiga da página), a tela diz o motivo e oferece Recarregar. Um endereço que não existe mostra uma página 404 com o caminho de volta.
+- **Carregando e erros com saída:** enquanto o plano abre, aparece "Abrindo o seu plano…". Se ele não abre (janela anônima, outra aba segurando o banco, versão antiga da página), a tela diz o motivo e oferece Recarregar. Um endereço que não existe mostra uma página 404 com o caminho de volta, e um erro no próprio site mostra uma página em português, com Tentar de novo e Voltar para o Início. Com o armazenamento do navegador bloqueado, o site abre do mesmo jeito.
 - **Acessibilidade:** botão **Aa** para aumentar o texto (100, 115 e 130%), navegação por teclado e leitor de tela.
 - **Responsivo:** desenhado para 1440 px. Abaixo disso o layout se reorganiza até o celular; em telas grandes ele cresce até 1,25x.
 

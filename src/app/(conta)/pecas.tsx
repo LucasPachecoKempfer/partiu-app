@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ComponentProps, type ReactNode } from "react";
+import { useState, useSyncExternalStore, type ComponentProps, type ReactNode } from "react";
 import { BotaoAncora } from "@/componentes/Botao";
 import { ESTILO_CAMPO, ESTILO_TITULO_PERGUNTA, MensagemDeErro } from "@/componentes/Formulario";
 
@@ -15,7 +15,10 @@ export function TituloDaConta({ titulo, subtitulo }: { titulo: string; subtitulo
   );
 }
 
-/** Erro do pedido inteiro (senha errada, limite de tentativas), acima do botão. */
+/**
+ * Aviso de erro em coral: o erro do pedido inteiro (senha errada, limite de tentativas), acima do
+ * botão, e o de cookies bloqueados, no topo do cartão.
+ */
 export function AvisoDeErro({ texto }: { texto?: string }) {
   if (!texto) return null;
   return (
@@ -23,6 +26,30 @@ export function AvisoDeErro({ texto }: { texto?: string }) {
       {texto}
     </p>
   );
+}
+
+/**
+ * Aviso de que o navegador está bloqueando os cookies do Partiu. Sem eles, a sessão da conta e a
+ * escolha "Usar sem conta" não ficam guardadas, e a pessoa volta para Entrar sem entender por quê.
+ * `paraQue` completa "que são necessários…": "para entrar na conta ou usar sem conta". Só o
+ * navegador sabe se os cookies estão bloqueados, então no servidor e na primeira renderização o
+ * aviso não aparece.
+ */
+export function AvisoDeCookiesBloqueados({ paraQue }: { paraQue: string }) {
+  const bloqueados = useSyncExternalStore(nadaParaAssinar, () => !navigator.cookieEnabled, () => false);
+  if (!bloqueados) return null;
+  return (
+    <div className="-mt-2 mb-5">
+      <AvisoDeErro
+        texto={`Este navegador está bloqueando os cookies do Partiu, que são necessários ${paraQue}. Libere os cookies deste site nas configurações do navegador e recarregue a página.`}
+      />
+    </div>
+  );
+}
+
+// O navegador não avisa quando a pessoa libera os cookies: o aviso some ao recarregar a página.
+function nadaParaAssinar() {
+  return () => {};
 }
 
 type PropsDoCampo = {
