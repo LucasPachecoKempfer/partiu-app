@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   aberturaDaConversa,
+  cabeNaTroca,
   diasComTurnoLivre,
   opcoesParaOPedido,
   trocasParaChuva,
@@ -150,6 +151,53 @@ describe("e se chover", () => {
   it("não mexe no que já começou", () => {
     const plano = contexto([atividade("praia", "2026-12-22", "manha", { ao_ar_livre: true })]);
     expect(trocasParaChuva("2026-12-22", plano, catalogo([programa("aquário")]))).toEqual([]);
+  });
+
+  it("num turno com mais coisa, troca o rapidinho ao ar livre só por outro rapidinho", () => {
+    const rapidinho = { duracao: "rapidinho" as const };
+    const plano = contexto([
+      atividade("mirante", "2026-12-23", "manha", { ...rapidinho, ao_ar_livre: true }),
+      atividade("café", "2026-12-23", "manha", rapidinho),
+    ]);
+    const trocas = trocasParaChuva(
+      "2026-12-23",
+      plano,
+      catalogo([programa("museu grande"), programa("livraria", rapidinho)]),
+    );
+    expect(trocas.map((troca) => [troca.atividade.id, troca.programa.id])).toEqual([["mirante", "livraria"]]);
+  });
+});
+
+describe("cabe na troca", () => {
+  const rapidinho = { duracao: "rapidinho" as const };
+  const museu = programa("museu");
+  const livraria = programa("livraria", rapidinho);
+
+  it("o programa que entra usa as vagas livres e as de quem sai", () => {
+    const sozinho = atividade("mirante", "2026-12-23", "manha", { ...rapidinho, ao_ar_livre: true });
+    const plano = contexto([sozinho]);
+    expect(cabeNaTroca({ ...sozinho, data: "2026-12-23", turno: "manha" }, museu, plano)).toBe(true);
+  });
+
+  it("um turno todo não entra no lugar de um rapidinho com outro rapidinho do lado", () => {
+    const mirante = atividade("mirante", "2026-12-23", "manha", { ...rapidinho, ao_ar_livre: true });
+    const plano = contexto([mirante, atividade("café", "2026-12-23", "manha", rapidinho)]);
+    const sai = { ...mirante, data: "2026-12-23", turno: "manha" as const };
+    expect(cabeNaTroca(sai, museu, plano)).toBe(false);
+    expect(cabeNaTroca(sai, livraria, plano)).toBe(true);
+  });
+
+  it("no lugar de um turno todo, cabe qualquer programa de um turno", () => {
+    const trilha = atividade("trilha", "2026-12-23", "tarde", { ao_ar_livre: true });
+    const sai = { ...trilha, data: "2026-12-23", turno: "tarde" as const };
+    expect(cabeNaTroca(sai, museu, contexto([trilha]))).toBe(true);
+    expect(cabeNaTroca(sai, livraria, contexto([trilha]))).toBe(true);
+  });
+
+  it("nunca troca por um programa de dia todo", () => {
+    const trilha = atividade("trilha", "2026-12-23", "tarde", { ao_ar_livre: true });
+    const sai = { ...trilha, data: "2026-12-23", turno: "tarde" as const };
+    expect(cabeNaTroca(sai, programa("cataratas", { duracao: "dia_todo" }), contexto([trilha]))).toBe(false);
   });
 });
 

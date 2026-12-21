@@ -148,6 +148,7 @@ function Inicio({
     gravacoes: { adicionarPrograma, trocar: aoTrocar, remarcar: aoRemarcar, bloquearTurno: aoBloquearTurno },
     mostrarAviso,
     mostrarErro: gravacoes.mostrarErro,
+    limparAvisos: gravacoes.limpar,
   });
 
   // Quem chega pelo "Pedir sugestões" da semana vazia cai direto no assistente.

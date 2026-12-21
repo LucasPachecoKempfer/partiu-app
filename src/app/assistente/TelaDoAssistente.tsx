@@ -87,6 +87,7 @@ function ConversaNaTela({
     },
     mostrarAviso: gravacoes.mostrarAviso,
     mostrarErro: gravacoes.mostrarErro,
+    limparAvisos: gravacoes.limpar,
   });
   const erro = gravacoes.erro ?? cronograma.erroAoSalvar;
 

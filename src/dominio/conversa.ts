@@ -21,7 +21,7 @@ import {
 import { intervaloDeDatas } from "./datas";
 import { diaCorrente } from "./ficou-para-tras";
 import { fraseDoLugar, diasQueAindaDaoParaMarcar } from "./lugar-da-atividade";
-import { entenderPedido, FILTRO_VAZIO, type FiltroDoPedido } from "./pedido-livre";
+import { entenderPedido, FILTRO_VAZIO, saoUmFimDeSemana, type FiltroDoPedido } from "./pedido-livre";
 import { perguntaProativa, type PerguntaProativa } from "./perguntas-proativas";
 import { cabeNoRitmo, type LugarSugerido } from "./reserva-de-lugares";
 import { contaNoPlano } from "./plano";
@@ -135,9 +135,11 @@ export function responderAoFiltro<T extends AtividadeDoAssistente, P extends Pro
 
 /**
  * Por que um pedido escrito não foi entendido: nem as palavras-chave nem a IA acharam nada; a
- * pessoa já fez os pedidos escritos do dia que vão para a IA; ou a cota grátis do site acabou.
+ * pessoa já fez os pedidos escritos do dia que vão para a IA; a cota grátis do site acabou; a IA
+ * (ou o nosso servidor) não respondeu, e reescrever a frase não adiantaria; ou a sessão acabou, e
+ * a tela já está indo para Entrar.
  */
-export type MotivoDeNaoEntender = "nao_entendi" | "limite_da_pessoa" | "cota_do_site";
+export type MotivoDeNaoEntender = "nao_entendi" | "limite_da_pessoa" | "cota_do_site" | "fora_do_ar" | "sessao_acabou";
 
 const COMO_PEDIR = "Eu ainda entendo coisas como \"museu na segunda à tarde\". Ou escolha uma opção:";
 
@@ -145,11 +147,16 @@ const NAO_ENTENDEU: Record<MotivoDeNaoEntender, string> = {
   nao_entendi: NAO_ENTENDI,
   limite_da_pessoa: `Por hoje você já fez os pedidos escritos que eu mando para a IA. ${COMO_PEDIR}`,
   cota_do_site: `Por hoje acabou a cota grátis da IA que me ajuda com pedidos escritos. ${COMO_PEDIR}`,
+  fora_do_ar: `Não consegui falar agora com a IA que me ajuda com pedidos escritos. ${COMO_PEDIR}`,
+  sessao_acabou: "Sua sessão terminou. Entre de novo para continuar.",
 };
 
-/** A resposta honesta, com os atalhos: o assistente nunca finge que entendeu. */
+/**
+ * A resposta honesta, com os atalhos: o assistente nunca finge que entendeu. Com a sessão que
+ * acabou, sem atalhos: a página já está indo para Entrar.
+ */
 export function naoEntendeu<T, P>(motivo: MotivoDeNaoEntender): RespostaDoAssistente<T, P> {
-  return resposta(NAO_ENTENDEU[motivo], ATALHOS);
+  return resposta(NAO_ENTENDEU[motivo], motivo === "sessao_acabou" ? [] : ATALHOS);
 }
 
 /** A resposta a um botão, e o que a tela precisa gravar antes de mostrá-la. */
@@ -446,10 +453,17 @@ function fraseDoRitmo<P>(
   return opcoes.length === 1 ? "Com ele, o dia passa do seu ritmo." : "Com qualquer um, o dia passa do seu ritmo.";
 }
 
-/** "segunda, 28, à noite", "hoje à noite", "o fim de semana", "uma noite livre", "os turnos livres". */
+/**
+ * "segunda, 28, à noite", "hoje à noite", "o fim de semana", "uma noite livre", "os turnos livres".
+ * Vários dias que não são um sábado e o domingo seguinte (a IA aceita "nos próximos três dias")
+ * viram "os dias que você pediu".
+ */
 function quandoDoPedido(filtro: Pick<FiltroDoPedido, "dias" | "turno">, hoje: string): string {
   const { dias, turno } = filtro;
-  if (dias && dias.length > 1) return turno ? `o fim de semana, ${TURNO_NA_FRASE[turno]}` : "o fim de semana";
+  if (dias && dias.length > 1) {
+    const quais = saoUmFimDeSemana(dias) ? "o fim de semana" : "os dias que você pediu";
+    return turno ? `${quais}, ${TURNO_NA_FRASE[turno]}` : quais;
+  }
   if (dias?.length === 1) return diaETurnoNaFrase(dias[0], turno, hoje);
   if (turno) return { manha: "uma manhã livre", tarde: "uma tarde livre", noite: "uma noite livre" }[turno];
   return "os turnos livres";

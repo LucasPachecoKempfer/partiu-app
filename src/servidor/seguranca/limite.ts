@@ -89,8 +89,9 @@ const CHAVE_DO_SITE = "site";
 
 /**
  * Lança CotaDaIaEsgotada quando o site já usou a cota grátis do dia. Ao contrário dos outros
- * limites, este fecha quando o Redis não responde a tempo: sem saber quanto já foi gasto, o
- * pedido não vai para a IA (o assistente oferece os botões).
+ * limites, este fecha quando o Redis não responde a tempo (CotaDaIaSemResposta): sem saber quanto
+ * já foi gasto, o pedido não vai para a IA, e o assistente diz que não conseguiu falar com ela,
+ * e não que a cota acabou, porque daqui a pouco pode dar certo.
  */
 export async function exigirCotaDaIaDoSite(): Promise<void> {
   limitadorDaIa ??= new Ratelimit({
@@ -101,7 +102,7 @@ export async function exigirCotaDaIaDoSite(): Promise<void> {
   const { success, reason } = await limitadorDaIa.limit(CHAVE_DO_SITE);
   if (reason === "timeout") {
     console.error("Cota da IA sem resposta do Redis: o pedido não foi para a IA.");
-    throw new CotaDaIaEsgotada();
+    throw new CotaDaIaSemResposta();
   }
   if (!success) throw new CotaDaIaEsgotada();
 }
@@ -109,6 +110,12 @@ export async function exigirCotaDaIaDoSite(): Promise<void> {
 export class CotaDaIaEsgotada extends Error {
   constructor() {
     super("A cota grátis da IA acabou por hoje.");
+  }
+}
+
+export class CotaDaIaSemResposta extends Error {
+  constructor() {
+    super("O Redis não respondeu a tempo para conferir a cota da IA.");
   }
 }
 

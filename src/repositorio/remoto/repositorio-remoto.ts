@@ -73,7 +73,10 @@ export function criarRepositorioRemoto(
   };
 }
 
-/** Uma página nova, e não uma navegação do Next: o layout precisa ler de novo que não há sessão. */
-function irParaEntrar() {
+/**
+ * Vai para Entrar com o aviso "Sua sessão terminou". Uma página nova, e não uma navegação do Next:
+ * o layout precisa ler de novo que não há sessão.
+ */
+export function irParaEntrar() {
   window.location.assign(ENTRAR_COM_SESSAO_ACABADA);
 }

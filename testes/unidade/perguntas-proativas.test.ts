@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { diasEntre } from "@/dominio/datas";
 import { perguntaProativa } from "@/dominio/perguntas-proativas";
-import { atividade, contexto, DEPOIS_DAS_FERIAS } from "../apoio/assistente";
+import { atividade, contexto, DEPOIS_DAS_FERIAS, VIAGEM } from "../apoio/assistente";
 
 /** Quarta, 23, às 10h em Brasília: a véspera da ceia de Natal. */
 const QUARTA_DEZ_HORAS = new Date("2026-12-23T13:00:00Z");
@@ -39,6 +40,24 @@ describe("perguntas proativas", () => {
         "Sábado, 26, está com mais programas que o seu ritmo (2 turnos por dia). Quer mover algum para o Se der tempo?",
       data: "2026-12-26",
     });
+  });
+
+  it("um passeio de dia todo sozinho cabe em qualquer ritmo, como no rascunho", () => {
+    const dispensadas = new Set(["deixar_livre:2026-12-24", "deixar_livre:2026-12-31"]);
+    const tranquilo = { ...VIAGEM, ritmo: 1 as const };
+    const cataratas = [atividade("cataratas", "2026-12-26", null, { duracao: "dia_todo" })];
+    // Sem as perguntas de dia vazio, a do ritmo seria a única que sobra, se o dia 26 contasse.
+    for (const data of diasEntre("2026-12-22", "2026-12-31")) dispensadas.add(`dia_vazio:${data}`);
+    expect(perguntaProativa(contexto(cataratas, { viagem: tranquilo }), dispensadas)).toBeNull();
+  });
+
+  it("um passeio de dia todo com mais um programa no mesmo dia passa do ritmo", () => {
+    const dispensadas = new Set(["deixar_livre:2026-12-24", "deixar_livre:2026-12-31"]);
+    const diaCheio = [
+      atividade("cataratas", "2026-12-26", null, { duracao: "dia_todo" }),
+      atividade("jantar", "2026-12-26", "noite"),
+    ];
+    expect(perguntaProativa(contexto(diaCheio), dispensadas)?.id).toBe("acima_do_ritmo:2026-12-26");
   });
 
   it("um dia sem nada marcado pede uma sugestão", () => {
