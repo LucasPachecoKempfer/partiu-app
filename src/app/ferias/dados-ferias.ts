@@ -1,8 +1,10 @@
 import { novoId } from "@/dominio/ids";
 import { MENSAGEM_DO_PROBLEMA, problemaNasDatas } from "@/dominio/periodo";
 import { FUSO_PADRAO } from "@/dominio/tipos";
+import type { AtividadeEntrada } from "@/esquemas/atividade";
+import type { TurnoBloqueadoEntrada } from "@/esquemas/turno-bloqueado";
 import type { ViagemEntrada } from "@/esquemas/viagem";
-import type { Viagem } from "@/repositorio/tipos";
+import type { Repositorio, Viagem } from "@/repositorio/tipos";
 import type { DestinoEscolhido } from "./destino-escolhido";
 
 /**
@@ -12,6 +14,9 @@ import type { DestinoEscolhido } from "./destino-escolhido";
 export type RascunhoDasFerias = ViagemEntrada;
 
 export type ErrosFerias = { destino?: string; datas?: string };
+
+/** Qual gravação falhou: a das férias, ou a do rascunho, que vem depois delas. */
+export type FalhaAoSalvar = "ferias" | "rascunho";
 
 /**
  * O formulário abre com a viagem salva, ou em branco para uma viagem nova. O destino escolhido
@@ -60,4 +65,33 @@ export function validarFerias(rascunho: RascunhoDasFerias): ErrosFerias {
 
 export function temErros(erros: ErrosFerias): boolean {
   return Boolean(erros.destino || erros.datas);
+}
+
+/**
+ * Grava as férias e, depois delas, as atividades do rascunho (lista vazia: só as férias).
+ * Devolve o que falhou, ou null quando entrou tudo.
+ */
+export async function gravarFerias(
+  repositorio: Pick<Repositorio, "salvarViagem" | "salvarAtividades">,
+  ferias: RascunhoDasFerias,
+  bloqueios: TurnoBloqueadoEntrada[],
+  atividades: AtividadeEntrada[],
+): Promise<FalhaAoSalvar | null> {
+  try {
+    // Viagem e turnos ocupados numa gravação só: ou entra tudo, ou nada.
+    await repositorio.salvarViagem(ferias, bloqueios);
+  } catch (erro) {
+    console.error("Não deu para salvar as férias", erro);
+    return "ferias";
+  }
+  if (atividades.length === 0) return null;
+  try {
+    // Depois da viagem, porque as atividades apontam para ela. Se esta parte falhar, as férias
+    // já estão salvas, e tentar de novo grava as mesmas atividades, com as mesmas ids.
+    await repositorio.salvarAtividades(atividades);
+  } catch (erro) {
+    console.error("As férias foram salvas, mas o rascunho não", erro);
+    return "rascunho";
+  }
+  return null;
 }

@@ -105,11 +105,11 @@ Uma função pura, `montarRascunho`, em `src/dominio/rascunho.ts`:
 4. Quando os programas do destino acabam, usa as ideias genéricas. Quando acabam também, deixa o turno livre. Como nada se repete, o rascunho nunca passa do número de programas do destino mais as ideias.
 5. "Gerar de novo" troca a semente do sorteio, e a mesma semente gera sempre o mesmo rascunho, o que permite testar.
 
-O x e o + ficam guardados à parte do rascunho montado: tirar um programa não sorteia os outros de novo, e mudar as datas ou o ritmo remonta o rascunho sem esquecer o que a pessoa tirou. O + traz o próximo programa que serve no turno e ainda não está no rascunho.
+O x e o + ficam guardados à parte do rascunho montado: tirar um programa não sorteia os outros de novo, e mudar as datas ou o ritmo remonta o rascunho sem esquecer o que a pessoa tirou (o programa tirado não volta em outro dia nem em outro turno). O + traz o próximo programa que serve no turno e ainda não está no rascunho nem foi tirado, e não aparece num turno ocupado ou que já começou. Quando o rascunho é montado de novo, fica escondido (até o motivo passar) o acrescentado que saiu das datas, que caiu num turno ocupado ou já começado, ou num dia que ganhou um passeio de dia todo; e se o sorteio novo traz um programa que a pessoa acrescentou, vale o lugar que ela escolheu.
 
 **Só para férias novas** (decidido no PR 5): em férias que já existem, a tela continua com o resumo e "Salvar férias". O cronograma delas já começou, e a tela de férias não lê as atividades; as sugestões para elas chegam pelo Início (PRs 6 e 7).
 
-O rascunho fica só na tela até "Salvar no cronograma", que grava as férias e depois as atividades pelo `salvarAtividades` que já existe (tudo ou nada), com `origem: "rascunho"` e o id do programa em `sugestao_id`. A dica do programa vira a nota da atividade, e a faixa de preço vai como texto ("Até R$ 30"). Se as atividades falharem, as férias já estão salvas, e tentar de novo grava as mesmas atividades com as mesmas ids. "Prefiro montar do zero" grava só as férias. Os dois vão para o Cronograma.
+O rascunho fica só na tela até "Salvar no cronograma", que grava as férias e depois as atividades pelo `salvarAtividades` que já existe (tudo ou nada), com `origem: "rascunho"` e o id do programa em `sugestao_id`. A dica do programa vira a nota da atividade, e a faixa de preço vai como texto ("Até R$ 30"). Se as atividades falharem, as férias já estão salvas, e a tela diz isso ("As férias foram salvas, mas não deu para confirmar que o rascunho entrou no cronograma"); tentar de novo grava as mesmas atividades com as mesmas ids. "Prefiro montar do zero" grava só as férias. Os dois vão para o Cronograma.
 
 ## Sugestões para você com o catálogo (feito no PR 6)
 

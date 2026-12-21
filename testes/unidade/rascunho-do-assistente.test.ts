@@ -72,9 +72,10 @@ describe("atividadesDoRascunho", () => {
 
 describe("diasNaTela", () => {
   const periodo = { inicio: "2026-12-19", fim: "2026-12-21" };
+  const antesDaViagem = { agora: new Date("2026-12-10T15:00:00Z"), fuso: "America/Sao_Paulo" };
 
   it("mostra todos os dias e os três turnos, até os que ficaram vazios", () => {
-    const dias = diasNaTela([item({ programa: PELOURINHO })], periodo, []);
+    const dias = diasNaTela([item({ programa: PELOURINHO })], periodo, [], antesDaViagem);
     expect(dias.map((dia) => dia.data)).toEqual(["2026-12-19", "2026-12-20", "2026-12-21"]);
     expect(dias[1].turnos.map((turno) => turno.itens.length)).toEqual([0, 0, 0]);
     expect(dias[0].turnos[0].itens).toHaveLength(1);
@@ -82,14 +83,21 @@ describe("diasNaTela", () => {
 
   it("dia com passeio de dia todo não mostra os turnos", () => {
     const passeio = SALVADOR.programas.find((programa) => programa.duracao === "dia_todo")!;
-    const [dia] = diasNaTela([item({ programa: passeio, turno: null })], periodo, []);
+    const [dia] = diasNaTela([item({ programa: passeio, turno: null })], periodo, [], antesDaViagem);
     expect(dia.diaTodo?.programa).toBe(passeio);
     expect(dia.turnos).toEqual([]);
   });
 
   it("marca o turno ocupado", () => {
-    const [dia] = diasNaTela([], periodo, [{ data: "2026-12-19", turno: "noite" }]);
+    const [dia] = diasNaTela([], periodo, [{ data: "2026-12-19", turno: "noite" }], antesDaViagem);
     expect(dia.turnos.map((turno) => turno.ocupado)).toEqual([false, false, true]);
+  });
+
+  it("marca os turnos que já começaram, no fuso da viagem", () => {
+    const duasDaTardeDoPrimeiroDia = { ...antesDaViagem, agora: new Date("2026-12-19T17:00:00Z") };
+    const [primeiro, segundo] = diasNaTela([], periodo, [], duasDaTardeDoPrimeiroDia);
+    expect(primeiro.turnos.map((turno) => turno.jaComecou)).toEqual([true, true, false]);
+    expect(segundo.turnos.map((turno) => turno.jaComecou)).toEqual([false, false, false]);
   });
 });
 

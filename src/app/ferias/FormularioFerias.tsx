@@ -15,10 +15,12 @@ import type { ViagemCarregada } from "@/ganchos/useViagemAtiva";
 import { useRepositorio } from "@/repositorio/ProvedorDoRepositorio";
 import { CampoDatas, ID_CAMPO_IDA } from "./CampoDatas";
 import {
+  gravarFerias,
   rascunhoInicial,
   temErros,
   validarFerias,
   type ErrosFerias,
+  type FalhaAoSalvar,
   type RascunhoDasFerias,
 } from "./dados-ferias";
 import type { DestinoEscolhido } from "./destino-escolhido";
@@ -64,7 +66,7 @@ export function FormularioFerias({
   const [bloqueios, setBloqueios] = useState<TurnoBloqueadoEntrada[]>(bloqueados);
   const [erros, setErros] = useState<ErrosFerias>({});
   const [salvando, setSalvando] = useState(false);
-  const [falhouAoSalvar, setFalhouAoSalvar] = useState(false);
+  const [falhaAoSalvar, setFalhaAoSalvar] = useState<FalhaAoSalvar | null>(null);
 
   function mudar<Campo extends keyof RascunhoDasFerias>(
     campo: Campo,
@@ -128,17 +130,11 @@ export function FormularioFerias({
     }
 
     setSalvando(true);
-    setFalhouAoSalvar(false);
-    try {
-      // Viagem e turnos ocupados numa gravação só: ou entra tudo, ou nada.
-      await repositorioAtual.salvarViagem(rascunho, bloqueiosNasDatas);
-      // Depois da viagem, porque as atividades apontam para ela. Se esta parte falhar, as férias
-      // já estão salvas, e tentar de novo grava as mesmas atividades, com as mesmas ids.
-      const atividades = comRascunho ? rascunhoDoAssistente.atividadesParaSalvar() : [];
-      if (atividades.length > 0) await repositorioAtual.salvarAtividades(atividades);
-    } catch (erro) {
-      console.error("Não deu para salvar as férias", erro);
-      setFalhouAoSalvar(true);
+    setFalhaAoSalvar(null);
+    const atividades = comRascunho ? rascunhoDoAssistente.atividadesParaSalvar() : [];
+    const falha = await gravarFerias(repositorioAtual, rascunho, bloqueiosNasDatas, atividades);
+    if (falha) {
+      setFalhaAoSalvar(falha);
       setSalvando(false);
       return;
     }
@@ -265,7 +261,7 @@ export function FormularioFerias({
           rascunho={rascunhoDoAssistente}
           destinoLivre={!destinoDoCatalogo && rascunho.nome_destino.trim() !== ""}
           salvando={salvando}
-          falhouAoSalvar={falhouAoSalvar}
+          falhaAoSalvar={falhaAoSalvar}
           aoMontarDoZero={() => void salvar(false)}
         />
       ) : (
@@ -273,7 +269,7 @@ export function FormularioFerias({
           rascunho={rascunho}
           turnosOcupados={bloqueiosNasDatas.length}
           salvando={salvando}
-          falhouAoSalvar={falhouAoSalvar}
+          falhouAoSalvar={falhaAoSalvar !== null}
         />
       )}
     </form>
