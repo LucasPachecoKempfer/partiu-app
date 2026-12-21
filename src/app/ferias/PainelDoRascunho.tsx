@@ -3,6 +3,7 @@ import { Botao } from "@/componentes/Botao";
 import { Icone } from "@/componentes/Icone";
 import { dataPorExtenso, nomeDoDia } from "@/dominio/datas";
 import { ROTULO_TURNO, TURNO_NA_FRASE } from "@/dominio/tipos";
+import type { FalhaAoSalvar } from "./dados-ferias";
 import { contagemDoRascunho, type DiaNaTela, type ItemNaTela, type TurnoNaTela } from "./rascunho-do-assistente";
 import type { RascunhoDoAssistente } from "./useRascunhoDoAssistente";
 
@@ -18,14 +19,14 @@ export function PainelDoRascunho({
   rascunho,
   destinoLivre,
   salvando,
-  falhouAoSalvar,
+  falhaAoSalvar,
   aoMontarDoZero,
 }: {
   rascunho: RascunhoDoAssistente;
   /** Destino fora do catálogo: o rascunho só tem as ideias genéricas, e o painel avisa. */
   destinoLivre: boolean;
   salvando: boolean;
-  falhouAoSalvar: boolean;
+  falhaAoSalvar: FalhaAoSalvar | null;
   aoMontarDoZero: () => void;
 }) {
   return (
@@ -59,9 +60,9 @@ export function PainelDoRascunho({
               {salvando ? "Salvando…" : "Salvar no cronograma"}
             </Botao>
           </div>
-          {falhouAoSalvar && (
+          {falhaAoSalvar && (
             <p role="alert" className="w-full text-menor font-semibold text-coral-texto">
-              Não deu para salvar. Tente de novo.
+              {MENSAGEM_DA_FALHA[falhaAoSalvar]}
             </p>
           )}
         </div>
@@ -69,6 +70,16 @@ export function PainelDoRascunho({
     </aside>
   );
 }
+
+/**
+ * As férias e o rascunho são gravados um depois do outro. Se só o rascunho falhou, as férias já
+ * estão salvas: quem desistir encontra férias vazias no Início, e precisa saber disso.
+ */
+const MENSAGEM_DA_FALHA: Record<FalhaAoSalvar, string> = {
+  ferias: "Não deu para salvar. Tente de novo.",
+  // A resposta pode se perder depois de o servidor gravar: a tela não tem como afirmar que não entrou.
+  rascunho: "As férias foram salvas, mas não deu para confirmar que o rascunho entrou no cronograma. Tente de novo.",
+};
 
 function CabecalhoDoRascunho({ rascunho, destinoLivre }: { rascunho: RascunhoDoAssistente; destinoLivre: boolean }) {
   return (
@@ -127,8 +138,8 @@ function TurnoDoRascunho({ data, turno, rascunho }: { data: string; turno: Turno
       <p className="flex items-center gap-2 text-menor font-semibold text-texto-suave">
         <Icone nome={turno.turno} tamanho={18} />
         {ROTULO_TURNO[turno.turno]}
-        {turno.ocupado ? (
-          <span className="font-normal">, ocupado</span>
+        {turno.ocupado || turno.jaComecou ? (
+          <span className="font-normal">{turno.ocupado ? ", ocupado" : ", já começou"}</span>
         ) : (
           <BotaoMais
             rotulo={rotuloDoMais}

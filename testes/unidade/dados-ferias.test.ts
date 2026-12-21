@@ -1,9 +1,11 @@
-import { describe, expect, it } from "vitest";
-import { rascunhoInicial, temErros, validarFerias } from "@/app/ferias/dados-ferias";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { gravarFerias, rascunhoInicial, temErros, validarFerias } from "@/app/ferias/dados-ferias";
+import { atividadeDoPrograma } from "@/catalogo/atividade-do-programa";
+import { SALVADOR } from "@/catalogo/destinos/salvador";
 import { MENSAGEM_DO_PROBLEMA } from "@/dominio/periodo";
 import { FUSO_PADRAO } from "@/dominio/tipos";
 import { viagemEntrada } from "@/esquemas/viagem";
-import type { Viagem } from "@/repositorio/tipos";
+import type { Repositorio, Viagem } from "@/repositorio/tipos";
 
 const VIAGEM_SALVA: Viagem = {
   id: "8c6f7f0e-3b0a-4a51-9a0e-2f8f3f1d2a11",
@@ -59,5 +61,63 @@ describe("validarFerias", () => {
     const voltaAntes = validarFerias({ ...preenchido, data_fim: "2026-12-01" });
     expect(voltaAntes.datas).toBe(MENSAGEM_DO_PROBLEMA.volta_antes_da_ida);
     expect(temErros(voltaAntes)).toBe(true);
+  });
+});
+
+describe("gravar as férias com o rascunho", () => {
+  const ferias = rascunhoInicial(VIAGEM_SALVA);
+  const atividades = [
+    atividadeDoPrograma(
+      SALVADOR.programas[0],
+      { data: "2026-12-19", turno: "manha", horario: null },
+      { id: "5d2e8a41-7c3b-4f6a-9b1e-0a4c2d6e8f10", viagemId: ferias.id, ordem: 0, origem: "rascunho" },
+    ),
+  ];
+
+  function repositorioQue(falha: { nasFerias?: boolean; noRascunho?: boolean } = {}) {
+    return {
+      salvarViagem: vi.fn<Repositorio["salvarViagem"]>(async () =>
+        falha.nasFerias ? Promise.reject(new Error("sem rede")) : VIAGEM_SALVA,
+      ),
+      salvarAtividades: vi.fn<Repositorio["salvarAtividades"]>(async () =>
+        falha.noRascunho ? Promise.reject(new Error("sem rede")) : [],
+      ),
+    };
+  }
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("grava as férias com os turnos ocupados e depois o rascunho", async () => {
+    const repositorio = repositorioQue();
+    const bloqueios = [{ id: "7a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d", viagem_id: ferias.id, data: "2026-12-20", turno: "noite" as const, motivo: null }];
+    expect(await gravarFerias(repositorio, ferias, bloqueios, atividades)).toBeNull();
+    expect(repositorio.salvarViagem).toHaveBeenCalledWith(ferias, bloqueios);
+    expect(repositorio.salvarAtividades).toHaveBeenCalledWith(atividades);
+    const [ordemDasFerias] = repositorio.salvarViagem.mock.invocationCallOrder;
+    const [ordemDoRascunho] = repositorio.salvarAtividades.mock.invocationCallOrder;
+    expect(ordemDasFerias).toBeLessThan(ordemDoRascunho);
+  });
+
+  it("sem rascunho, grava só as férias", async () => {
+    const repositorio = repositorioQue();
+    expect(await gravarFerias(repositorio, ferias, [], [])).toBeNull();
+    expect(repositorio.salvarAtividades).not.toHaveBeenCalled();
+  });
+
+  it("quando as férias falham, não tenta o rascunho", async () => {
+    const registro = vi.spyOn(console, "error").mockImplementation(() => {});
+    const repositorio = repositorioQue({ nasFerias: true });
+    expect(await gravarFerias(repositorio, ferias, [], atividades)).toBe("ferias");
+    expect(repositorio.salvarAtividades).not.toHaveBeenCalled();
+    expect(registro).toHaveBeenCalledWith("Não deu para salvar as férias", expect.any(Error));
+  });
+
+  it("quando só o rascunho falha, diz que as férias entraram", async () => {
+    const registro = vi.spyOn(console, "error").mockImplementation(() => {});
+    const repositorio = repositorioQue({ noRascunho: true });
+    expect(await gravarFerias(repositorio, ferias, [], atividades)).toBe("rascunho");
+    expect(registro).toHaveBeenCalledWith("As férias foram salvas, mas o rascunho não", expect.any(Error));
   });
 });

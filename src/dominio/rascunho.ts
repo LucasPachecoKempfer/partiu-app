@@ -189,57 +189,149 @@ function posicaoDoTurno(turno: Turno | null): number {
 
 /**
  * O x e o + ficam guardados à parte do rascunho montado. Assim, tirar um programa não sorteia
- * os outros de novo, e mudar as datas ou o ritmo remonta o rascunho sem esquecer o que a pessoa tirou.
+ * os outros de novo, e mudar as datas ou o ritmo remonta o rascunho sem esquecer o que a pessoa
+ * tirou: o programa tirado não volta em outro dia nem em outro turno.
  */
 export type AjustesDoRascunho<Programa extends ProgramaParaRascunho> = {
   tirados: readonly ItemDoRascunho<Programa>[];
   acrescentados: readonly ItemDoRascunho<Programa>[];
 };
 
-/** Identifica um item na tela e entre os ajustes. Um programa não se repete no mesmo turno. */
+/** O lugar e o programa de um item: a mesma chave dá a mesma id ao item em todas as tentativas de salvar. */
 export function chaveDoItem(item: ItemDoRascunho<ProgramaParaRascunho>): string {
   return `${item.data}/${item.turno ?? "dia_todo"}/${item.programa.id}`;
 }
 
 /**
- * O rascunho como a pessoa vê: o montado, sem o que ela tirou, mais o que ela acrescentou.
- * Some o acrescentado que saiu das datas, que caiu num turno que virou ocupado ou que o
- * rascunho montado de novo já traz.
+ * O rascunho que a pessoa vê. O montado não recebe os ajustes: assim o x só esvazia o lugar,
+ * sem sortear os outros programas de novo.
+ */
+export function rascunhoComAjustes<Programa extends ProgramaParaRascunho>(
+  pedido: PedidoDeRascunho<Programa>,
+  ajustes: AjustesDoRascunho<Programa>,
+): ItemDoRascunho<Programa>[] {
+  return aplicarAjustes(montarRascunho(pedido), ajustes, pedido);
+}
+
+/** O x: o item vai para os tirados, e sai dos acrescentados qualquer cópia do mesmo programa. */
+export function tirarDoRascunho<Programa extends ProgramaParaRascunho>(
+  ajustes: AjustesDoRascunho<Programa>,
+  item: ItemDoRascunho<Programa>,
+): AjustesDoRascunho<Programa> {
+  return {
+    tirados: [...ajustes.tirados, item],
+    acrescentados: ajustes.acrescentados.filter((acrescentado) => acrescentado.programa.id !== item.programa.id),
+  };
+}
+
+/**
+ * O +: o programa novo entra, e sai qualquer cópia antiga dele que estava escondida (fora das
+ * datas, num turno ocupado, num dia de passeio). Sem isso, a cópia antiga voltaria a valer quando
+ * o esconderijo acabasse, e o programa pularia do turno onde a pessoa acabou de pô-lo.
+ */
+export function acrescentarAoRascunho<Programa extends ProgramaParaRascunho>(
+  ajustes: AjustesDoRascunho<Programa>,
+  novo: ItemDoRascunho<Programa>,
+): AjustesDoRascunho<Programa> {
+  const outros = ajustes.acrescentados.filter((antigo) => antigo.programa.id !== novo.programa.id);
+  return { ...ajustes, acrescentados: [...outros, novo] };
+}
+
+/** O que decide se um turno ainda aceita programa acrescentado pelo +. */
+type LugarNoPedido = Pick<PedidoDeRascunho<ProgramaParaRascunho>, "viagem" | "bloqueados" | "agora">;
+
+/**
+ * O rascunho como a pessoa vê: o montado mais o que ela acrescentou, sem os programas que ela
+ * tirou, em lugar nenhum. Fica escondido (e volta quando o motivo passa) o acrescentado que saiu
+ * das datas, que caiu num turno que virou ocupado ou que já começou, ou num dia que o rascunho
+ * montado de novo deu a um passeio de dia todo: a tela não mostraria o programa, mas ele seria
+ * gravado. Quando o rascunho montado de novo sorteia um programa que a pessoa acrescentou, vale
+ * o lugar que ela escolheu, e o do sorteio fica vazio, como depois do x.
  */
 export function aplicarAjustes<Programa extends ProgramaParaRascunho>(
   montado: readonly ItemDoRascunho<Programa>[],
   ajustes: AjustesDoRascunho<Programa>,
-  pedido: Pick<PedidoDeRascunho<Programa>, "viagem" | "bloqueados">,
+  pedido: LugarNoPedido,
 ): ItemDoRascunho<Programa>[] {
-  const tirados = new Set(ajustes.tirados.map(chaveDoItem));
-  const mantidos = montado.filter((item) => !tirados.has(chaveDoItem(item)));
-  const programasMantidos = new Set(mantidos.map((item) => item.programa.id));
+  const tirados = new Set(ajustes.tirados.map((item) => item.programa.id));
+  const semOsTirados = montado.filter((item) => !tirados.has(item.programa.id));
+  // Um passeio nunca é acrescentado (o + é de turno), então os dias de passeio não dependem
+  // dos acrescentados.
+  const diasComPasseio = new Set(semOsTirados.filter((item) => item.turno === null).map((item) => item.data));
 
-  const acrescentados = ajustes.acrescentados.filter(
-    (item) =>
-      !programasMantidos.has(item.programa.id) &&
-      item.data >= pedido.viagem.data_inicio &&
-      item.data <= pedido.viagem.data_fim &&
-      !pedido.bloqueados.some((bloqueio) => bloqueio.data === item.data && bloqueio.turno === item.turno),
-  );
+  const acrescentados = acrescentadosQueAparecem(ajustes.acrescentados, tirados, diasComPasseio, pedido);
+  const acrescentadosPelaPessoa = new Set(acrescentados.map((item) => item.programa.id));
+  const mantidos = semOsTirados.filter((item) => !acrescentadosPelaPessoa.has(item.programa.id));
   return [...mantidos, ...acrescentados].sort(porDiaETurno);
+}
+
+function acrescentadosQueAparecem<Programa extends ProgramaParaRascunho>(
+  acrescentados: readonly ItemDoRascunho<Programa>[],
+  tirados: ReadonlySet<string>,
+  diasComPasseio: ReadonlySet<string>,
+  pedido: LugarNoPedido,
+): ItemDoRascunho<Programa>[] {
+  // acrescentarAoRascunho e tirarDoRascunho já não deixam duas cópias do mesmo programa; isto só
+  // garante que nenhum programa entra duas vezes, mesmo que outro caminho venha a deixar. Vale a
+  // cópia mais nova (a do fim da lista), como em acrescentarAoRascunho.
+  const programasQueJaEntraram = new Set<string>();
+  const daMaisNovaParaAMaisAntiga = [...acrescentados].reverse().filter((item) => {
+    // Uma cópia acrescentada do programa que a pessoa tirou não volta por outro caminho.
+    if (tirados.has(item.programa.id) || programasQueJaEntraram.has(item.programa.id)) return false;
+    if (item.turno === null || !lugarAceitaAcrescentado({ data: item.data, turno: item.turno }, pedido)) return false;
+    if (diasComPasseio.has(item.data)) return false;
+    programasQueJaEntraram.add(item.programa.id);
+    return true;
+  });
+  return daMaisNovaParaAMaisAntiga.reverse();
+}
+
+/** O turno está nas datas, não está ocupado e ainda não começou, como no rascunho montado. */
+export function lugarAceitaAcrescentado(lugar: { data: string; turno: Turno }, pedido: LugarNoPedido): boolean {
+  const { viagem } = pedido;
+  return (
+    lugar.data >= viagem.data_inicio &&
+    lugar.data <= viagem.data_fim &&
+    !pedido.bloqueados.some((bloqueio) => bloqueio.data === lugar.data && bloqueio.turno === lugar.turno) &&
+    !turnoJaComecou(lugar.data, lugar.turno, pedido.agora, viagem.fuso)
+  );
 }
 
 /**
  * O + de um turno: o primeiro programa que serve ali e que ainda não está no rascunho nem foi
- * tirado, preferindo os gostos da viagem. null quando não sobrou nenhum. Não sorteia, para o
- * mesmo + dar sempre o mesmo programa.
+ * tirado, preferindo os gostos da viagem. null quando não sobrou nenhum ou quando o turno não
+ * aceita programa. Não sorteia, para o mesmo + dar sempre o mesmo programa.
  */
 export function programaParaAcrescentar<Programa extends ProgramaParaRascunho>(
   lugar: { data: string; turno: Turno },
   rascunho: readonly ItemDoRascunho<Programa>[],
   ajustes: AjustesDoRascunho<Programa>,
-  fontes: FontesDoRascunho<Programa>,
+  pedido: FontesDoRascunho<Programa> & LugarNoPedido,
 ): ItemDoRascunho<Programa> | null {
+  if (!lugarAceitaAcrescentado(lugar, pedido)) return null;
+  const programa = proximoProgramaDoTurno(lugar.turno, rascunho, ajustes, pedido);
+  return programa ? itemNoTurno(lugar.data, lugar.turno, programa) : null;
+}
+
+/** Sobrou programa para o + deste turno? Não depende do dia: serve para todos de uma vez. */
+export function sobraProgramaNoTurno<Programa extends ProgramaParaRascunho>(
+  turno: Turno,
+  rascunho: readonly ItemDoRascunho<Programa>[],
+  ajustes: AjustesDoRascunho<Programa>,
+  fontes: FontesDoRascunho<Programa>,
+): boolean {
+  return proximoProgramaDoTurno(turno, rascunho, ajustes, fontes) !== null;
+}
+
+function proximoProgramaDoTurno<Programa extends ProgramaParaRascunho>(
+  turno: Turno,
+  rascunho: readonly ItemDoRascunho<Programa>[],
+  ajustes: AjustesDoRascunho<Programa>,
+  fontes: FontesDoRascunho<Programa>,
+): Programa | null {
   const usados = new Set([...rascunho, ...ajustes.tirados].map((item) => item.programa.id));
   const sempreOPrimeiro = () => 0;
-  const programa = escolherPrograma(fontes, cabeNoTurno(lugar.turno), usados, sempreOPrimeiro);
-  return programa ? itemNoTurno(lugar.data, lugar.turno, programa) : null;
+  return escolherPrograma(fontes, cabeNoTurno(turno), usados, sempreOPrimeiro);
 }
 
 // ---------------------------------------------------------------------------
