@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Bricolage_Grotesque, Plus_Jakarta_Sans } from "next/font/google";
 import { connection } from "next/server";
 import { AcertarTamanhoDoTexto } from "@/componentes/AcertarTamanhoDoTexto";
 import { AUTOR } from "@/componentes/Assinatura";
@@ -7,11 +6,8 @@ import { atributoDoTamanho } from "@/dominio/tamanho-do-texto";
 import { ProvedorDoRepositorio } from "@/repositorio/ProvedorDoRepositorio";
 import { usuarioDaSessao } from "@/servidor/sessao";
 import { tamanhoDoTextoDaConta } from "@/servidor/tamanho-do-texto-da-conta";
+import { CLASSES_DO_BODY, CLASSES_DO_HTML } from "./fontes";
 import "./globals.css";
-
-// As fontes são baixadas no build e servidas pelo próprio site (a CSP só permite font-src 'self').
-const fonteTitulo = Bricolage_Grotesque({ variable: "--fonte-titulo", subsets: ["latin"] });
-const fonteTexto = Plus_Jakarta_Sans({ variable: "--fonte-texto", subsets: ["latin"] });
 
 export const metadata: Metadata = {
   title: { default: "Partiu", template: "%s · Partiu" },
@@ -31,10 +27,10 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="pt-BR"
-      className={`${fonteTitulo.variable} ${fonteTexto.variable} h-full antialiased`}
+      className={CLASSES_DO_HTML}
       data-texto={tamanhoDaConta ? atributoDoTamanho(tamanhoDaConta) : undefined}
     >
-      <body className="flex min-h-full flex-col">
+      <body className={CLASSES_DO_BODY}>
         <AcertarTamanhoDoTexto daConta={tamanhoDaConta} />
         <ProvedorDoRepositorio
           modo={usuario ? "conta" : "navegador"}

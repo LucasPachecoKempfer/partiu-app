@@ -6,7 +6,15 @@ import { REGRA_DA_SENHA, TAMANHO_MINIMO_DA_SENHA } from "@/esquemas/conta";
 import { criarConta, reenviarConfirmacao } from "@/servidor/acoes/conta";
 import { BotaoComCaptcha } from "../Captcha";
 import { ConfiraSeuEmail } from "../ConfiraSeuEmail";
-import { AvisoDeErro, BotaoDoGoogle, CampoDaConta, CampoSenha, Separador, TituloDaConta } from "../pecas";
+import {
+  AvisoDeCookiesBloqueados,
+  AvisoDeErro,
+  BotaoDoGoogle,
+  CampoDaConta,
+  CampoSenha,
+  Separador,
+  TituloDaConta,
+} from "../pecas";
 
 /**
  * "Criar sua conta" (tela 12). A conta só passa a valer depois do link mandado por e-mail:
@@ -23,6 +31,7 @@ export function FormularioCriarConta() {
         titulo="Criar sua conta"
         subtitulo="Leva menos de um minuto. Seu plano fica salvo em qualquer aparelho."
       />
+      <AvisoDeCookiesBloqueados paraQue="para entrar na conta depois de criá-la" />
       <form action={enviar} noValidate className="grid gap-5">
         <CampoDaConta
           id="criar-nome"

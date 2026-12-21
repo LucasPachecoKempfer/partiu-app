@@ -2,11 +2,13 @@
 
 import { useState } from "react";
 import type { z } from "zod";
+import { guardarNoNavegador, lerDoNavegador } from "./armazenamento-do-navegador";
 
 /**
  * Uma lista de textos guardada no localStorage, como um conjunto: o "Agora não" dos programas e o
  * "Não precisa" das perguntas do assistente. Fica só no navegador, nos dois modos, porque é uma
- * preferência de tela e não vai para a conta. Guarda os últimos `maximo` itens.
+ * preferência de tela e não vai para a conta. Guarda os últimos `maximo` itens. Se o navegador
+ * recusar o armazenamento, a lista vale até recarregar a página.
  */
 export function useListaNoNavegador(chave: string, esquemaDaLista: z.ZodType<string[]>, maximo: number) {
   const [itens, setItens] = useState<ReadonlySet<string>>(
@@ -33,24 +35,5 @@ export function lerLista(texto: string | null, esquemaDaLista: z.ZodType<string[
     return lida.success ? lida.data : [];
   } catch {
     return []; // não era JSON
-  }
-}
-
-// O navegador pode recusar o localStorage (modo privado de alguns navegadores, cota cheia). Sem
-// ele, a lista vale até recarregar a página.
-function lerDoNavegador(chave: string): string | null {
-  try {
-    return localStorage.getItem(chave);
-  } catch (erro) {
-    console.warn("Não deu para ler a lista guardada", chave, erro);
-    return null;
-  }
-}
-
-function guardarNoNavegador(chave: string, valor: string) {
-  try {
-    localStorage.setItem(chave, valor);
-  } catch (erro) {
-    console.warn("Não deu para guardar a lista", chave, erro);
   }
 }

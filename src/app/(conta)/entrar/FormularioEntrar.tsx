@@ -6,7 +6,15 @@ import { Botao } from "@/componentes/Botao";
 import { entrar, reenviarConfirmacao, usarSemConta } from "@/servidor/acoes/conta";
 import { BotaoComCaptcha } from "../Captcha";
 import { ConfiraSeuEmail } from "../ConfiraSeuEmail";
-import { AvisoDeErro, BotaoDoGoogle, CampoDaConta, CampoSenha, Separador, TituloDaConta } from "../pecas";
+import {
+  AvisoDeCookiesBloqueados,
+  AvisoDeErro,
+  BotaoDoGoogle,
+  CampoDaConta,
+  CampoSenha,
+  Separador,
+  TituloDaConta,
+} from "../pecas";
 
 /**
  * "Entrar na sua conta" (prancha 02). Deu certo, a ação leva ao Início.
@@ -23,6 +31,7 @@ export function FormularioEntrar({ erroDoGoogle, aviso }: { erroDoGoogle?: strin
   return (
     <>
       <TituloDaConta titulo="Entrar na sua conta" subtitulo="Seu plano de férias está esperando por você." />
+      <AvisoDeCookiesBloqueados paraQue="para entrar na conta ou usar sem conta" />
       {aviso && (
         <p role="status" className="-mt-2 mb-5 rounded-cartao bg-mar-claro px-4 py-3 font-semibold text-mar">
           {aviso}
