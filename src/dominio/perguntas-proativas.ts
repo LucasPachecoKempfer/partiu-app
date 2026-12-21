@@ -6,8 +6,8 @@ import {
 } from "./assistente";
 import { diaCorrente } from "./ficou-para-tras";
 import { diasQueAindaDaoParaMarcar } from "./lugar-da-atividade";
-import { diaEstaLivre, montarOcupacao, turnoJaComecou, turnosOcupados } from "./plano";
-import { ROTULO_RITMO, type Turno } from "./tipos";
+import { diaEstaLivre, montarOcupacao, turnoJaComecou, turnosOcupados, type OcupacaoDia } from "./plano";
+import { ROTULO_RITMO, type Ritmo, type Turno } from "./tipos";
 
 /**
  * Uma pergunta que o assistente faz sem a pessoa pedir, por regra (docs/plano-etapa-3.md,
@@ -64,7 +64,7 @@ function perguntasDeRitmo(dias: readonly string[], contexto: Contexto): Pergunta
   const ocupacao = montarOcupacao(contexto.atividades, contexto.bloqueados);
   const ritmo = ROTULO_RITMO[viagem.ritmo];
   return dias
-    .filter((data) => turnosOcupados(ocupacao.get(data)) > viagem.ritmo)
+    .filter((data) => passouDoRitmo(ocupacao.get(data), viagem.ritmo))
     .map((data) => ({
       id: `acima_do_ritmo:${data}`,
       tipo: "acima_do_ritmo",
@@ -73,6 +73,16 @@ function perguntasDeRitmo(dias: readonly string[], contexto: Contexto): Pergunta
         `(${ritmo.descricao}). Quer mover algum para o Se der tempo?`,
       data,
     }));
+}
+
+/**
+ * Um programa de dia todo sozinho cabe em qualquer ritmo, como no encaixe e no rascunho: passar o
+ * dia num passeio é a escolha da pessoa. Com mais alguma coisa no mesmo dia, ele conta como os
+ * três turnos ocupados.
+ */
+function passouDoRitmo(dia: OcupacaoDia | undefined, ritmo: Ritmo): boolean {
+  if (dia?.diaTodo && dia.atividades === 1) return false;
+  return turnosOcupados(dia) > ritmo;
 }
 
 function perguntasDeDiaVazio(dias: readonly string[], contexto: Contexto): PerguntaProativa[] {

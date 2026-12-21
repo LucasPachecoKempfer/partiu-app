@@ -161,6 +161,11 @@ function fimDeSemana(pelaFrente: readonly string[]): string[] {
   return temDomingo ? [primeiro, domingo] : [primeiro];
 }
 
+/** Os dias, em ordem, são um sábado e o domingo seguinte: o fim de semana que `fimDeSemana` acha. */
+export function saoUmFimDeSemana(dias: readonly string[]): boolean {
+  return dias.length === 2 && diaDaSemana(dias[0]) === SABADO && dias[1] === somarDias(dias[0], 1);
+}
+
 /**
  * O nome é conferido palavra por palavra contra as listas abaixo, então as expressões entram
  * quebradas: "ar livre" vira "ar" e "livre", e "nada muito caro" vira "nada", "muito" e "caro".

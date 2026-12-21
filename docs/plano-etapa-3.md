@@ -165,9 +165,9 @@ Quando não entende, responde com honestidade e oferece os botões: "Não entend
 **Como ficou no PR 8:**
 
 - Ordem: as palavras-chave primeiro, que não custam nada. Só o que elas não entendem vai para a ação `entenderPedidoLivre` (`src/servidor/acoes/assistente.ts`), que passa pela `acaoProtegida` (origem, sessão, limite de 5 por pessoa, Zod), lê as férias e o catálogo da conta, confere o teto do site e só então chama o Groq. O navegador manda só a frase.
-- O teto do site fecha quando o Redis não responde a tempo (`exigirCotaDaIaDoSite`, em `src/servidor/seguranca/limite.ts`): os outros limites deixam passar, mas sem saber o gasto nada vai para a IA.
+- O teto do site fecha quando o Redis não responde a tempo (`exigirCotaDaIaDoSite`, em `src/servidor/seguranca/limite.ts`): os outros limites deixam passar, mas sem saber o gasto nada vai para a IA. A pessoa lê que não deu para falar com a IA agora, e não que a cota acabou.
 - Vai para a IA: a frase, o dia de hoje, até 31 dias das férias com o dia da semana, os tipos, os preços e os nomes de até 80 programas do catálogo. Os valores aceitos vão num esquema JSON estrito, gerado do mesmo esquema Zod que confere a resposta (`src/esquemas/pedido-livre.ts`). Os programas vão pelo nome e voltam como id do catálogo.
-- Modelo: `openai/gpt-oss-20b`, que no plano grátis aceita o esquema estrito. Espera até 8 segundos; se passar disso, ou se o Groq falhar, o assistente diz que não entendeu e oferece os botões.
+- Modelo: `openai/gpt-oss-20b`, que no plano grátis aceita o esquema estrito. Espera até 8 segundos. Se passar disso, se o Groq tiver um erro do lado dele (5xx) ou recusar o nosso acesso (a chave ou o modelo, com o motivo no log), ou se o nosso servidor falhar, o assistente diz que não conseguiu falar com a IA agora (e não que não entendeu, para a pessoa não reescrever a frase à toa) e oferece os botões. Quando o Groq recusa a frase em si (400, 413 ou 422) ou responde algo ilegível, vira "Não entendi". Se a sessão acabou, a conversa diz isso e vai para Entrar, como o resto do plano com conta.
 - O Groq respondendo 429 ou o teto do site estourado viram "Por hoje acabou a cota grátis da IA…"; o limite da pessoa vira "Por hoje você já fez os pedidos escritos…". Os botões continuam sempre.
 - O aviso "Para entender pedidos livres, o texto vai para um serviço de IA." aparece embaixo do campo só quando a IA está ligada: com conta e com a `GROQ_API_KEY` no servidor.
 - O CI monta o site com uma chave de mentira e confere que ela não aparece em `.next/static`.
@@ -235,7 +235,7 @@ Se ninguém usar, o botão sai sem deixar rastro no resto do app.
 
 - **Viagem:** `destino_id` já existe e passa a ser gravado. O fuso e a foto vêm do catálogo.
 - **Atividade:** `origem` e `sugestao_id` foram ligadas no PR 5, em `atividadeEntrada`, `interno.gravar_atividade` (que a `migrar_plano` usa), `ler_plano_ativo`, `linhas.ts` e o IndexedDB. Valem só na criação: editar não troca. A `sugestao_id` guarda o id do programa do catálogo, para a tela de detalhe (16) mostrar "Sugerida pelo assistente" no futuro.
-- **Nenhuma tabela nova:** o catálogo fica em arquivos, a conversa não é guardada e o Agora não fica no navegador. O limite dos pedidos livres fica no Redis, num tipo novo `pedido_livre` em `REGRAS` de `src/servidor/seguranca/limite.ts`, que recusa quando o Redis não responde.
+- **Nenhuma tabela nova:** o catálogo fica em arquivos, a conversa não é guardada e o Agora não fica no navegador. O limite dos pedidos livres fica no Redis, num tipo novo `pedido_livre` em `REGRAS` de `src/servidor/seguranca/limite.ts`. Como os outros limites, ele deixa passar quando o Redis não responde a tempo; quem fecha é o teto do site.
 - **Sugestões:** feito no PR 6. A lista junta dois formatos (`SugestaoParaVoce`), a chave vem de `idDaSugestao`, e os programas entram na reserva de lugares. No PR 7, a reserva e a `cabeNoRitmo` foram para `src/dominio/reserva-de-lugares.ts`, que o assistente também usa.
 - **Erro ao adicionar:** tratado no PR 6: o Adicionar de um programa mostra o erro no alto do Início.
 - **Rotas:** `/assistente` entra em `PAGINAS_DO_PLANEJADOR` (`src/servidor/escolha-de-entrada.ts`).

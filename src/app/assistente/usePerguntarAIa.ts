@@ -1,12 +1,13 @@
 "use client";
 
 import { useModoDoPlano } from "@/repositorio/ProvedorDoRepositorio";
+import { irParaEntrar } from "@/repositorio/remoto/repositorio-remoto";
 import { entenderPedidoLivre } from "@/servidor/acoes/assistente";
-import { filtroOuMotivo } from "./perguntar-a-ia";
+import { perguntarPeloServidor } from "./perguntar-a-ia";
 import type { PerguntarAIa } from "./useConversa";
 
 /** O pedido livre que as palavras-chave não entenderam, pela ação protegida do servidor. */
-const perguntarAIaNoServidor: PerguntarAIa = async (frase) => filtroOuMotivo(await entenderPedidoLivre({ frase }));
+const perguntarAIaNoServidor: PerguntarAIa = (frase) => perguntarPeloServidor(frase, entenderPedidoLivre, irParaEntrar);
 
 /**
  * A IA dos pedidos livres, ou null quando ela não vale: sem a chave no servidor (`iaNoServidor`,

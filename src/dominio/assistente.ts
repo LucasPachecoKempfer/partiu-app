@@ -9,6 +9,7 @@ import {
   respeitaRitmo,
   turnoJaComecou,
   vagasLivres,
+  VAGAS_DA_DURACAO,
   VAGAS_POR_TURNO,
   type AtividadeNoPlano,
   type OcupacaoDia,
@@ -250,8 +251,8 @@ export function diasComProgramaAoArLivre(contexto: ContextoDoAssistente<Atividad
 }
 
 /**
- * Para cada programa ao ar livre do dia, um coberto que faz sentido no mesmo turno e ainda não
- * está no plano, sem repetir. Quem não tem troca fica de fora.
+ * Para cada programa ao ar livre do dia, um coberto que faz sentido no mesmo turno, cabe no lugar
+ * dele e ainda não está no plano, sem repetir. Quem não tem troca fica de fora.
  */
 export function trocasParaChuva<T extends AtividadeDoAssistente, P extends ProgramaDoAssistente>(
   data: string,
@@ -264,12 +265,32 @@ export function trocasParaChuva<T extends AtividadeDoAssistente, P extends Progr
   const usados = new Set<string>();
   const trocas: TrocaParaChuva<T, P>[] = [];
   for (const atividade of programasAoArLivre(data, contexto)) {
-    const programa = cobertos.find((coberto) => coberto.turnos.includes(atividade.turno) && !usados.has(coberto.id));
+    const programa = cobertos.find(
+      (coberto) =>
+        coberto.turnos.includes(atividade.turno) &&
+        !usados.has(coberto.id) &&
+        cabeNaTroca({ ...atividade, data }, coberto, contexto),
+    );
     if (!programa) continue;
     usados.add(programa.id);
     trocas.push({ atividade, programa });
   }
   return trocas;
+}
+
+/**
+ * O programa que entra cabe no turno da atividade que sai? Valem as vagas livres do turno mais as
+ * dela: um museu de turno todo não entra no lugar de um rapidinho se o turno tem mais coisa.
+ */
+export function cabeNaTroca(
+  sai: AtividadeNoPlano & { data: string; turno: Turno },
+  entra: ProgramaSugerivel,
+  contexto: Pick<ContextoDoAssistente<AtividadeDoAssistente>, "atividades" | "bloqueados">,
+): boolean {
+  if (sai.duracao === "dia_todo" || entra.duracao === "dia_todo") return false;
+  const dia = montarOcupacao(contexto.atividades, contexto.bloqueados).get(sai.data);
+  const vagasDepoisDaSaida = vagasLivres(dia, sai.turno) + VAGAS_DA_DURACAO[sai.duracao];
+  return VAGAS_DA_DURACAO[entra.duracao] <= vagasDepoisDaSaida;
 }
 
 /** "Hoje", "Amanhã" ou "Sáb, 26": o rótulo curto de um dia nos botões da conversa. */

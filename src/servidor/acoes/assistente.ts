@@ -14,17 +14,19 @@ import { chaveDaIa } from "../ambiente";
 import { traduzirPedido } from "../assistente/tradutor";
 import { criarRepositorioNoBanco } from "../plano/repositorio-no-banco";
 import { descreverRecusaDaValidacao } from "../seguranca/descrever-erro";
-import { CotaDaIaEsgotada, exigirCotaDaIaDoSite } from "../seguranca/limite";
+import { CotaDaIaEsgotada, CotaDaIaSemResposta, exigirCotaDaIaDoSite } from "../seguranca/limite";
 import { acaoProtegida } from "./protegida";
 
 /**
- * O que o assistente faz com a resposta: mostra os programas do filtro, diz que não entendeu, ou
- * avisa que a cota grátis da IA acabou por hoje. Nos três casos, os botões continuam lá.
+ * O que o assistente faz com a resposta: mostra os programas do filtro, diz que não entendeu,
+ * avisa que a cota grátis da IA acabou por hoje ou que a IA não respondeu. Em todos os casos, os
+ * botões continuam lá.
  */
 export type PedidoLivreEntendido =
   | { tipo: "entendido"; filtro: FiltroDoPedido }
   | { tipo: "nao_entendi" }
-  | { tipo: "cota_esgotada" };
+  | { tipo: "cota_esgotada" }
+  | { tipo: "fora_do_ar" };
 
 const NAO_ENTENDI = { tipo: "nao_entendi" } as const;
 
@@ -53,6 +55,7 @@ export const entenderPedidoLivre = acaoProtegida(
       await exigirCotaDaIaDoSite();
     } catch (erro) {
       if (erro instanceof CotaDaIaEsgotada) return { tipo: "cota_esgotada" };
+      if (erro instanceof CotaDaIaSemResposta) return { tipo: "fora_do_ar" };
       throw erro;
     }
     return perguntarAIa(frase, opcoes);
@@ -63,6 +66,7 @@ async function perguntarAIa(frase: string, opcoes: OpcoesParaAIa): Promise<Pedid
   const esquema = esquemaDaRespostaDaIa(opcoes);
   const traducao = await traduzirPedido(frase, instrucoesParaAIa(opcoes), esquemaJsonDaResposta(esquema));
   if (traducao.tipo === "cota_esgotada") return { tipo: "cota_esgotada" };
+  if (traducao.tipo === "fora_do_ar") return { tipo: "fora_do_ar" };
   if (traducao.tipo === "falhou") return NAO_ENTENDI;
 
   const leitura = esquema.safeParse(traducao.json);

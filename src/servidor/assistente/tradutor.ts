@@ -22,6 +22,15 @@ export type Traducao =
   | { tipo: "resposta"; json: unknown }
   /** O Groq respondeu 429: acabou a cota grátis do minuto ou do dia. */
   | { tipo: "cota_esgotada" }
+  /**
+   * Não deu para falar com o Groq: não respondeu a tempo, teve um erro do lado dele (5xx) ou
+   * recusou o nosso acesso (a chave ou o modelo). Reescrever a frase não adiantaria.
+   */
+  | { tipo: "fora_do_ar" }
+  /**
+   * O Groq recusou esta frase (não fechou o esquema) ou respondeu sem um JSON que dê para ler, ou
+   * falta a chave no servidor.
+   */
   | { tipo: "falhou" };
 
 export async function traduzirPedido(
@@ -40,16 +49,48 @@ export async function traduzirPedido(
       cache: "no-store",
     });
     if (resposta.status === 429) return { tipo: "cota_esgotada" };
-    if (!resposta.ok) {
-      // Só o código: o corpo do erro pode repetir a frase da pessoa.
-      console.error("IA dos pedidos livres respondeu com erro.", resposta.status);
-      return { tipo: "falhou" };
-    }
-    return lerResposta(await resposta.json());
+    if (!resposta.ok) return respostaComErro(resposta.status);
+    return lerResposta(await corpoComoJson(resposta));
   } catch (erro) {
     console.error("IA dos pedidos livres fora do ar ou demorou demais.", descreverErro(erro));
+    return { tipo: "fora_do_ar" };
+  }
+}
+
+/**
+ * Um corpo que nem é JSON é resposta ruim, e vai para lerResposta como vazio. O tempo esgotado ou a
+ * conexão que cai no meio da leitura seguem como erro, para o catch de fora: é "fora do ar".
+ */
+async function corpoComoJson(resposta: Response): Promise<unknown> {
+  try {
+    return await resposta.json();
+  } catch (erro) {
+    if (erro instanceof SyntaxError) return null;
+    throw erro;
+  }
+}
+
+/** Os códigos com que o Groq recusa a frase em si (por exemplo, quando não consegue fechar o esquema). */
+const RECUSAS_DA_FRASE = new Set([400, 413, 422]);
+/** 401 e 403 são a chave; 404, o modelo. Quem cuida do site precisa ver. */
+const RECUSAS_DO_ACESSO = new Set([401, 403, 404]);
+
+/** Só o código vai para o log: o corpo do erro pode repetir a frase da pessoa. */
+function respostaComErro(status: number): Traducao {
+  if (status >= 500) {
+    console.error("IA dos pedidos livres com erro do lado do Groq.", status);
+    return { tipo: "fora_do_ar" };
+  }
+  if (RECUSAS_DA_FRASE.has(status)) {
+    console.error("IA dos pedidos livres recusou a frase.", status);
     return { tipo: "falhou" };
   }
+  if (RECUSAS_DO_ACESSO.has(status)) {
+    console.error("IA dos pedidos livres recusou o acesso: confira a chave e o modelo.", status);
+  } else {
+    console.error("IA dos pedidos livres respondeu com erro.", status);
+  }
+  return { tipo: "fora_do_ar" };
 }
 
 function corpoDoPedido(frase: string, instrucoes: string, esquemaDaResposta: Record<string, unknown>) {

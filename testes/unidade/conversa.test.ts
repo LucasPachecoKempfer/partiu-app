@@ -123,6 +123,37 @@ describe("texto livre", () => {
     expect(naoEntendeu("limite_da_pessoa").texto).toMatch(/^Por hoje você já fez os pedidos escritos/);
     expect(naoEntendeu("cota_do_site").texto).toMatch(/^Por hoje acabou a cota grátis da IA/);
     expect(rotulos(naoEntendeu("cota_do_site").chips)).toEqual(rotulos(ATALHOS));
+    expect(naoEntendeu("fora_do_ar").texto).toMatch(/^Não consegui falar agora com a IA/);
+    expect(rotulos(naoEntendeu("fora_do_ar").chips)).toEqual(rotulos(ATALHOS));
+  });
+
+  it("com a sessão que acabou, diz isso e não oferece botões: a página está indo para Entrar", () => {
+    const sessaoAcabou = naoEntendeu("sessao_acabou");
+    expect(sessaoAcabou.texto).toBe("Sua sessão terminou. Entre de novo para continuar.");
+    expect(sessaoAcabou.chips).toEqual([]);
+  });
+
+  describe("pedido de vários dias", () => {
+    const deGracaANoite = { turno: "noite", categoria: null, gosto: null, preco: "de_graca", programaId: null } as const;
+
+    function textoPara(dias: string[], turno: "noite" | null = "noite") {
+      const filtro = { ...deGracaANoite, dias, turno };
+      return responderAoFiltro<AtividadeDeTeste, ProgramaDeTeste>(filtro, contexto(), CATALOGO).texto;
+    }
+
+    it("um sábado e o domingo seguinte são o fim de semana", () => {
+      expect(entendido("algo de graça no fim de semana à noite").texto).toBe(
+        "Achei dois programas para o fim de semana, à noite. Todos de graça.",
+      );
+      expect(textoPara(["2026-12-26", "2026-12-27"], null)).toMatch(/ para o fim de semana\. /);
+    });
+
+    it("outros dias, como os três próximos que a IA entende, não viram fim de semana", () => {
+      expect(textoPara(["2026-12-23", "2026-12-24", "2026-12-25"])).toBe(
+        "Achei dois programas para os dias que você pediu, à noite. Todos de graça.",
+      );
+      expect(textoPara(["2026-12-27", "2026-12-28"])).toMatch(/ para os dias que você pediu, à noite\. /);
+    });
   });
 });
 

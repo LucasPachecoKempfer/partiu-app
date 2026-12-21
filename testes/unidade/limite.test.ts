@@ -1,5 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { CotaDaIaEsgotada, exigirCotaDaIaDoSite, exigirDentroDoLimite, LimiteExcedido } from "@/servidor/seguranca/limite";
+import {
+  CotaDaIaEsgotada,
+  CotaDaIaSemResposta,
+  exigirCotaDaIaDoSite,
+  exigirDentroDoLimite,
+  LimiteExcedido,
+} from "@/servidor/seguranca/limite";
 
 // O limitador do Upstash e o Redis de mentira: o teste com o Redis de verdade é testes/seguranca/limite.test.ts.
 const falsos = vi.hoisted(() => ({ limit: vi.fn(), set: vi.fn() }));
@@ -66,7 +72,8 @@ describe("a cota grátis da IA do site inteiro", () => {
 
   it("ao contrário dos outros limites, o Redis sem resposta fecha: sem saber o gasto, nada vai para a IA", async () => {
     falsos.limit.mockResolvedValue({ success: true, reset: Date.now(), reason: "timeout" });
-    await expect(exigirCotaDaIaDoSite()).rejects.toBeInstanceOf(CotaDaIaEsgotada);
+    // Outro erro, e não CotaDaIaEsgotada: a cota pode não ter acabado, e a pessoa não deve ler isso.
+    await expect(exigirCotaDaIaDoSite()).rejects.toBeInstanceOf(CotaDaIaSemResposta);
     expect(console.error).toHaveBeenCalledWith("Cota da IA sem resposta do Redis: o pedido não foi para a IA.");
   });
 });

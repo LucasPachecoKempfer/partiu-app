@@ -9,7 +9,13 @@ import { RECIFE } from "@/catalogo/destinos/recife";
 import { RIO_DE_JANEIRO } from "@/catalogo/destinos/rio-de-janeiro";
 import { SALVADOR } from "@/catalogo/destinos/salvador";
 import type { Destino } from "@/catalogo/esquema";
-import { entenderPedido, FILTRO_VAZIO, normalizar, type ContextoDoPedido } from "@/dominio/pedido-livre";
+import {
+  entenderPedido,
+  FILTRO_VAZIO,
+  normalizar,
+  saoUmFimDeSemana,
+  type ContextoDoPedido,
+} from "@/dominio/pedido-livre";
 
 // Férias de segunda, 21, a quinta, 31 de dezembro de 2026; hoje é terça, 22.
 const CONTEXTO = {
@@ -252,5 +258,16 @@ describe("entenderPedido", () => {
 describe("normalizar", () => {
   it("tira acento, pontuação e maiúsculas", () => {
     expect(normalizar("  Pôr-do-Sol, à NOITE!  ")).toBe("por do sol a noite");
+  });
+});
+
+describe("são um fim de semana", () => {
+  it("só um sábado e o domingo logo depois, nessa ordem", () => {
+    expect(saoUmFimDeSemana(["2026-12-26", "2026-12-27"])).toBe(true);
+    expect(saoUmFimDeSemana(["2026-12-27", "2026-12-26"])).toBe(false); // domingo antes do sábado
+    expect(saoUmFimDeSemana(["2026-12-27", "2026-12-28"])).toBe(false); // domingo e segunda
+    expect(saoUmFimDeSemana(["2026-12-26", "2026-12-27", "2026-12-28"])).toBe(false); // até segunda
+    expect(saoUmFimDeSemana(["2026-12-26", "2027-01-02"])).toBe(false); // dois sábados
+    expect(saoUmFimDeSemana(["2026-12-26"])).toBe(false);
   });
 });
