@@ -10,19 +10,24 @@ import type { LugarSugerido } from "@/dominio/reserva-de-lugares";
 import type { AtividadeEntrada } from "@/esquemas/atividade";
 import type { PlanoCarregado } from "@/ganchos/useCronograma";
 import type { Atividade } from "@/repositorio/tipos";
-import type { AvisoComDesfazer } from "./aviso-com-desfazer";
+import { tocarNoDesfazer, type AvisoComDesfazer } from "./aviso-com-desfazer";
+import { criarUmaGravacaoPorVez } from "./uma-gravacao-por-vez";
 
 type Desfazeres = {
   aoAdicionar: (novas: AtividadeEntrada[]) => Promise<Atividade[]>;
-  aoVoltarComoEstava: (anterior: Atividade) => void;
-  aoDesfazerAdicionar: (ids: string[]) => void;
-  aoDesbloquearTurno: (bloqueioId: string) => void;
+  aoVoltarComoEstava: (anterior: Atividade) => Promise<Atividade | null>;
+  /** Devolve se deu certo. */
+  aoDesfazerAdicionar: (ids: string[]) => Promise<boolean>;
+  aoDesbloquearTurno: (bloqueioId: string) => Promise<void>;
 };
 
 /**
  * O que o Início e a tela do Assistente gravam fora da gaveta: o aviso com Desfazer depois de
  * cada gravação, o erro no alto da tela quando um Adicionar falha e o próprio Adicionar de um
  * programa do catálogo.
+ *
+ * `umaGravacaoPorVez` segura os toques enquanto uma gravação não volta (./uma-gravacao-por-vez.ts),
+ * e `gravando` deixa os botões apagados enquanto isso.
  */
 export function useGravacoesComDesfazer(plano: PlanoCarregado, acoes: Desfazeres) {
   const { viagem, atividades } = plano;
@@ -30,6 +35,9 @@ export function useGravacoesComDesfazer(plano: PlanoCarregado, acoes: Desfazeres
   const [erro, setErro] = useState<string | null>(null);
   // Estável: o aviso recomeça a contagem se o aoSumir mudar a cada render (AvisoDesfazer).
   const esconderAviso = useCallback(() => setAviso(null), []);
+  const [gravando, setGravando] = useState(false);
+  const [trava] = useState(() => criarUmaGravacaoPorVez(setGravando));
+  const umaGravacaoPorVez = trava.gravar;
 
   /** Antes de uma gravação nova, o aviso e o erro da anterior saem da tela. */
   function limpar() {
@@ -55,22 +63,11 @@ export function useGravacoesComDesfazer(plano: PlanoCarregado, acoes: Desfazeres
   }
 
   function desfazer(avisoDesfeito: AvisoComDesfazer) {
-    setAviso(null);
-    switch (avisoDesfeito.desfazer) {
-      case "voltar_como_estava":
-        acoes.aoVoltarComoEstava(avisoDesfeito.anterior);
-        break;
-      case "apagar":
-        acoes.aoDesfazerAdicionar(avisoDesfeito.salvas.map((atividade) => atividade.id));
-        break;
-      case "trocar":
-        acoes.aoVoltarComoEstava(avisoDesfeito.anterior);
-        acoes.aoDesfazerAdicionar([avisoDesfeito.nova.id]);
-        break;
-      case "desbloquear":
-        acoes.aoDesbloquearTurno(avisoDesfeito.bloqueio.id);
-        break;
-    }
+    void tocarNoDesfazer(avisoDesfeito, trava, { esconderAviso, mostrarErro: setErro }, {
+      voltarComoEstava: acoes.aoVoltarComoEstava,
+      apagar: acoes.aoDesfazerAdicionar,
+      desbloquearTurno: acoes.aoDesbloquearTurno,
+    });
   }
 
   return {
@@ -82,5 +79,7 @@ export function useGravacoesComDesfazer(plano: PlanoCarregado, acoes: Desfazeres
     limpar,
     adicionarPrograma,
     desfazer,
+    gravando,
+    umaGravacaoPorVez,
   };
 }

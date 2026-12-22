@@ -9,6 +9,7 @@ import { RIO_DE_JANEIRO } from "@/catalogo/destinos/rio-de-janeiro";
 import type { AtividadeEntrada } from "@/esquemas/atividade";
 import { planoDoNavegador, type PlanoDoNavegador } from "@/esquemas/plano-do-navegador";
 import type { ViagemEntrada } from "@/esquemas/viagem";
+import { ErroAoAbrir } from "@/repositorio/erros";
 import { criarRepositorioLocal, type RepositorioLocal } from "@/repositorio/local/repositorio-local";
 import { levarPlanoDoNavegador, type DependenciasDaMigracao } from "@/repositorio/migracao/levar-plano";
 import type { Viagem } from "@/repositorio/tipos";
@@ -93,6 +94,30 @@ describe("levar o plano do navegador para a conta", () => {
   it("sem plano no navegador, não chama o servidor", async () => {
     await expect(levarPlanoDoNavegador(dependencias)).resolves.toBe("sem_plano_no_navegador");
     expect(enviado).toBeNull();
+  });
+
+  it.each([
+    ["SecurityError", new DOMException("bloqueado", "SecurityError")],
+    ["InvalidStateError", new DOMException("bloqueado", "InvalidStateError")],
+    ["sem IndexedDB nenhum", new ErroAoAbrir("armazenamento_bloqueado", "sem banco")],
+  ])("sem armazenamento (janela anônima, %s), não há plano para levar", async (_caso, erro) => {
+    vi.spyOn(local, "listarViagens").mockRejectedValue(erro);
+    await expect(levarPlanoDoNavegador(dependencias)).resolves.toBe("sem_plano_no_navegador");
+    expect(enviado).toBeNull();
+  });
+
+  // Os erros que o repositório local lança de verdade: o tempo esgotado vira ErroAoAbrir("outra_aba")
+  // (src/repositorio/local/banco.ts), e o plano salvo por uma versão mais nova vem como VersionError.
+  it.each([
+    ["outra aba segurando o banco", new ErroAoAbrir("outra_aba", "O plano salvo não respondeu a tempo.")],
+    ["plano salvo por uma versão mais nova", new DOMException("versão", "VersionError")],
+    ["um erro desconhecido", new Error("dados estragados")],
+  ])("quando a leitura falha (%s), registra e avisa que não deu para ler, em vez de dizer que não há plano", async (_caso, erro) => {
+    const registro = vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.spyOn(local, "listarViagens").mockRejectedValue(erro);
+    await expect(levarPlanoDoNavegador(dependencias)).resolves.toBe("nao_deu_para_ler");
+    expect(registro).toHaveBeenCalledWith("Não deu para ler o plano deste navegador", erro);
+    expect(dependencias.perguntarSeLeva).not.toHaveBeenCalled();
   });
 
   it("pergunta antes, com as viagens do navegador, a ativa primeiro", async () => {

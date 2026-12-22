@@ -100,8 +100,15 @@ export function useConversa({ plano, agora, catalogo, perguntasDispensadas, come
     }
     setOcupado(true);
     setMensagens((anteriores) => [...anteriores, pergunta]);
-    const deuCerto = await aoExecutar(acao);
-    setOcupado(false);
+    // Se a gravação lançar em vez de devolver false, a conversa não fica travada para sempre.
+    let deuCerto = false;
+    try {
+      deuCerto = await aoExecutar(acao);
+    } catch (erro) {
+      console.error("Não deu para gravar a escolha da conversa", acao, erro);
+    } finally {
+      setOcupado(false);
+    }
     setMensagens((anteriores) => [...anteriores, mensagemDoAssistente(deuCerto ? resposta : NAO_DEU)]);
   }
 

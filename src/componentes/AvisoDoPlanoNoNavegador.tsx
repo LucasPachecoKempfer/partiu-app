@@ -18,11 +18,19 @@ const TEXTOS: Record<NonNullable<SituacaoDoPlanoNoNavegador>, { mensagem: string
     mensagem: "Não deu para levar o plano deste navegador para a sua conta. Ele continua guardado aqui.",
     botao: "Tentar de novo",
   },
+  // Pode nem haver plano, então o texto não promete um. Os casos comuns: outra aba do Partiu
+  // segurando o banco, ou esta aba é de uma versão antiga do site. Recarregar resolve os dois,
+  // com as outras abas fechadas.
+  nao_deu_para_ler: {
+    mensagem:
+      "Não deu para conferir se este navegador guarda um plano feito sem conta. Feche as outras abas do Partiu e recarregue a página.",
+    botao: "Recarregar a página",
+  },
 };
 
 /**
  * Embaixo da navbar de quem tem conta, quando o plano deste navegador não foi para a conta: a
- * pessoa disse "Agora não" na pergunta, ou a migração falhou. Sem ele, a conta abriria vazia e o
+ * pessoa disse "Agora não" na pergunta, a migração falhou, ou não deu para ler este navegador. Sem ele, a conta abriria vazia e o
  * plano pareceria perdido. Levar dá certo e a página recarrega com o plano na conta.
  */
 export function AvisoDoPlanoNoNavegador() {
@@ -31,6 +39,10 @@ export function AvisoDoPlanoNoNavegador() {
   if (!situacao) return null;
 
   async function levar() {
+    if (situacao === "nao_deu_para_ler") {
+      window.location.reload();
+      return;
+    }
     setLevando(true);
     await levarAgora();
     setLevando(false);

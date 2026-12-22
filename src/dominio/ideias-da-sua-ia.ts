@@ -4,7 +4,7 @@ import { diasComTurnoLivre, type AtividadeDoAssistente, type ContextoDoAssistent
 import { dataExiste, dataPorExtenso, nomeDoDia } from "./datas";
 import { diaCorrente } from "./ficou-para-tras";
 import { normalizar } from "./pedido-livre";
-import type { ViagemNoPlano } from "./plano";
+import { contaNoPlano, type ViagemNoPlano } from "./plano";
 import {
   ROTULO_GOSTO,
   ROTULO_QUEM_VAI,
@@ -28,6 +28,12 @@ import {
 
 /** Uma resposta de dez ideias cabe com folga; mais que isso é engano ou colagem errada. */
 export const TAMANHO_MAXIMO_DA_RESPOSTA = 6000;
+/**
+ * O campo da resposta aceita o dobro do teto: colado maior que o teto, o texto chega inteiro (ou
+ * cortado, mas ainda acima do teto) à leitura, que avisa "grande demais". Com o campo no teto
+ * exato, o navegador cortaria a resposta calado, e a última linha entraria pela metade.
+ */
+export const TAMANHO_MAXIMO_DO_CAMPO = TAMANHO_MAXIMO_DA_RESPOSTA * 2;
 /** Quantas ideias o pedido pede e quantas a leitura aceita. */
 export const IDEIAS_PEDIDAS = 10;
 export const IDEIAS_ACEITAS = 12;
@@ -107,6 +113,52 @@ function primeirosTurnosLivres(contexto: Contexto): { data: string; turnos: Turn
     restantes -= turnos.length;
   }
   return dias;
+}
+
+/** Dia, turno e título: a mesma ideia numa resposta lida de novo tem a mesma chave. */
+export function chaveDaIdeia(ideia: Pick<IdeiaColada, "data" | "turno" | "titulo">): string {
+  return `${ideia.data} ${ideia.turno} ${ideia.titulo}`;
+}
+
+/**
+ * Ler de novo depois de adicionar. Uma linha da resposta nova que é uma ideia que já entrou por
+ * esta gaveta (mesma chave, e a atividade ainda no plano) volta como ideia, e a linha dela mostra
+ * "Adicionado" com o Desfazer, em vez de ficar de fora com "turno ocupado". Ela é separada antes
+ * da leitura: assim uma ideia nova no mesmo turno, mesmo vindo antes, continua ficando de fora.
+ *
+ * `adicionadas`: a chave de cada ideia que entrou pela gaveta e as ids das atividades dela.
+ */
+export function lerDeNovo(
+  texto: string,
+  contexto: Contexto,
+  adicionadas: ReadonlyMap<string, readonly string[]>,
+): LeituraDaResposta {
+  if (texto.length > TAMANHO_MAXIMO_DA_RESPOSTA) return { tipo: "grande_demais" };
+  const idsNoPlano = new Set(contexto.atividades.filter(contaNoPlano).map((atividade) => atividade.id));
+  const aindaNoPlano = (chave: string) => (adicionadas.get(chave) ?? []).some((id) => idsNoPlano.has(id));
+  const idsDaGaveta = new Set([...adicionadas.values()].flat());
+  // Cada linha é lida sozinha, sem as atividades da gaveta, só para saber de que ideia ela é.
+  const semAsDaGaveta = { ...contexto, atividades: contexto.atividades.filter((atividade) => !idsDaGaveta.has(atividade.id)) };
+
+  const voltaram: IdeiaColada[] = [];
+  const chavesQueVoltaram = new Set<string>();
+  const outrasLinhas = texto.split(/\r?\n/).map((conteudo, posicao) => {
+    const sozinha = lerRespostaDaSuaIa(conteudo, semAsDaGaveta);
+    const ideia = sozinha.tipo === "lida" ? sozinha.ideias[0] : undefined;
+    if (!ideia) return conteudo;
+    const chave = chaveDaIdeia(ideia);
+    if (chavesQueVoltaram.has(chave) || !aindaNoPlano(chave)) return conteudo;
+    chavesQueVoltaram.add(chave);
+    voltaram.push({ ...ideia, linha: posicao + 1 });
+    return ""; // a linha some da leitura do resto, e as outras não mudam de número
+  });
+  if (voltaram.length === 0) return lerRespostaDaSuaIa(texto, contexto);
+
+  // O resto é lido com o plano de verdade: o turno de quem voltou continua ocupado.
+  const resto = lerRespostaDaSuaIa(outrasLinhas.join("\n"), contexto);
+  const { ideias, descartadas } = resto.tipo === "lida" ? resto : { ideias: [], descartadas: [] };
+  const porLinha = (primeira: IdeiaColada, segunda: IdeiaColada) => primeira.linha - segunda.linha;
+  return { tipo: "lida", ideias: [...voltaram, ...ideias].sort(porLinha), descartadas };
 }
 
 /**

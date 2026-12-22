@@ -11,6 +11,7 @@ import type { TurnoBloqueadoEntrada } from "@/esquemas/turno-bloqueado";
 import type { PlanoCarregado } from "@/ganchos/useCronograma";
 import type { Atividade, TurnoBloqueado } from "@/repositorio/tipos";
 import type { AvisoComDesfazer } from "../aviso-com-desfazer";
+import type { UmaGravacaoPorVez } from "../uma-gravacao-por-vez";
 import type { AcoesDasOpcoes } from "./OpcoesDaConversa";
 
 /** O que os toques do assistente gravam. Quem falha já mostra o próprio erro e devolve null. */
@@ -21,6 +22,9 @@ export type GravacoesDoAssistente = {
   remarcar: (atividade: Atividade, destino: null) => Promise<Atividade | null>;
   bloquearTurno: (bloqueio: TurnoBloqueadoEntrada) => Promise<TurnoBloqueado | null>;
 };
+
+/** Os botões da lista; o `gravando` de AcoesDasOpcoes vem de quem segura um toque por vez. */
+export type BotoesDasOpcoes = Omit<AcoesDasOpcoes, "gravando">;
 
 export type DependenciasDasOpcoes = {
   plano: PlanoCarregado;
@@ -46,7 +50,7 @@ export function criarAcoesDasOpcoes({
   mostrarAviso,
   mostrarErro,
   limparAvisos,
-}: DependenciasDasOpcoes): AcoesDasOpcoes {
+}: DependenciasDasOpcoes): BotoesDasOpcoes {
   const { viagem, atividades } = plano;
 
   /** A versão de agora da atividade: a da resposta pode ter mudado desde que foi dita. */
@@ -114,5 +118,23 @@ export function criarAcoesDasOpcoes({
       if (!salva) return; // o erro já aparece na tela
       mostrarAviso({ desfazer: "voltar_como_estava", anterior: atual, mensagem: `${atual.titulo} foi para o Se der tempo.` });
     },
+  };
+}
+
+/**
+ * Adicionar, Trocar e Mover gravam um de cada vez (umaGravacaoPorVez, de useGravacoesComDesfazer);
+ * o x só guarda no navegador que a pessoa dispensou o programa, e não espera.
+ */
+export function comUmaGravacaoPorVez(
+  botoes: BotoesDasOpcoes,
+  umaGravacaoPorVez: UmaGravacaoPorVez["gravar"],
+  gravando: boolean,
+): AcoesDasOpcoes {
+  return {
+    ...botoes,
+    aoAdicionar: (opcao) => umaGravacaoPorVez(() => botoes.aoAdicionar(opcao)),
+    aoTrocar: (opcao) => umaGravacaoPorVez(() => botoes.aoTrocar(opcao)),
+    aoMover: (atividade) => umaGravacaoPorVez(() => botoes.aoMover(atividade)),
+    gravando,
   };
 }

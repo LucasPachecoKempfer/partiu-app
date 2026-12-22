@@ -2,6 +2,7 @@ import type { PlanoDoNavegador, ViagemDoNavegador } from "@/esquemas/plano-do-na
 import type { PlanoLevado } from "@/servidor/acoes/migracao";
 import type { Resultado } from "@/servidor/acoes/protegida";
 import { entradaDaAtividade, entradaDaViagem } from "../entradas";
+import { motivoDoErro } from "../erros";
 import type { RepositorioLocal } from "../local/repositorio-local";
 import type { Viagem } from "../tipos";
 import { dividirEmPartes } from "./partes-do-plano";
@@ -22,7 +23,8 @@ export type DependenciasDaMigracao = {
   tamanhoMaximoDaParte?: number;
 };
 
-export type DesfechoDaMigracao = "sem_plano_no_navegador" | "ficou_no_navegador" | "levado" | "falhou";
+/** `nao_deu_para_ler`: o IndexedDB deste navegador não abriu, e não dá para saber se há plano. */
+export type DesfechoDaMigracao = "sem_plano_no_navegador" | "ficou_no_navegador" | "levado" | "falhou" | "nao_deu_para_ler";
 
 /**
  * Leva o plano sem conta para a conta (docs/modelo-de-dados.md, "migração do plano sem conta"):
@@ -37,6 +39,7 @@ export type DesfechoDaMigracao = "sem_plano_no_navegador" | "ficou_no_navegador"
  */
 export async function levarPlanoDoNavegador(dependencias: DependenciasDaMigracao): Promise<DesfechoDaMigracao> {
   const plano = await lerPlanoDoNavegador(dependencias.local);
+  if (plano === "nao_deu_para_ler") return plano;
   if (!plano) return "sem_plano_no_navegador";
   if (!(await dependencias.perguntarSeLeva(plano.viagensDoNavegador))) return "ficou_no_navegador";
 
@@ -85,13 +88,20 @@ async function levarEmPartes(dependencias: DependenciasDaMigracao, viagens: Plan
 
 type PlanoLido = { viagens: PlanoDoNavegador; viagensDoNavegador: Viagem[]; ativa: Viagem | null };
 
-/** Tudo o que este navegador guarda, com a viagem ativa primeiro: se a conta não tem ativa, ela vira a ativa. */
-async function lerPlanoDoNavegador(local: RepositorioLocal): Promise<PlanoLido | null> {
+/**
+ * Tudo o que este navegador guarda, com a viagem ativa primeiro: se a conta não tem ativa, ela vira
+ * a ativa. Sem armazenamento (janela anônima), não há plano sem conta para levar. Qualquer outra
+ * falha (outra aba segurando o banco, versão mais nova, dados estragados) pode estar escondendo um
+ * plano, e o aviso embaixo da navbar pede para recarregar a página.
+ */
+async function lerPlanoDoNavegador(local: RepositorioLocal): Promise<PlanoLido | null | "nao_deu_para_ler"> {
   let viagens: Viagem[];
   try {
     viagens = await local.listarViagens();
-  } catch {
-    return null; // sem armazenamento (janela anônima): não há plano sem conta para levar
+  } catch (erro) {
+    if (motivoDoErro(erro) === "armazenamento_bloqueado") return null;
+    console.error("Não deu para ler o plano deste navegador", erro);
+    return "nao_deu_para_ler";
   }
   if (viagens.length === 0) return null;
 

@@ -1,8 +1,9 @@
 import Image, { type StaticImageData } from "next/image";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ROTULO_FAIXA_DE_PRECO } from "@/catalogo/esquema";
 import { Botao, BotaoIcone } from "@/componentes/Botao";
 import { Etiqueta } from "@/componentes/Etiqueta";
+import { focoSePerdeu, foiOUltimoToque, marcarToque } from "@/componentes/foco";
 import { Icone } from "@/componentes/Icone";
 import { fraseDaSugestao, idDaSugestao, quandoDaSugestao } from "@/dominio/sugestoes";
 import { ROTULO_CATEGORIA, ROTULO_TURNO, type Categoria } from "@/dominio/tipos";
@@ -58,6 +59,8 @@ const ESCONDIDA_NA_LATERAL_ESTREITA = "lg:max-xl:hidden";
 type AcoesDaSugestao = {
   aoAdicionar: (sugestao: SugestaoNaTela) => void;
   aoDispensar: (sugestao: SugestaoNaTela) => void;
+  /** Uma gravação ainda não voltou: o Adicionar espera. */
+  gravando: boolean;
 };
 
 /**
@@ -69,6 +72,7 @@ export function SugestoesParaVoce({
   sugestoes,
   aoAdicionar,
   aoDispensar,
+  gravando,
   aoGuardarIdeia,
 }: { sugestoes: SugestaoNaTela[]; aoGuardarIdeia: () => void } & AcoesDaSugestao) {
   const [mostrarTodas, setMostrarTodas] = useState(false);
@@ -77,7 +81,8 @@ export function SugestoesParaVoce({
   const posicao = posicaoDoDestaque(ids, destaque);
   const [primeira, ...outras] = comecandoPor(sugestoes, posicao);
   const menores = mostrarTodas ? outras : outras.slice(0, QUANTAS_MENORES);
-  const acoes = { aoAdicionar, aoDispensar };
+  const acoes = { aoAdicionar, aoDispensar, gravando };
+  const { coluna, titulo } = useFocoNoTituloQuandoUmCartaoSome(ids);
   const sobramNaLateralLarga = outras.length > QUANTAS_MENORES;
   const sobramNaLateralEstreita = outras.length > QUANTAS_MENORES - 1;
   // O convite ocupa o lugar de uma menor e some quando a coluna enche, que na lateral
@@ -86,9 +91,14 @@ export function SugestoesParaVoce({
   const sobraEspacoNaLateralEstreita = outras.length < QUANTAS_MENORES - 1;
 
   return (
-    <aside aria-labelledby="titulo-das-sugestoes" className="flex flex-col gap-3">
+    <aside
+      ref={coluna}
+      onClickCapture={(evento) => marcarToque(evento.currentTarget)}
+      aria-labelledby="titulo-das-sugestoes"
+      className="flex flex-col gap-3"
+    >
       <div className="mb-0.5 flex min-h-9 items-center justify-between gap-3">
-        <h2 id="titulo-das-sugestoes" className="text-titulo-secao">
+        <h2 id="titulo-das-sugestoes" ref={titulo} tabIndex={-1} className="text-titulo-secao">
           Sugestões para você
         </h2>
         {sugestoes.length === 1 && <span className="text-menor text-texto-suave">1 sugestão</span>}
@@ -139,6 +149,24 @@ export function SugestoesParaVoce({
 }
 
 /**
+ * Depois de Adicionar ou Agora não, o cartão tocado sai da lista e o foco iria para o topo da
+ * página. Ele vai para o título da coluna, de onde a pessoa segue para as próximas sugestões.
+ * Só quando o toque foi nesta coluna: um Adicionar ou Agora não no assistente também tira cartões.
+ */
+function useFocoNoTituloQuandoUmCartaoSome(ids: readonly string[]) {
+  const coluna = useRef<HTMLElement>(null);
+  const titulo = useRef<HTMLHeadingElement>(null);
+  const chave = ids.join(" ");
+  const chaveAntes = useRef(chave);
+  useEffect(() => {
+    if (chave === chaveAntes.current) return;
+    chaveAntes.current = chave;
+    if (foiOUltimoToque(coluna.current) && focoSePerdeu()) titulo.current?.focus();
+  }, [chave]);
+  return { coluna, titulo };
+}
+
+/**
  * "‹ 2 de 8 ›", como o "1 de 8" da prancha 03: as setas trocam a sugestão do cartão grande sem
  * dispensar nenhuma, para a pessoa ver as próximas sem tocar em "Agora não".
  */
@@ -163,7 +191,7 @@ function SetasDasSugestoes({
   );
 }
 
-function SugestaoGrande({ sugestao, aoAdicionar, aoDispensar }: { sugestao: SugestaoNaTela } & AcoesDaSugestao) {
+function SugestaoGrande({ sugestao, aoAdicionar, aoDispensar, gravando }: { sugestao: SugestaoNaTela } & AcoesDaSugestao) {
   const cartao = noCartao(sugestao);
   return (
     <article className="overflow-hidden rounded-[24px] border border-borda bg-cartao">
@@ -185,7 +213,7 @@ function SugestaoGrande({ sugestao, aoAdicionar, aoDispensar }: { sugestao: Suge
           <Botao variante="secundario" onClick={() => aoDispensar(sugestao)} aria-label={`Agora não: ${cartao.titulo}`}>
             Agora não
           </Botao>
-          <Botao onClick={() => aoAdicionar(sugestao)} aria-label={`Adicionar ${cartao.titulo}`}>
+          <Botao onClick={() => aoAdicionar(sugestao)} disabled={gravando} aria-label={`Adicionar ${cartao.titulo}`}>
             Adicionar
           </Botao>
         </div>
@@ -210,7 +238,7 @@ function EtiquetasDaSugestao({ sugestao }: { sugestao: SugestaoNaTela }) {
   );
 }
 
-function SugestaoMenor({ sugestao, aoAdicionar, aoDispensar }: { sugestao: SugestaoNaTela } & AcoesDaSugestao) {
+function SugestaoMenor({ sugestao, aoAdicionar, aoDispensar, gravando }: { sugestao: SugestaoNaTela } & AcoesDaSugestao) {
   const { lugar, origem } = sugestao;
   const cartao = noCartao(sugestao);
   return (
@@ -226,7 +254,13 @@ function SugestaoMenor({ sugestao, aoAdicionar, aoDispensar }: { sugestao: Suges
         </p>
       </div>
       <BotaoIcone icone="x" rotulo={`Agora não: ${cartao.titulo}`} onClick={() => aoDispensar(sugestao)} />
-      <BotaoIcone icone="mais" rotulo={`Adicionar ${cartao.titulo}`} destaque onClick={() => aoAdicionar(sugestao)} />
+      <BotaoIcone
+        icone="mais"
+        rotulo={`Adicionar ${cartao.titulo}`}
+        destaque
+        disabled={gravando}
+        onClick={() => aoAdicionar(sugestao)}
+      />
     </article>
   );
 }

@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
   atividadeDaIdeia,
+  chaveDaIdeia,
   ideiaAindaCabe,
   IDEIAS_ACEITAS,
+  lerDeNovo,
   lerRespostaDaSuaIa,
   pedidoParaSuaIa,
   TAMANHO_MAXIMO_DA_RESPOSTA,
+  TAMANHO_MAXIMO_DO_CAMPO,
   TURNOS_NO_PEDIDO,
   type IdeiaColada,
   type LeituraDaResposta,
@@ -178,9 +181,107 @@ describe("a resposta colada", () => {
     expect(lerRespostaDaSuaIa(enorme, noPlano())).toEqual({ tipo: "grande_demais" });
   });
 
+  it("aceita até o teto exato, e um caractere a mais já é grande demais", () => {
+    const linha = "2026-12-23 | tarde | cultura | Museu";
+    const noTeto = linha + " ".repeat(TAMANHO_MAXIMO_DA_RESPOSTA - linha.length);
+    expect(lerRespostaDaSuaIa(noTeto, noPlano()).tipo).toBe("lida");
+    expect(lerRespostaDaSuaIa(noTeto + " ", noPlano())).toEqual({ tipo: "grande_demais" });
+  });
+
+  it("o campo aceita mais que o teto: o que ele corta ainda passa do teto e recebe o aviso", () => {
+    // Com o campo no teto exato, o navegador cortaria calado e a última linha entraria pela metade.
+    expect(TAMANHO_MAXIMO_DO_CAMPO).toBeGreaterThan(TAMANHO_MAXIMO_DA_RESPOSTA);
+    expect(lerRespostaDaSuaIa("x".repeat(TAMANHO_MAXIMO_DO_CAMPO), noPlano())).toEqual({ tipo: "grande_demais" });
+  });
+
   it("sem nenhuma linha no formato, diz que não achou nada", () => {
     expect(lerRespostaDaSuaIa("Desculpe, não posso ajudar com isso.", noPlano())).toEqual({ tipo: "vazia" });
     expect(lerRespostaDaSuaIa("", noPlano())).toEqual({ tipo: "vazia" });
+  });
+});
+
+describe("ler de novo depois de adicionar", () => {
+  const RESPOSTA = "2026-12-23 | tarde | cultura | Museu de Arte do Rio";
+  const queEntrou = atividade("da-gaveta", "2026-12-23", "tarde", { titulo: "Museu de Arte do Rio" });
+
+  const chaveDoMuseu = chaveDaIdeia({ data: "2026-12-23", turno: "tarde", titulo: "Museu de Arte do Rio" });
+  const DA_GAVETA = new Map([[chaveDoMuseu, ["da-gaveta"]]]);
+
+  function lidaDeNovo(texto: string, atividades: AtividadeDeTeste[], adicionadas: ReadonlyMap<string, string[]>) {
+    const leitura = lerDeNovo(texto, noPlano(atividades), adicionadas);
+    if (leitura.tipo !== "lida") throw new Error(`Esperava a resposta lida, veio ${leitura.tipo}`);
+    return leitura;
+  }
+
+  it("a ideia que entrou por esta gaveta volta na leitura nova, com a mesma chave", () => {
+    const deNovo = lidaDeNovo(RESPOSTA, [queEntrou], DA_GAVETA);
+    expect(deNovo.descartadas).toEqual([]);
+    expect(deNovo.ideias.map(chaveDaIdeia)).toEqual(lida(RESPOSTA).ideias.map(chaveDaIdeia));
+  });
+
+  it("o que entrou por fora da gaveta continua ocupando o turno", () => {
+    const deNovo = lidaDeNovo(RESPOSTA, [queEntrou], new Map());
+    expect(deNovo.ideias).toEqual([]);
+    expect(motivos(deNovo)).toHaveLength(1);
+  });
+
+  it("uma ideia nova no turno da que entrou fica de fora, mesmo vindo antes dela", () => {
+    const deNovo = lidaDeNovo(`2026-12-23 | tarde | ar livre | Parque Lage\n${RESPOSTA}`, [queEntrou], DA_GAVETA);
+    expect(deNovo.ideias.map((ideia) => [ideia.linha, ideia.titulo])).toEqual([[2, "Museu de Arte do Rio"]]);
+    expect(deNovo.descartadas.map((descartada) => descartada.linha)).toEqual([1]);
+  });
+
+  it("as outras ideias da resposta nova continuam com o número da linha delas", () => {
+    const texto = `${RESPOSTA}\n2026-12-24 | manha | ar livre | Parque Lage`;
+    const deNovo = lidaDeNovo(texto, [queEntrou], DA_GAVETA);
+    expect(deNovo.ideias.map((ideia) => [ideia.linha, ideia.titulo])).toEqual([
+      [1, "Museu de Arte do Rio"],
+      [2, "Parque Lage"],
+    ]);
+  });
+
+  it("depois do Desfazer a atividade saiu do plano, e a ideia é lida como nova", () => {
+    const deNovo = lidaDeNovo(`2026-12-23 | tarde | ar livre | Parque Lage\n${RESPOSTA}`, [], DA_GAVETA);
+    expect(deNovo.ideias.map((ideia) => ideia.titulo)).toEqual(["Parque Lage"]);
+    expect(deNovo.descartadas.map((descartada) => descartada.linha)).toEqual([2]);
+  });
+
+  it("a resposta grande demais é recusada também ao ler de novo, mesmo trazendo a ideia que entrou", () => {
+    const enorme = `${RESPOSTA}\n${"x".repeat(TAMANHO_MAXIMO_DA_RESPOSTA)}`;
+    expect(lerDeNovo(enorme, noPlano([queEntrou]), DA_GAVETA)).toEqual({ tipo: "grande_demais" });
+  });
+
+  it("sem a ideia que entrou na resposta nova, o turno dela continua ocupado", () => {
+    const deNovo = lidaDeNovo("2026-12-23 | tarde | ar livre | Parque Lage", [queEntrou], DA_GAVETA);
+    expect(deNovo.ideias).toEqual([]);
+    expect(deNovo.descartadas.map((descartada) => descartada.linha)).toEqual([1]);
+  });
+
+  it("a mesma ideia repetida pela IA volta uma vez só, e a cópia fica de fora", () => {
+    const deNovo = lidaDeNovo(`${RESPOSTA}\n${RESPOSTA}`, [queEntrou], DA_GAVETA);
+    expect(deNovo.ideias.map((ideia) => ideia.linha)).toEqual([1]);
+    expect(deNovo.descartadas.map((descartada) => descartada.linha)).toEqual([2]);
+  });
+
+  it("a ideia que voltou fica na ordem das linhas da resposta", () => {
+    const deNovo = lidaDeNovo(`2026-12-24 | manha | ar livre | Parque Lage\n${RESPOSTA}`, [queEntrou], DA_GAVETA);
+    expect(deNovo.ideias.map((ideia) => [ideia.linha, ideia.titulo])).toEqual([
+      [1, "Parque Lage"],
+      [2, "Museu de Arte do Rio"],
+    ]);
+  });
+
+  it("a atividade descartada em outro lugar não volta como \"Adicionado\"", () => {
+    const descartada = { ...queEntrou, estado: "descartada" as const };
+    const deNovo = lidaDeNovo(RESPOSTA, [descartada], DA_GAVETA);
+    expect(deNovo.ideias.map((ideia) => ideia.titulo)).toEqual(["Museu de Arte do Rio"]);
+  });
+
+  it("a chave junta dia, turno e título", () => {
+    const ideia = lida(RESPOSTA).ideias[0];
+    expect(chaveDaIdeia(ideia)).not.toBe(chaveDaIdeia({ ...ideia, turno: "noite" }));
+    expect(chaveDaIdeia(ideia)).not.toBe(chaveDaIdeia({ ...ideia, data: "2026-12-24" }));
+    expect(chaveDaIdeia(ideia)).not.toBe(chaveDaIdeia({ ...ideia, titulo: "Outro museu" }));
   });
 });
 

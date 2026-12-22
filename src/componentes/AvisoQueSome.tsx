@@ -15,7 +15,7 @@ export function AvisoQueSome({
 }: {
   mensagem: string;
   aoSumir: () => void;
-  acao?: { rotulo: string; aoClicar: () => void };
+  acao?: { rotulo: string; aoClicar: () => void; apagado?: boolean };
   duracaoMs?: number;
 }) {
   useEffect(() => {
@@ -36,7 +36,8 @@ export function AvisoQueSome({
         <button
           type="button"
           onClick={acao.aoClicar}
-          className="shrink-0 font-bold text-mar-claro underline-offset-4 hover:underline"
+          disabled={acao.apagado}
+          className="shrink-0 font-bold text-mar-claro underline-offset-4 not-disabled:hover:underline disabled:opacity-50"
         >
           {acao.rotulo}
         </button>

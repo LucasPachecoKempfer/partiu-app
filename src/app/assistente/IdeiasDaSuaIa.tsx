@@ -1,17 +1,20 @@
 "use client";
 
-import { useId, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Botao } from "@/componentes/Botao";
+import { focoSePerdeu } from "@/componentes/foco";
 import { Gaveta } from "@/componentes/Gaveta";
 import { Icone } from "@/componentes/Icone";
 import { fraseDoLugar, proximaOrdem } from "@/dominio/lugar-da-atividade";
 import { novoId } from "@/dominio/ids";
+import { contaNoPlano } from "@/dominio/plano";
 import {
   atividadeDaIdeia,
+  chaveDaIdeia,
   ideiaAindaCabe,
-  lerRespostaDaSuaIa,
+  lerDeNovo,
   pedidoParaSuaIa,
-  TAMANHO_MAXIMO_DA_RESPOSTA,
+  TAMANHO_MAXIMO_DO_CAMPO,
   type IdeiaColada,
   type LeituraDaResposta,
 } from "@/dominio/ideias-da-sua-ia";
@@ -19,12 +22,25 @@ import { ROTULO_CATEGORIA } from "@/dominio/tipos";
 import type { AtividadeEntrada } from "@/esquemas/atividade";
 import type { PlanoCarregado } from "@/ganchos/useCronograma";
 import type { Atividade } from "@/repositorio/tipos";
+import { criarUmaGravacaoPorVez, type UmaGravacaoPorVez } from "../uma-gravacao-por-vez";
 
 type Props = {
   plano: PlanoCarregado;
   agora: Date;
   aoAdicionar: (novas: AtividadeEntrada[]) => Promise<Atividade[]>;
-  aoDesfazerAdicionar: (ids: string[]) => void;
+  /** Devolve se deu certo; se falhar, o erro também aparece na tela de trás. */
+  aoDesfazerAdicionar: (ids: string[]) => Promise<boolean>;
+};
+
+/**
+ * O que a gaveta guarda para as linhas: as ideias que entraram (a chave de cada uma, chaveDaIdeia,
+ * e as ids salvas) e a trava de um toque por vez.
+ */
+type DaGaveta = {
+  adicionadas: ReadonlyMap<string, string[]>;
+  aoGuardar: (chave: string, ids: string[]) => void;
+  umaGravacaoPorVez: UmaGravacaoPorVez["gravar"];
+  gravando: boolean;
 };
 
 /**
@@ -59,6 +75,25 @@ function PassosDaGaveta({ plano, agora, aoAdicionar, aoDesfazerAdicionar }: Prop
   const contexto = { viagem: plano.viagem, atividades: plano.atividades, bloqueados: plano.bloqueados, agora };
   const [pedido] = useState(() => pedidoParaSuaIa(contexto));
   const [leitura, setLeitura] = useState<LeituraDaResposta | null>(null);
+  // Cada leitura desenha as linhas do zero: a linha 1 de uma resposta nova não herda o
+  // "Adicionado" da linha 1 da anterior.
+  const [leituras, setLeituras] = useState(0);
+  // O que entrou fica guardado pela ideia, não pela linha: ler de novo mantém o Desfazer.
+  const [adicionadas, setAdicionadas] = useState<ReadonlyMap<string, string[]>>(() => new Map());
+  // Um toque por vez (src/app/uma-gravacao-por-vez.ts): enquanto uma ideia grava, os outros botões
+  // e "Ler as ideias" esperam. Ler de novo no meio desenharia a linha sem saber da gravação, e o
+  // erro dela cairia numa linha que já saiu da tela.
+  const [gravando, setGravando] = useState(false);
+  const [trava] = useState(() => criarUmaGravacaoPorVez(setGravando));
+
+  function ler(texto: string) {
+    setLeitura(lerDeNovo(texto, contexto, adicionadas));
+    setLeituras((anteriores) => anteriores + 1);
+  }
+
+  function guardar(chave: string, ids: string[]) {
+    setAdicionadas((anteriores) => new Map(anteriores).set(chave, ids));
+  }
 
   return (
     <div className="flex flex-col gap-6">
@@ -76,16 +111,21 @@ function PassosDaGaveta({ plano, agora, aoAdicionar, aoDesfazerAdicionar }: Prop
           </p>
         </Passo>
         <Passo numero={3} titulo="Cole a resposta aqui">
-          <ColarResposta aoLer={(texto) => setLeitura(lerRespostaDaSuaIa(texto, contexto))} />
+          <ColarResposta aoLer={ler} gravando={gravando} />
         </Passo>
       </ol>
       {leitura && (
         <ResultadoDaLeitura
+          key={leituras}
           leitura={leitura}
           plano={plano}
           agora={agora}
           aoAdicionar={aoAdicionar}
           aoDesfazerAdicionar={aoDesfazerAdicionar}
+          adicionadas={adicionadas}
+          aoGuardar={guardar}
+          umaGravacaoPorVez={trava.gravar}
+          gravando={gravando}
         />
       )}
     </div>
@@ -149,7 +189,7 @@ function CopiarPedido({ pedido }: { pedido: string }) {
   );
 }
 
-function ColarResposta({ aoLer }: { aoLer: (texto: string) => void }) {
+function ColarResposta({ aoLer, gravando }: { aoLer: (texto: string) => void; gravando: boolean }) {
   const [texto, setTexto] = useState("");
   const idDaDica = useId();
 
@@ -164,7 +204,7 @@ function ColarResposta({ aoLer }: { aoLer: (texto: string) => void }) {
         value={texto}
         onChange={(evento) => setTexto(evento.target.value)}
         rows={6}
-        maxLength={TAMANHO_MAXIMO_DA_RESPOSTA}
+        maxLength={TAMANHO_MAXIMO_DO_CAMPO}
         aria-label="A resposta da sua IA"
         aria-describedby={idDaDica}
         placeholder="2026-12-18 | tarde | cultura | Nome do programa | Lugar"
@@ -173,7 +213,7 @@ function ColarResposta({ aoLer }: { aoLer: (texto: string) => void }) {
       <p id={idDaDica} className="text-menor text-texto-suave">
         Uma ideia por linha, no formato do pedido. O que não estiver nele fica de fora.
       </p>
-      <Botao type="submit" compacto disabled={!texto.trim()} className="self-start">
+      <Botao type="submit" compacto disabled={!texto.trim() || gravando} className="self-start">
         Ler as ideias
       </Botao>
     </form>
@@ -183,7 +223,14 @@ function ColarResposta({ aoLer }: { aoLer: (texto: string) => void }) {
 function ResultadoDaLeitura({
   leitura,
   ...props
-}: { leitura: LeituraDaResposta } & Props) {
+}: { leitura: LeituraDaResposta } & Props & DaGaveta) {
+  // O resultado aparece longe do botão "Ler as ideias": o foco vai para o título dele, e o
+  // leitor de tela lê quantas ideias vieram.
+  const titulo = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    titulo.current?.focus();
+  }, []);
+
   if (leitura.tipo === "grande_demais") {
     return <Aviso>A resposta é grande demais. Cole só as linhas das ideias.</Aviso>;
   }
@@ -193,7 +240,7 @@ function ResultadoDaLeitura({
   const { ideias, descartadas } = leitura;
   return (
     <section aria-label="Ideias da sua IA" className="flex flex-col gap-4 border-t border-borda pt-5">
-      <h3 className="text-titulo-cartao" aria-live="polite">
+      <h3 ref={titulo} tabIndex={-1} className="text-titulo-cartao">
         {ideias.length === 0 ? "Nenhuma ideia deu para usar" : ideias.length === 1 ? "Uma ideia" : `${ideias.length} ideias`}
       </h3>
       {ideias.length > 0 && (
@@ -231,38 +278,51 @@ function Aviso({ children }: { children: ReactNode }) {
 }
 
 /** Uma ideia com Adicionar. Depois do toque, mostra que entrou, com Desfazer ali mesmo. */
-function LinhaDaIdeia({ ideia, plano, agora, aoAdicionar, aoDesfazerAdicionar }: { ideia: IdeiaColada } & Props) {
-  const [salvas, setSalvas] = useState<string[]>([]);
-  const [ocupada, setOcupada] = useState(false);
+function LinhaDaIdeia({
+  ideia,
+  plano,
+  agora,
+  aoAdicionar,
+  aoDesfazerAdicionar,
+  adicionadas,
+  aoGuardar,
+  umaGravacaoPorVez,
+  gravando,
+}: { ideia: IdeiaColada } & Props & DaGaveta) {
+  const chave = chaveDaIdeia(ideia);
+  const salvas = adicionadas.get(chave) ?? [];
+  const guardarSalvas = (ids: string[]) => aoGuardar(chave, ids);
   const [erro, setErro] = useState<string | null>(null);
   const lugar = { data: ideia.data, turno: ideia.turno };
-  // Lido do plano: se a atividade sumiu (Desfazer em outro lugar), a linha volta ao Adicionar.
-  const entrou = salvas.length > 0 && plano.atividades.some((atividade) => salvas.includes(atividade.id) && !atividade.apagado_em);
+  // Lido do plano: se a atividade sumiu (Desfazer em outro lugar), a linha volta ao Adicionar. A
+  // mesma regra de lerDeNovo, que só devolve "Adicionado" ao que ainda conta no plano.
+  const entrou = plano.atividades.some((atividade) => salvas.includes(atividade.id) && contaNoPlano(atividade));
+  const botao = useFocoQuandoOBotaoTroca(entrou);
 
-  async function adicionar() {
-    setErro(null);
-    const contexto = { viagem: plano.viagem, atividades: plano.atividades, bloqueados: plano.bloqueados, agora };
-    if (!ideiaAindaCabe(ideia, contexto)) {
-      setErro("Este turno não está mais livre.");
-      return;
-    }
-    const nova = atividadeDaIdeia(ideia, { id: novoId(), viagemId: plano.viagem.id, ordem: proximaOrdem(plano.atividades, lugar) });
-    setOcupada(true);
-    try {
-      const gravadas = await aoAdicionar([nova]);
-      setSalvas(gravadas.map((atividade) => atividade.id));
-    } catch (falha) {
-      console.error("Não deu para adicionar a ideia da IA da pessoa", falha);
-      setErro("Não deu para adicionar agora. Tente de novo.");
-    } finally {
-      setOcupada(false);
-    }
-  }
+  const adicionar = () =>
+    umaGravacaoPorVez(async () => {
+      setErro(null);
+      const contexto = { viagem: plano.viagem, atividades: plano.atividades, bloqueados: plano.bloqueados, agora };
+      if (!ideiaAindaCabe(ideia, contexto)) {
+        setErro("Este turno não está mais livre.");
+        return;
+      }
+      const nova = atividadeDaIdeia(ideia, { id: novoId(), viagemId: plano.viagem.id, ordem: proximaOrdem(plano.atividades, lugar) });
+      try {
+        const gravadas = await aoAdicionar([nova]);
+        guardarSalvas(gravadas.map((atividade) => atividade.id));
+      } catch (falha) {
+        console.error("Não deu para adicionar a ideia da IA da pessoa", falha);
+        setErro("Não deu para adicionar agora. Tente de novo.");
+      }
+    });
 
-  function desfazer() {
-    aoDesfazerAdicionar(salvas);
-    setSalvas([]);
-  }
+  const desfazer = () =>
+    umaGravacaoPorVez(async () => {
+      setErro(null);
+      if (await aoDesfazerAdicionar(salvas)) guardarSalvas([]);
+      else setErro("Não deu para desfazer agora. Tente de novo.");
+    });
 
   const detalhes = [fraseDoLugar(lugar), ideia.local, ROTULO_CATEGORIA[ideia.categoria]].filter(Boolean).join(". ");
   return (
@@ -278,16 +338,31 @@ function LinhaDaIdeia({ ideia, plano, agora, aoAdicionar, aoDesfazerAdicionar }:
             <Icone nome="ok" tamanho={18} />
             Adicionado
           </span>
-          <Botao variante="texto" compacto onClick={desfazer}>
+          <Botao ref={botao} variante="texto" compacto onClick={() => void desfazer()} disabled={gravando}>
             Desfazer
           </Botao>
         </div>
       ) : (
-        <Botao compacto onClick={adicionar} disabled={ocupada} aria-label={`Adicionar ${ideia.titulo}`}>
+        <Botao ref={botao} compacto onClick={() => void adicionar()} disabled={gravando} aria-label={`Adicionar ${ideia.titulo}`}>
           <Icone nome="mais" tamanho={18} />
           Adicionar
         </Botao>
       )}
     </li>
   );
+}
+
+/**
+ * Adicionar vira Desfazer, e Desfazer vira Adicionar: o botão tocado sai da tela, e o foco iria
+ * para a gaveta inteira. Ele vai para o botão novo, no mesmo lugar.
+ */
+function useFocoQuandoOBotaoTroca(entrou: boolean) {
+  const botao = useRef<HTMLButtonElement>(null);
+  const entrouAntes = useRef(entrou);
+  useEffect(() => {
+    if (entrou === entrouAntes.current) return;
+    entrouAntes.current = entrou;
+    if (focoSePerdeu()) botao.current?.focus();
+  }, [entrou]);
+  return botao;
 }
