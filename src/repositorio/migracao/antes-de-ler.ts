@@ -9,9 +9,10 @@ import { perguntarSeLeva } from "./pergunta-se-leva";
 /**
  * O que aconteceu com o plano deste navegador nesta página, para o aviso embaixo da navbar
  * (src/componentes/AvisoDoPlanoNoNavegador.tsx): ficou aqui porque a pessoa disse "Agora não",
- * ou não deu para levar. Null quando não há nada a avisar.
+ * não deu para levar, ou não deu nem para ler o que este navegador guarda. Null quando não há
+ * nada a avisar.
  */
-export type SituacaoDoPlanoNoNavegador = "ficou_no_navegador" | "falhou" | null;
+export type SituacaoDoPlanoNoNavegador = "ficou_no_navegador" | "falhou" | "nao_deu_para_ler" | null;
 
 const situacao = criarObservavel<SituacaoDoPlanoNoNavegador>(null);
 export const situacaoDoPlanoNoNavegador = situacao.ler;
@@ -63,7 +64,7 @@ function levarUmaVez(): Promise<DesfechoDaMigracao> {
     })
     .then((desfecho) => {
       encerradaNestaPagina = true;
-      situacao.mudar(desfecho === "ficou_no_navegador" || desfecho === "falhou" ? desfecho : null);
+      situacao.mudar(desfecho === "sem_plano_no_navegador" || desfecho === "levado" ? null : desfecho);
       return desfecho;
     })
     .finally(() => {

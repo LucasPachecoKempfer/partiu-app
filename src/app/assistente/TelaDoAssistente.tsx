@@ -88,6 +88,8 @@ function ConversaNaTela({
     mostrarAviso: gravacoes.mostrarAviso,
     mostrarErro: gravacoes.mostrarErro,
     limparAvisos: gravacoes.limpar,
+    umaGravacaoPorVez: gravacoes.umaGravacaoPorVez,
+    gravando: gravacoes.gravando,
   });
   const erro = gravacoes.erro ?? cronograma.erroAoSalvar;
 
@@ -128,6 +130,7 @@ function ConversaNaTela({
           key={chaveDoAviso(aviso)}
           mensagem={aviso.mensagem}
           aoDesfazer={() => gravacoes.desfazer(aviso)}
+          desfazerApagado={gravacoes.gravando}
           aoSumir={gravacoes.esconderAviso}
         />
       )}

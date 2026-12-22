@@ -114,12 +114,12 @@ function Inicio({
   erroAoSalvar: string | null;
   aoMarcarFeita: (atividade: Atividade, feita: boolean) => void;
   aoRemarcar: (atividade: Atividade, destino: Remarcacao | null) => Promise<Atividade | null>;
-  aoVoltarComoEstava: (anterior: Atividade) => void;
+  aoVoltarComoEstava: (anterior: Atividade) => Promise<Atividade | null>;
   aoAdicionar: (novas: AtividadeEntrada[]) => Promise<Atividade[]>;
-  aoDesfazerAdicionar: (ids: string[]) => void;
+  aoDesfazerAdicionar: (ids: string[]) => Promise<boolean>;
   aoTrocar: (saiDoTurno: Atividade, entra: AtividadeEntrada) => Promise<Atividade[] | null>;
   aoBloquearTurno: (bloqueio: TurnoBloqueadoEntrada) => Promise<TurnoBloqueado | null>;
-  aoDesbloquearTurno: (bloqueioId: string) => void;
+  aoDesbloquearTurno: (bloqueioId: string) => Promise<void>;
 }) {
   const { viagem, atividades, bloqueados } = plano;
   const hoje = dataNoFuso(agora, viagem.fuso);
@@ -135,7 +135,7 @@ function Inicio({
     aoDesfazerAdicionar,
     aoDesbloquearTurno,
   });
-  const { aviso, mostrarAviso, adicionarPrograma } = gravacoes;
+  const { aviso, mostrarAviso, adicionarPrograma, umaGravacaoPorVez } = gravacoes;
   const gaveta = useGavetaNovaAtividade(plano, agora, aoAdicionar);
   const diasParaEscolher = diasQueAindaDaoParaMarcar(viagem, agora);
 
@@ -149,6 +149,8 @@ function Inicio({
     mostrarAviso,
     mostrarErro: gravacoes.mostrarErro,
     limparAvisos: gravacoes.limpar,
+    umaGravacaoPorVez,
+    gravando: gravacoes.gravando,
   });
 
   // Quem chega pelo "Pedir sugestões" da semana vazia cai direto no assistente.
@@ -156,10 +158,12 @@ function Inicio({
     if (comeco === "falta_planejar") document.getElementById("assistente")?.scrollIntoView({ block: "start" });
   }, [comeco]);
 
-  async function adicionar(sugestao: SugestaoNaTela) {
-    gravacoes.limpar();
-    if (sugestao.origem === "catalogo") await adicionarPrograma(sugestao.programa, sugestao.lugar);
-    else await remarcarAtividade(sugestao);
+  function adicionar(sugestao: SugestaoNaTela) {
+    return umaGravacaoPorVez(async () => {
+      gravacoes.limpar();
+      if (sugestao.origem === "catalogo") await adicionarPrograma(sugestao.programa, sugestao.lugar);
+      else await remarcarAtividade(sugestao);
+    });
   }
 
   /** O que ficou para trás ou estava no Se der tempo vai para o lugar sugerido. */
@@ -242,6 +246,7 @@ function Inicio({
 
       <SugestoesParaVoce
         sugestoes={sugestoes}
+        gravando={gravacoes.gravando}
         aoAdicionar={adicionar}
         aoDispensar={dispensar}
         aoGuardarIdeia={guardarIdeia}
@@ -263,6 +268,7 @@ function Inicio({
           key={chaveDoAviso(aviso)}
           mensagem={aviso.mensagem}
           aoDesfazer={() => gravacoes.desfazer(aviso)}
+          desfazerApagado={gravacoes.gravando}
           aoSumir={gravacoes.esconderAviso}
         />
       )}

@@ -67,6 +67,9 @@ export function FormularioFerias({
   const [erros, setErros] = useState<ErrosFerias>({});
   const [salvando, setSalvando] = useState(false);
   const [falhaAoSalvar, setFalhaAoSalvar] = useState<FalhaAoSalvar | null>(null);
+  // Liga na primeira falha só do rascunho e não desliga mais: as férias já estão gravadas, e o
+  // formulário e o rascunho ficam travados até salvar dar certo (PainelDoRascunho).
+  const [feriasJaSalvas, setFeriasJaSalvas] = useState(false);
 
   function mudar<Campo extends keyof RascunhoDasFerias>(
     campo: Campo,
@@ -132,8 +135,9 @@ export function FormularioFerias({
     setSalvando(true);
     setFalhaAoSalvar(null);
     const atividades = comRascunho ? rascunhoDoAssistente.atividadesParaSalvar() : [];
-    const falha = await gravarFerias(repositorioAtual, rascunho, bloqueiosNasDatas, atividades);
+    const falha = await gravarFerias(repositorioAtual, rascunho, bloqueiosNasDatas, atividades, { feriasJaSalvas });
     if (falha) {
+      if (falha === "rascunho") setFeriasJaSalvas(true);
       setFalhaAoSalvar(falha);
       setSalvando(false);
       return;
@@ -153,7 +157,9 @@ export function FormularioFerias({
       noValidate
       className="grid items-start gap-8 lg:grid-cols-[minmax(0,560px)_minmax(0,1fr)] lg:gap-9"
     >
-      <div className="flex flex-col gap-6">
+      {/* Depois de uma falha só no rascunho, o formulário trava com ele (PainelDoRascunho): mudar as
+          datas ou o ritmo trocaria os itens que tentar de novo vai gravar. Enquanto salva também. */}
+      <fieldset disabled={feriasJaSalvas || salvando} className="flex min-w-0 flex-col gap-6">
         <Link href={voltarPara.href} className="inline-flex items-center gap-1 self-start font-bold text-mar">
           <Icone nome="voltar" tamanho={18} />
           {voltarPara.rotulo}
@@ -254,7 +260,7 @@ export function FormularioFerias({
           aoMarcar={marcarTurno}
           aoLiberar={liberarTurno}
         />
-      </div>
+      </fieldset>
 
       {feriasNovas ? (
         <PainelDoRascunho
@@ -262,6 +268,7 @@ export function FormularioFerias({
           destinoLivre={!destinoDoCatalogo && rascunho.nome_destino.trim() !== ""}
           salvando={salvando}
           falhaAoSalvar={falhaAoSalvar}
+          feriasJaSalvas={feriasJaSalvas}
           aoMontarDoZero={() => void salvar(false)}
         />
       ) : (

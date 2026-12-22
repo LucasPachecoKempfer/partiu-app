@@ -1,5 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
-import { criarAcoesDasOpcoes, type GravacoesDoAssistente } from "@/app/assistente/acoes-das-opcoes";
+import {
+  comUmaGravacaoPorVez,
+  criarAcoesDasOpcoes,
+  type BotoesDasOpcoes,
+  type GravacoesDoAssistente,
+} from "@/app/assistente/acoes-das-opcoes";
+import { criarUmaGravacaoPorVez } from "@/app/uma-gravacao-por-vez";
 import type { IdeiaGenerica } from "@/catalogo/esquema";
 import { FILTRO_VAZIO } from "@/dominio/pedido-livre";
 import type { Atividade, Viagem } from "@/repositorio/tipos";
@@ -206,5 +212,61 @@ describe("Adicionar", () => {
     const filtro = { ...FILTRO_VAZIO, dias: ["2026-12-23"], turno: "tarde" as const };
     await acoes.aoAdicionar({ tipo: "programa", filtro, programa: MUSEU, lugar: { data: "2026-12-23", turno: "tarde" } });
     expect(gravacoes.adicionarPrograma).toHaveBeenCalledWith(MUSEU, { data: "2026-12-23", turno: "tarde" });
+  });
+});
+
+describe("um toque por vez na lista", () => {
+  const SUGERIDO = { tipo: "programa" as const, filtro: FILTRO_VAZIO, programa: MUSEU, lugar: { data: "2026-12-23", turno: "tarde" as const } };
+
+  function botoesFalsos() {
+    return {
+      aoAdicionar: vi.fn<BotoesDasOpcoes["aoAdicionar"]>(async () => {}),
+      aoDispensar: vi.fn<BotoesDasOpcoes["aoDispensar"]>(),
+      aoTrocar: vi.fn<BotoesDasOpcoes["aoTrocar"]>(async () => {}),
+      aoMover: vi.fn<BotoesDasOpcoes["aoMover"]>(async () => {}),
+    };
+  }
+
+  it("Adicionar, Trocar e Mover não gravam com outra gravação no meio", async () => {
+    const botoes = botoesFalsos();
+    const trava = criarUmaGravacaoPorVez(() => {});
+    let terminar: () => void = () => {};
+    const outraGravacao = trava.gravar(() => new Promise<void>((resolver) => (terminar = resolver)));
+    const acoes = comUmaGravacaoPorVez(botoes, trava.gravar, true);
+
+    await acoes.aoAdicionar(SUGERIDO);
+    await acoes.aoTrocar({ tipo: "troca", atividade: TRILHA, programa: MUSEU });
+    await acoes.aoMover(TRILHA);
+    expect(botoes.aoAdicionar).not.toHaveBeenCalled();
+    expect(botoes.aoTrocar).not.toHaveBeenCalled();
+    expect(botoes.aoMover).not.toHaveBeenCalled();
+
+    terminar();
+    await outraGravacao;
+    await acoes.aoAdicionar(SUGERIDO);
+    expect(botoes.aoAdicionar).toHaveBeenCalledWith(SUGERIDO);
+  });
+
+  it("o Adicionar só termina quando a gravação volta", async () => {
+    let terminar: () => void = () => {};
+    const botoes = { ...botoesFalsos(), aoAdicionar: vi.fn(() => new Promise<void>((resolver) => (terminar = resolver))) };
+    const acoes = comUmaGravacaoPorVez(botoes, criarUmaGravacaoPorVez(() => {}).gravar, false);
+    let terminou = false;
+    const adicionando = acoes.aoAdicionar(SUGERIDO).then(() => (terminou = true));
+    await new Promise((resolver) => setTimeout(resolver, 0));
+    expect(terminou).toBe(false);
+    terminar();
+    await adicionando;
+    expect(terminou).toBe(true);
+  });
+
+  it("o x não grava no plano e não espera, e o gravando chega aos botões", () => {
+    const botoes = botoesFalsos();
+    const trava = criarUmaGravacaoPorVez(() => {});
+    void trava.gravar(() => new Promise<void>(() => {}));
+    const acoes = comUmaGravacaoPorVez(botoes, trava.gravar, true);
+    acoes.aoDispensar(MUSEU);
+    expect(botoes.aoDispensar).toHaveBeenCalledWith(MUSEU);
+    expect(acoes.gravando).toBe(true);
   });
 });

@@ -70,19 +70,26 @@ export function temErros(erros: ErrosFerias): boolean {
 /**
  * Grava as férias e, depois delas, as atividades do rascunho (lista vazia: só as férias).
  * Devolve o que falhou, ou null quando entrou tudo.
+ *
+ * `feriasJaSalvas`: uma tentativa anterior gravou as férias e falhou só no rascunho. A tela
+ * travou o formulário desde então, e tentar de novo grava só o rascunho: uma falha nas férias
+ * agora diria que elas não foram salvas, e destravaria um rascunho que pode já ter entrado.
  */
 export async function gravarFerias(
   repositorio: Pick<Repositorio, "salvarViagem" | "salvarAtividades">,
   ferias: RascunhoDasFerias,
   bloqueios: TurnoBloqueadoEntrada[],
   atividades: AtividadeEntrada[],
+  { feriasJaSalvas }: { feriasJaSalvas: boolean },
 ): Promise<FalhaAoSalvar | null> {
-  try {
-    // Viagem e turnos ocupados numa gravação só: ou entra tudo, ou nada.
-    await repositorio.salvarViagem(ferias, bloqueios);
-  } catch (erro) {
-    console.error("Não deu para salvar as férias", erro);
-    return "ferias";
+  if (!feriasJaSalvas) {
+    try {
+      // Viagem e turnos ocupados numa gravação só: ou entra tudo, ou nada.
+      await repositorio.salvarViagem(ferias, bloqueios);
+    } catch (erro) {
+      console.error("Não deu para salvar as férias", erro);
+      return "ferias";
+    }
   }
   if (atividades.length === 0) return null;
   try {

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { focoSePerdeu } from "@/componentes/foco";
 import { Icone } from "@/componentes/Icone";
 import type { Chip } from "@/dominio/conversa";
 import { TAMANHO_MAXIMO_DO_PEDIDO } from "@/esquemas/pedido-livre";
@@ -41,18 +42,38 @@ export function FioDaConversa({
     if (elemento) elemento.scrollTop = elemento.scrollHeight;
   }, [mensagens.length, perguntandoAIa]);
 
+  // O chip tocado some com os outros da mesma mensagem, e o foco iria para o topo da página. Ele
+  // espera no fio e, quando a resposta chega, vai para o primeiro botão dela. Não mexe no foco ao
+  // abrir a tela nem quando a pessoa está no campo de texto.
+  const quantasMensagens = useRef(mensagens.length);
+  useEffect(() => {
+    const elemento = fio.current;
+    if (mensagens.length === quantasMensagens.current) return;
+    quantasMensagens.current = mensagens.length;
+    if (!elemento || !focoSePerdeu(elemento)) return;
+    const primeiroChip = elemento.querySelector<HTMLButtonElement>("button[data-chip]:not(:disabled)");
+    (primeiroChip ?? elemento).focus();
+  }, [mensagens.length]);
+
   // Só as mensagens depois da última fala da pessoa têm botões: as de antes já foram respondidas.
   const ultimaDaPessoa = mensagens.findLastIndex((mensagem) => mensagem.autor === "pessoa");
 
   return (
-    <div ref={fio} role="log" aria-live="polite" aria-label="Conversa com o assistente" className={`overflow-y-auto ${className}`}>
+    <div
+      ref={fio}
+      role="log"
+      aria-live="polite"
+      aria-label="Conversa com o assistente"
+      tabIndex={-1}
+      className={`overflow-y-auto ${className}`}
+    >
       <div className={`mx-auto flex w-full flex-col gap-4 ${larguraDaColuna}`}>
         {mensagens.map((mensagem, posicao) => (
           <Mensagem
             key={mensagem.id}
             mensagem={mensagem}
             comBotoes={posicao > ultimaDaPessoa}
-            ocupado={ocupado}
+            ocupado={ocupado || acoes.gravando}
             aoEscolher={escolher}
             atividades={atividades}
             dispensados={dispensados}
@@ -156,6 +177,7 @@ function Mensagem({
             <button
               key={chip.rotulo}
               type="button"
+              data-chip
               disabled={ocupado}
               onClick={() => aoEscolher(chip)}
               className="min-h-11 rounded-full bg-chip px-4 py-2 font-semibold text-texto transition not-disabled:hover:bg-mar-claro disabled:opacity-50"

@@ -20,6 +20,7 @@ export function PainelDoRascunho({
   destinoLivre,
   salvando,
   falhaAoSalvar,
+  feriasJaSalvas,
   aoMontarDoZero,
 }: {
   rascunho: RascunhoDoAssistente;
@@ -27,8 +28,11 @@ export function PainelDoRascunho({
   destinoLivre: boolean;
   salvando: boolean;
   falhaAoSalvar: FalhaAoSalvar | null;
+  /** As férias entraram e falta confirmar o rascunho: ele fica como está até salvar dar certo. */
+  feriasJaSalvas: boolean;
   aoMontarDoZero: () => void;
 }) {
+  const travado = feriasJaSalvas || salvando;
   return (
     <aside
       aria-labelledby="titulo-do-rascunho"
@@ -39,7 +43,7 @@ export function PainelDoRascunho({
 
         <div className="relative max-h-[70vh] flex-1 overflow-y-auto px-5 sm:px-7 lg:max-h-none">
           {rascunho.datasValidas ? (
-            rascunho.dias.map((dia) => <DiaDoRascunho key={dia.data} dia={dia} rascunho={rascunho} />)
+            rascunho.dias.map((dia) => <DiaDoRascunho key={dia.data} dia={dia} rascunho={rascunho} travado={travado} />)
           ) : (
             <p className="py-6 text-texto-suave">Escolha as datas para ver o rascunho.</p>
           )}
@@ -48,11 +52,13 @@ export function PainelDoRascunho({
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-borda px-5 py-5 sm:px-7">
+          {/* Depois da falha, é a saída de quem não quer tentar de novo: as férias já estão salvas, e
+              o rascunho pode ter entrado, então o botão não promete um cronograma vazio. */}
           <Botao variante="texto" onClick={aoMontarDoZero} disabled={salvando}>
-            Prefiro montar do zero
+            {feriasJaSalvas ? "Seguir sem tentar de novo" : "Prefiro montar do zero"}
           </Botao>
           <div className="flex flex-wrap gap-3">
-            <Botao variante="secundario" onClick={rascunho.gerarDeNovo} disabled={!rascunho.datasValidas || salvando}>
+            <Botao variante="secundario" onClick={rascunho.gerarDeNovo} disabled={!rascunho.datasValidas || travado}>
               <Icone nome="de_novo" />
               Gerar de novo
             </Botao>
@@ -74,11 +80,16 @@ export function PainelDoRascunho({
 /**
  * As férias e o rascunho são gravados um depois do outro. Se só o rascunho falhou, as férias já
  * estão salvas: quem desistir encontra férias vazias no Início, e precisa saber disso.
+ *
+ * A resposta pode se perder depois de o servidor gravar, então a tela não afirma que o rascunho
+ * não entrou. Por isso ele trava até a pessoa tentar de novo: tentar de novo grava os mesmos itens,
+ * com as mesmas ids, e não deixa no cronograma um programa que ela tirou depois, nem uma cópia
+ * do rascunho com outras datas.
  */
 const MENSAGEM_DA_FALHA: Record<FalhaAoSalvar, string> = {
   ferias: "Não deu para salvar. Tente de novo.",
-  // A resposta pode se perder depois de o servidor gravar: a tela não tem como afirmar que não entrou.
-  rascunho: "As férias foram salvas, mas não deu para confirmar que o rascunho entrou no cronograma. Tente de novo.",
+  rascunho:
+    "As férias foram salvas, mas não deu para confirmar que o rascunho entrou no cronograma. Ele fica como está até você tentar de novo.",
 };
 
 function CabecalhoDoRascunho({ rascunho, destinoLivre }: { rascunho: RascunhoDoAssistente; destinoLivre: boolean }) {
@@ -107,7 +118,9 @@ function CabecalhoDoRascunho({ rascunho, destinoLivre }: { rascunho: RascunhoDoA
   );
 }
 
-function DiaDoRascunho({ dia, rascunho }: { dia: DiaNaTela; rascunho: RascunhoDoAssistente }) {
+type Travado = { travado: boolean };
+
+function DiaDoRascunho({ dia, rascunho, travado }: { dia: DiaNaTela; rascunho: RascunhoDoAssistente } & Travado) {
   const titulo = tituloDoDia(dia.data);
   return (
     <section aria-label={titulo} className="border-b border-borda py-5 last-of-type:border-b-0">
@@ -119,19 +132,24 @@ function DiaDoRascunho({ dia, rascunho }: { dia: DiaNaTela; rascunho: RascunhoDo
             Dia todo
           </p>
           <ul className="mt-1">
-            <LinhaDoItem item={dia.diaTodo} aoTirar={rascunho.tirar} />
+            <LinhaDoItem item={dia.diaTodo} aoTirar={rascunho.tirar} travado={travado} />
           </ul>
         </div>
       ) : (
         dia.turnos.map((turno) => (
-          <TurnoDoRascunho key={turno.turno} data={dia.data} turno={turno} rascunho={rascunho} />
+          <TurnoDoRascunho key={turno.turno} data={dia.data} turno={turno} rascunho={rascunho} travado={travado} />
         ))
       )}
     </section>
   );
 }
 
-function TurnoDoRascunho({ data, turno, rascunho }: { data: string; turno: TurnoNaTela; rascunho: RascunhoDoAssistente }) {
+function TurnoDoRascunho({
+  data,
+  turno,
+  rascunho,
+  travado,
+}: { data: string; turno: TurnoNaTela; rascunho: RascunhoDoAssistente } & Travado) {
   const rotuloDoMais = `Acrescentar um programa ${TURNO_NA_FRASE[turno.turno]}, ${tituloDoDia(data).toLowerCase()}`;
   return (
     <div className="mt-3">
@@ -144,6 +162,7 @@ function TurnoDoRascunho({ data, turno, rascunho }: { data: string; turno: Turno
           <BotaoMais
             rotulo={rotuloDoMais}
             semPrograma={!rascunho.sobraPrograma[turno.turno]}
+            travado={travado}
             aoTocar={() => rascunho.acrescentar({ data, turno: turno.turno })}
           />
         )}
@@ -151,7 +170,7 @@ function TurnoDoRascunho({ data, turno, rascunho }: { data: string; turno: Turno
       {turno.itens.length > 0 && (
         <ul className="mt-1">
           {turno.itens.map((item) => (
-            <LinhaDoItem key={item.programa.id} item={item} aoTirar={rascunho.tirar} />
+            <LinhaDoItem key={item.programa.id} item={item} aoTirar={rascunho.tirar} travado={travado} />
           ))}
         </ul>
       )}
@@ -160,12 +179,17 @@ function TurnoDoRascunho({ data, turno, rascunho }: { data: string; turno: Turno
 }
 
 /** O + pequeno ao lado do nome do turno. Sem programa que sirva, fica apagado e diz por quê. */
-function BotaoMais({ rotulo, semPrograma, aoTocar }: { rotulo: string; semPrograma: boolean; aoTocar: () => void }) {
+function BotaoMais({
+  rotulo,
+  semPrograma,
+  travado,
+  aoTocar,
+}: { rotulo: string; semPrograma: boolean; aoTocar: () => void } & Travado) {
   return (
     <button
       type="button"
       onClick={aoTocar}
-      disabled={semPrograma}
+      disabled={semPrograma || travado}
       aria-label={rotulo}
       title={semPrograma ? "Não sobrou programa para este turno" : rotulo}
       className="ml-1 inline-flex size-8 items-center justify-center rounded-[10px] bg-mar-claro text-mar transition not-disabled:hover:brightness-95 disabled:opacity-40"
@@ -175,7 +199,7 @@ function BotaoMais({ rotulo, semPrograma, aoTocar }: { rotulo: string; semProgra
   );
 }
 
-function LinhaDoItem({ item, aoTirar }: { item: ItemNaTela; aoTirar: (item: ItemNaTela) => void }) {
+function LinhaDoItem({ item, aoTirar, travado }: { item: ItemNaTela; aoTirar: (item: ItemNaTela) => void } & Travado) {
   const { programa } = item;
   return (
     <li className="flex items-center gap-3 py-1 pl-1">
@@ -185,9 +209,10 @@ function LinhaDoItem({ item, aoTirar }: { item: ItemNaTela; aoTirar: (item: Item
       <button
         type="button"
         onClick={() => aoTirar(item)}
+        disabled={travado}
         aria-label={`Tirar ${programa.titulo}`}
         title="Tirar do rascunho"
-        className="inline-flex size-8 shrink-0 items-center justify-center rounded-[10px] text-texto-suave transition hover:bg-chip hover:text-texto"
+        className="inline-flex size-8 shrink-0 items-center justify-center rounded-[10px] text-texto-suave transition not-disabled:hover:bg-chip not-disabled:hover:text-texto disabled:opacity-40"
       >
         <Icone nome="x" tamanho={18} />
       </button>

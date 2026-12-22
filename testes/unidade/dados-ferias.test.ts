@@ -89,10 +89,12 @@ describe("gravar as férias com o rascunho", () => {
     vi.restoreAllMocks();
   });
 
+  const PRIMEIRA_VEZ = { feriasJaSalvas: false };
+
   it("grava as férias com os turnos ocupados e depois o rascunho", async () => {
     const repositorio = repositorioQue();
     const bloqueios = [{ id: "7a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d", viagem_id: ferias.id, data: "2026-12-20", turno: "noite" as const, motivo: null }];
-    expect(await gravarFerias(repositorio, ferias, bloqueios, atividades)).toBeNull();
+    expect(await gravarFerias(repositorio, ferias, bloqueios, atividades, PRIMEIRA_VEZ)).toBeNull();
     expect(repositorio.salvarViagem).toHaveBeenCalledWith(ferias, bloqueios);
     expect(repositorio.salvarAtividades).toHaveBeenCalledWith(atividades);
     const [ordemDasFerias] = repositorio.salvarViagem.mock.invocationCallOrder;
@@ -102,14 +104,14 @@ describe("gravar as férias com o rascunho", () => {
 
   it("sem rascunho, grava só as férias", async () => {
     const repositorio = repositorioQue();
-    expect(await gravarFerias(repositorio, ferias, [], [])).toBeNull();
+    expect(await gravarFerias(repositorio, ferias, [], [], PRIMEIRA_VEZ)).toBeNull();
     expect(repositorio.salvarAtividades).not.toHaveBeenCalled();
   });
 
   it("quando as férias falham, não tenta o rascunho", async () => {
     const registro = vi.spyOn(console, "error").mockImplementation(() => {});
     const repositorio = repositorioQue({ nasFerias: true });
-    expect(await gravarFerias(repositorio, ferias, [], atividades)).toBe("ferias");
+    expect(await gravarFerias(repositorio, ferias, [], atividades, PRIMEIRA_VEZ)).toBe("ferias");
     expect(repositorio.salvarAtividades).not.toHaveBeenCalled();
     expect(registro).toHaveBeenCalledWith("Não deu para salvar as férias", expect.any(Error));
   });
@@ -117,7 +119,31 @@ describe("gravar as férias com o rascunho", () => {
   it("quando só o rascunho falha, diz que as férias entraram", async () => {
     const registro = vi.spyOn(console, "error").mockImplementation(() => {});
     const repositorio = repositorioQue({ noRascunho: true });
-    expect(await gravarFerias(repositorio, ferias, [], atividades)).toBe("rascunho");
+    expect(await gravarFerias(repositorio, ferias, [], atividades, PRIMEIRA_VEZ)).toBe("rascunho");
     expect(registro).toHaveBeenCalledWith("As férias foram salvas, mas o rascunho não", expect.any(Error));
+  });
+
+  describe("tentando de novo depois de o rascunho falhar", () => {
+    const DE_NOVO = { feriasJaSalvas: true };
+
+    it("grava só o rascunho, sem gravar as férias outra vez", async () => {
+      const repositorio = repositorioQue();
+      expect(await gravarFerias(repositorio, ferias, [], atividades, DE_NOVO)).toBeNull();
+      expect(repositorio.salvarViagem).not.toHaveBeenCalled();
+      expect(repositorio.salvarAtividades).toHaveBeenCalledWith(atividades);
+    });
+
+    it("sem rede, a falha continua sendo do rascunho, e não das férias que já entraram", async () => {
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      const repositorio = repositorioQue({ nasFerias: true, noRascunho: true });
+      expect(await gravarFerias(repositorio, ferias, [], atividades, DE_NOVO)).toBe("rascunho");
+    });
+
+    it("\"Prefiro montar do zero\" não grava nada: as férias já estão lá", async () => {
+      const repositorio = repositorioQue({ nasFerias: true });
+      expect(await gravarFerias(repositorio, ferias, [], [], DE_NOVO)).toBeNull();
+      expect(repositorio.salvarViagem).not.toHaveBeenCalled();
+      expect(repositorio.salvarAtividades).not.toHaveBeenCalled();
+    });
   });
 });

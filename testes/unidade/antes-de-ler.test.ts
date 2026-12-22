@@ -77,7 +77,7 @@ describe("preparar o plano da conta antes de ler", () => {
     expect(falsos.perguntarSeLeva).toHaveBeenCalledTimes(1);
   });
 
-  it.each(["ficou_no_navegador", "falhou"] as const)("com o plano ainda no navegador (%s), o aviso aparece", async (desfecho) => {
+  it.each(["ficou_no_navegador", "falhou", "nao_deu_para_ler"] as const)("com o plano talvez ainda no navegador (%s), o aviso aparece", async (desfecho) => {
     falsos.levarPlanoDoNavegador.mockResolvedValue(desfecho);
     const ouvinte = vi.fn();
     antesDeLer.assinarSituacaoDoPlano(ouvinte);
