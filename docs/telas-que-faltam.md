@@ -15,7 +15,7 @@ O protótipo v4 cobre 12 pranchas desktop (Entrar, Início, Assistente, Cronogra
 
 | Nº | Tela | Precisa de conta? | Abre a partir de |
 |---|---|---|---|
-| 12 | Criar conta | Não | Entrar, aviso sem conta, assistente bloqueado |
+| 12 | Criar conta | Não | Entrar, aviso sem conta |
 | 13 | Recuperar senha | Não | "Esqueci minha senha" em Entrar |
 | 14 | Perfil e conta | Sim | Avatar na navbar |
 | 15 | Minhas viagens | Sim (sem conta: só a viagem local) | Menu do avatar, troca de viagem |
@@ -37,9 +37,9 @@ Mesmo layout da prancha 02 (cartão central sobre o off-white, logo no topo), pa
 - Rodapé: "Já tem conta? Entrar" e linha pequena com termos de uso e privacidade.
 
 **Fluxo**
-1. Entra por: "Criar conta" na prancha 02, "Criar conta para não perder" no aviso sem conta, "Criar conta grátis" no assistente bloqueado (prancha 11).
+1. Entra por: "Criar conta" na prancha 02 e "Criar conta para não perder" no aviso sem conta. O "Criar conta grátis" do assistente bloqueado (prancha 11) saiu: na etapa 3, o assistente funciona sem conta.
 2. Ao criar, o plano salvo no navegador é copiado para a conta e o aviso sem conta some.
-3. Primeiro acesso vai para o Onboarding (18). Quem veio do assistente bloqueado volta direto para o assistente.
+3. Primeiro acesso vai para o Onboarding (18).
 
 **Suposições:** login com Google além de e-mail e senha; o nome pedido aqui é o que aparece em "Boa tarde, Bia".
 

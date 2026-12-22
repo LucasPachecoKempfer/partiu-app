@@ -1,6 +1,6 @@
 # Partiu: plano da etapa 3 (destinos e assistente por regras)
 
-2026-12-15 · parte de `main` em 8b86cde
+2026-12-15 · parte de `main` em 8b86cde · **feita em 22/12/2026**, com a revisão de fim de etapa ([o que ficou para depois](#o-que-ficou-para-depois))
 
 ## Resumo
 
@@ -58,7 +58,7 @@ Sugerir não custa nada: os programas vêm do catálogo, e o Groq é usado sem c
 | 11 | Textos das pranchas | Trocar "Coloquei na quarta à tarde" e "Separei o sábado" por frases que não dão a entender que o assistente gravou sozinho, como "Sugiro a quarta à tarde". |
 | 12 | Cor do balão da pessoa | Verde `#DFEEEA`, como no protótipo. O teste da prancha 00 continua aberto. |
 | 13 | Serviço de IA para os pedidos livres | **Decidido em 15/12/2026: o plano grátis do Groq**, numa conta sem cartão. |
-| 14 | Limite de pedidos livres | 10 por pessoa por dia, contados no Redis. |
+| 14 | Limite de pedidos livres | 5 por pessoa por dia e 90 no site inteiro, contados no Redis (decidido em 17/12/2026, quando o plano grátis caiu; a recomendação era 10 por pessoa). |
 
 ## O catálogo
 
@@ -249,19 +249,17 @@ Um branch e um pull request por item, cada um partindo da `main` atualizada.
 | PR | Título | O que entra | Pronto quando |
 |---|---|---|---|
 | 1 | `docs: troca a ordem das etapas e planeja a etapa 3 sem ia` | Este plano, `plano-mvp.md`, `CLAUDE.md` e o roteiro do README. | Você aprovou o plano. |
-| 2 | `feat(catalogo): cria o catálogo com os primeiros destinos` | Esquema Zod do catálogo, 20 ideias genéricas e os 12 primeiros destinos, cada um com 17 a 28 programas. | O teste do catálogo passa, e você revisou os programas. |
+| 2 | `feat(catalogo): cria o catálogo com os primeiros destinos` | Esquema Zod do catálogo, 20 ideias genéricas e os 12 primeiros destinos, cada um com 16 a 27 programas. | O teste do catálogo passa, e você revisou os programas. |
 | 3 | `feat(destinos): mostra os destinos da prancha 09` | Tela Destinos com os tipos, os destinos e a busca por nome. Tocar num destino abre Configurar férias com ele. | A tela cabe em 960 px de altura com zoom 1 e se reorganiza abaixo de 1024 px. |
 | 4 | `feat(ferias): liga a viagem ao destino do catálogo` | Configurar férias completo (prancha 10, à esquerda), `destino_id` gravado, a foto do destino no Cronograma e o destino das férias em destaque na tela Destinos. | Funciona com e sem conta, e a migração do plano do navegador leva o `destino_id`. |
 | 5 | `feat(ferias): monta o rascunho das férias por regra` | `montarRascunho`, o lado direito da prancha 10 e "Salvar no cronograma". `origem` ligada na atividade. | Testes de unidade do rascunho: ritmo, turnos ocupados, gostos, sem repetir, mesma semente e mesmo rascunho. |
-| 6 | `feat(sugestoes): traz os programas do catálogo para sugestões para você` | Programas na fila, contador "1 de 8", Agora não guardado no navegador. | Testes da reserva de lugares com os programas do catálogo. |
+| 6 | `feat(sugestoes): traz os programas do catálogo para sugestões para você` | Programas na fila, contador (ficou o total, "8 sugestões"), Agora não guardado no navegador. | Testes da reserva de lugares com os programas do catálogo. |
 | 7 | `feat(assistente): conversa por botões no painel do início` | O assistente por regras, o texto livre por palavras-chave, as perguntas proativas, Adicionar com Desfazer e o "Pedir sugestões" na semana vazia. | Testes de unidade de `entenderPedido` e das perguntas proativas. Conversar não muda nada no plano antes de um Adicionar. |
 | 8 | `feat(assistente): entende pedidos livres com uma ia gratuita` | O tradutor com o Groq, a ação protegida com o limite de 5 por pessoa e 90 no site por dia, o aviso no campo e a volta para os botões quando o Groq falha. | Testes com o Groq simulado: sem sessão, limite estourado e Redis fora do ar não chamam o Groq; resposta com campo a mais, dia fora da viagem ou texto enorme vira "Não entendi"; a chave não aparece em `.next/static` depois do build. |
 | 9 | `feat(assistente): abre o assistente em tela própria` | Rota `/assistente` (prancha 04). | Cabe em 960 px de altura e se reorganiza abaixo de 1024 px. |
 | 10 | `feat(assistente): pede ideias à ia da própria pessoa` | O experimento do copiar e colar. | Testes de leitura da resposta colada: linha inválida, data fora da viagem, texto enorme, `<script>`. |
 | 11 | `feat(catalogo): busca candidatos de destino novo na wikidata` | O script de candidatos, fora do app, e o passo a passo para escrever um destino novo. | Roda sem chave e sem cartão; nada do que ele escreve entra no repositório sem revisão. |
-| 12 | `docs: marca a etapa 3 como feita` | Docs e a revisão de fim de etapa a partir de 86ec743. | Revisão feita e consertos em PRs próprios, como na etapa 2. |
-
-Os destinos que faltam da prancha 09 entram depois, um PR por destino (`feat(catalogo): acrescenta florianópolis`), sem esperar o fim da etapa.
+| 12 | `docs: marca a etapa 3 como feita` | Docs e a revisão de fim de etapa a partir de 86ec743. | Revisão feita e consertos em PRs próprios, como na etapa 2. Feito: a revisão foi em 20/12/2026, de `86ec743` a `1ff4a32`, e os consertos entraram nos PRs #77 a #81. |
 
 ## Riscos
 
@@ -269,5 +267,21 @@ Os destinos que faltam da prancha 09 entram depois, um PR por destino (`feat(cat
 - **O plano grátis do Groq pode mudar:** os limites diários mudaram várias vezes em 2026. Se a cota cair muito ou o plano grátis acabar, o assistente continua com as regras e os botões, e dá para trocar de serviço mexendo num arquivo só.
 - **O texto livre entende pouco sem o Groq:** o assistente precisa deixar isso claro e sempre oferecer os botões. Nunca fingir que entendeu.
 - **O rascunho pode parecer repetitivo** em viagens longas com poucos programas no destino. As ideias genéricas e o turno livre seguram, e "Gerar de novo" ajuda.
-- **Não há teste de componente nem de fluxo:** sem jsdom e sem Playwright, o "nada entra sem toque" só se testa nas funções puras e nas ações. Vale decidir se a etapa instala o Playwright, que o plano do MVP já citava.
+- **Não há teste de componente nem de fluxo:** sem jsdom e sem Playwright, o "nada entra sem toque" só se testa nas funções puras e nas ações. A etapa terminou sem o Playwright: a lógica das telas foi tirada para funções puras, e o foco e os botões apagados foram conferidos à mão.
 - **Desempenho:** `sugestoesDoPlano` monta a ocupação várias vezes por candidata. Com os programas do catálogo na fila, isso cresce, e pode pedir uma montagem só da ocupação por cálculo.
+
+## O que ficou para depois
+
+A revisão de fim de etapa e os revisores de cada conserto acharam estes pontos. Eles já existiam antes dos consertos e ficaram de fora deles. Nenhum apaga nem estraga o que já está gravado.
+
+- **O assistente acha um programa por uma palavra só do nome:** no texto livre, em Porto Seguro, "cidade alta" acha a Coroa Alta; no Rio, "uma vista bonita" acha o voo de asa-delta da Pedra Bonita.
+- **Sessão que acaba no meio do Salvar no cronograma:** se a sessão termina entre gravar as férias e gravar o rascunho, a página vai para Entrar com o aviso "Sua sessão terminou". As férias ficam gravadas e o rascunho se perde, sem a tela dizer que ele não entrou.
+- **Erro velho na frente do novo:** no Início e no Assistente, o erro guardado pelo assistente e pelas Sugestões para você fica sempre na frente do erro do cronograma, e pode esconder uma falha mais nova (no Início, a de marcar feita, por exemplo). O conserto é mostrar o erro mais novo, em vez de dar sempre preferência a um deles.
+- **Fora da trava de um toque por vez:** no Início, a gaveta Nova atividade e o marcar feita gravam sem esperar uma gravação do assistente que ainda não voltou. E, enquanto eles gravam, o Desfazer do aviso continua tocável.
+
+Também ficam para depois:
+
+- **Destinos que faltam da prancha 09:** entram um PR por destino (por exemplo, `feat(catalogo): acrescenta ouro preto`). O tipo Interior ainda não tem nenhum, e a tela Destinos mostra "Em breve" nele.
+- **Política de privacidade:** os termos do Groq conferidos em 17/12/2026 (a frase vai para os EUA e fica guardada até 30 dias) entram nela quando ela existir (docs/telas-que-faltam.md).
+- **Origem das fotos:** as fotos de cada tipo de destino e de cada categoria vêm do protótipo (`docs/prototipo/fotos/`), sem registro de origem nem de licença. Antes de trocar por fotos novas, vale registrar de onde cada uma vem.
+- **Testes de tela:** o Playwright continua fora (veja Riscos).

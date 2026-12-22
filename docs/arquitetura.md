@@ -6,7 +6,7 @@
 
 O Partiu é um app Next.js com dois modos de guardar o plano: no navegador (IndexedDB) sem conta, e no Supabase com conta. As telas falam com uma interface única de repositório (`src/repositorio/tipos.ts`), então trocar de modo não muda nenhuma tela. Toda gravação com conta passa pelo servidor do Next.js, que valida, limita e confere o dono antes de chegar ao banco, e o banco confere o dono de novo com Row Level Security.
 
-O navegador nunca grava direto no banco e nunca fala com o Supabase nem com o Redis: não existe variável `NEXT_PUBLIC_`.
+O navegador nunca grava direto no banco e nunca fala com o Supabase, com o Redis nem com o Groq: não existe variável `NEXT_PUBLIC_`.
 
 ## Arquitetura em camadas
 
@@ -38,11 +38,12 @@ flowchart TB
   Acoes --> TLS --> Proxy --> AP
   AP --> Lim --> Redis
   AP -->|cliente com a sessão da pessoa| SB
-  IA[Assistente, etapa 3]:::depois -.-> AP
+  AP -->|só a frase e os valores aceitos| Groq[Groq, plano grátis: pedidos livres do assistente]
+  IA[Assistente com IA, etapa 4]:::depois -.-> AP
   classDef depois stroke-dasharray: 5 5
 ```
 
-No MVP (etapa 1) só existem Navegador, Borda e CI: o plano vive no IndexedDB e o servidor entrega apenas as páginas. Servidor com dados e Supabase entram na etapa 2.
+No MVP (etapa 1) só existem Navegador, Borda e CI: o plano vive no IndexedDB e o servidor entrega apenas as páginas. Servidor com dados e Supabase entram na etapa 2, e o Groq, para os pedidos livres do assistente, na etapa 3.
 
 ## Modelo entidade-relacionamento
 
@@ -227,14 +228,18 @@ As duas viagens ficam guardadas e a pessoa escolhe qual ver; atividades não sã
 
 ```text
 src/
-  app/            rotas do Next.js (guia-visual, cronograma, destinos)
-  componentes/    Botao, Etiqueta, CartaoTurno, BolinhaCategoria, Gaveta, AvisoDesfazer, Navbar, SeletorTamanhoTexto
+  app/            rotas do Next.js: Início, cronograma, ferias, destinos, assistente, conta, (conta)/ e guia-visual
+  componentes/    Botao, Etiqueta, CartaoTurno, BolinhaCategoria, Gaveta, AvisoDesfazer, Navbar, SeletorTamanhoTexto, foco
+  catalogo/       destinos e programas escritos pela equipe, um arquivo por destino, e as ideias genéricas (etapa 3)
   estilos/        tokens.css
-  dominio/        tipos.ts, turnos.ts (depois: encaixe, estados, ritmo)
-  esquemas/       Zod: viagem, atividade, comum
+  dominio/        regras puras: turnos, datas, encaixe, ritmo, sugestões, mês, rascunho das férias e o assistente
+  esquemas/       Zod: viagem, atividade, turno ocupado, conta, plano do navegador, pedido livre, ideia colada
+  ganchos/        hooks do React que abrem e gravam o plano
+  imagens/        fotos de cada tipo de destino e de cada categoria, e o fundo das telas de conta
   repositorio/    tipos.ts (interface), local/ (IndexedDB, etapa 1), remoto/ (ações de servidor, etapa 2), migracao/ (leva o plano sem conta para a conta), ProvedorDoRepositorio (escolhe o modo pela sessão)
-  servidor/       server-only: ambiente, supabase, redis, seguranca/ (origem, limite, posse, registro de acesso), acoes/ (protegida, conta, plano, migracao), plano/ (repositório no banco)
+  servidor/       server-only: ambiente, supabase, redis, seguranca/ (origem, limite, posse, registro de acesso), acoes/ (protegida, conta, plano, migracao, assistente), plano/ (repositório no banco), assistente/ (tradutor do Groq)
   proxy.ts        CSP com nonce, renovação da sessão e desvio para Entrar (no Next 16 o middleware.ts virou proxy.ts)
+scripts/          fora do app: candidatos de destino novo na Wikidata
 supabase/         config.jsonc, migrations/, seed.sql
 testes/           unidade/, seguranca/, apoio/ (contrato do repositório; e2e/ com Playwright ainda não criado)
 docs/             estes documentos e o protótipo

@@ -6,7 +6,7 @@ Planejador de férias que divide cada dia em três turnos fixos (**Manhã**, **T
 
 ![Início do Partiu: os três turnos de hoje, o painel do assistente e as sugestões para você](docs/imagens/inicio.png)
 
-> **Em desenvolvimento.** O cronograma montado à mão funciona sem conta, salvo no próprio navegador (IndexedDB). Com conta, o plano fica no banco e abre em qualquer computador: a etapa 2 (contas) foi concluída em 15/12/2026, com a revisão de código de fim de etapa. A etapa 3 está em andamento: o catálogo de destinos, a tela Destinos, o rascunho das férias, as sugestões do catálogo e o assistente por regras, no Início e em tela própria, já funcionam ([roteiro](#roteiro)).
+> **Em desenvolvimento.** O cronograma montado à mão funciona sem conta, salvo no próprio navegador (IndexedDB). Com conta, o plano fica no banco e abre em qualquer computador: a etapa 2 (contas) foi concluída em 15/12/2026. A etapa 3, concluída em 22/12/2026, trouxe o catálogo de destinos, a tela Destinos, o rascunho das férias, as sugestões do catálogo e o assistente por regras, no Início e em tela própria. As duas passaram pela revisão de código de fim de etapa ([roteiro](#roteiro)).
 
 ## Sumário
 
@@ -157,7 +157,7 @@ Pastas, arquivos e nomes no código estão em português, menos o que o Next.js 
 
 ```
 src/
-  app/            rotas: Início (/), /cronograma, /ferias, /destinos, /conta e /guia-visual
+  app/            rotas: Início (/), /cronograma, /ferias, /destinos, /assistente, /conta e /guia-visual
     (conta)/      Entrar, Criar conta, Esqueci minha senha, Nova senha, o link dos e-mails e o CAPTCHA
   componentes/    peças da interface: botões, gaveta, aviso com Desfazer, navbar, confirmação, carregando
   catalogo/       destinos e programas escritos pela equipe, um arquivo por destino, e as ideias genéricas
@@ -169,7 +169,7 @@ src/
   servidor/       só roda no servidor: Supabase, Redis, ações protegidas, o plano no banco, limite de
                   pedidos, registro de acesso e cookies da sessão
   estilos/        tokens do guia visual: cores, fontes e escala do texto
-  imagens/        fotos provisórias de cada tipo de destino e o fundo das telas de conta
+  imagens/        fotos do protótipo para cada tipo de destino e cada categoria, e o fundo das telas de conta
   proxy.ts        CSP com nonce por pedido, renovação da sessão e desvio para Entrar
 supabase/
   migrations/     tabelas, políticas RLS, as funções que gravam o plano e o registro de acesso
@@ -211,7 +211,7 @@ Os detalhes, com diagramas, estão em [docs/arquitetura.md](docs/arquitetura.md)
 | 0. Fundação | Estrutura, guia visual, componentes base, segurança e CI | Feita |
 | 1. MVP | Cronograma montado à mão, sem conta, salvo no navegador | Feita |
 | 2. Contas | Entrar com e-mail e senha ou com o Google, plano no banco, migração do plano do navegador, CAPTCHA, registro de acesso e revisão OWASP | Feita |
-| 3. Destinos e assistente | Catálogo de destinos e programas, rascunho automático das férias e um assistente por regras que sugere programas para os turnos livres; nada entra sem um toque | Em andamento: catálogo, Destinos, rascunho, sugestões, assistente por botões, pedidos livres, a tela do assistente, o "Pedir ideias à sua IA" e o script de candidatos de destino novo feitos |
+| 3. Destinos e assistente | Catálogo de destinos e programas, rascunho automático das férias e um assistente por regras que sugere programas para os turnos livres; nada entra sem um toque | Feita |
 | 4. Assistente com IA | Conversa em texto livre, só se não tiver custo | A fazer |
 | 5. Refinamentos | Voz, app de celular e modo escuro | A fazer |
 
