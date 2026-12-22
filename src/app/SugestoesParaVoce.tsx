@@ -7,8 +7,8 @@ import { focoSePerdeu, foiOUltimoToque, marcarToque } from "@/componentes/foco";
 import { Icone } from "@/componentes/Icone";
 import { fraseDaSugestao, idDaSugestao, quandoDaSugestao } from "@/dominio/sugestoes";
 import { ROTULO_CATEGORIA, ROTULO_TURNO, type Categoria } from "@/dominio/tipos";
-// Fotos provisórias, as do próprio protótipo, uma por categoria (decidido pelo Lucas em
-// 11/12/2026), até o catálogo de Destinos trazer uma foto de verdade por lugar (etapa 4).
+// Fotos do próprio protótipo, uma por categoria (decidido pelo Lucas em 11/12/2026). A etapa 3
+// manteve assim: nada de foto por lugar, que pediria a licença de cada imagem.
 import fotoDaCasa from "@/imagens/casa-provisoria.jpg";
 import fotoDaCidade from "@/imagens/cidade-provisoria.jpg";
 import fotoDoInterior from "@/imagens/interior-provisoria.jpg";

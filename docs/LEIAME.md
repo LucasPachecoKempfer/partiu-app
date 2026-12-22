@@ -6,7 +6,7 @@ Cópias em Markdown dos documentos de planejamento (os originais são Claude Doc
 |---|---|
 | [plano-mvp.md](plano-mvp.md) | Stack, etapas 0 a 5, o que entra no MVP, segurança por etapa, decisões em aberto |
 | [modelo-de-dados.md](modelo-de-dados.md) | Entidades, campos, valores fixos e as regras: "O Partiu encaixa", "Ficou para trás", "Se der tempo", migração do plano local |
-| [plano-etapa-3.md](plano-etapa-3.md) | Plano da etapa 3 (destinos e assistente por regras, sem IA): catálogo, rascunho, assistente por botões, decisões e a ordem dos pull requests |
+| [plano-etapa-3.md](plano-etapa-3.md) | Plano da etapa 3 (destinos e assistente por regras, sem IA), feita em 22/12/2026: catálogo, rascunho, assistente por botões, decisões, a ordem dos pull requests e o que ficou para depois |
 | [destino-novo.md](destino-novo.md) | Passo a passo para escrever um destino novo do catálogo, começando pelos candidatos da Wikidata |
 | [arquitetura.md](arquitetura.md) | Diagramas Mermaid: camadas e proteções, ER, login, criar atividade, migração; onde fica cada proteção no código |
 | [revisao-owasp.md](revisao-owasp.md) | Revisão de segurança da etapa 2 pelo OWASP Top 10:2025: o que foi consertado, riscos aceitos e pendências |
