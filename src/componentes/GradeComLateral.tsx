@@ -23,7 +23,9 @@ export function GradeComLateral({
   ocupaAAltura?: boolean;
   children: ReactNode;
 }) {
+  // minmax(0, 1fr) na coluna única: sem ele, a coluna cresce até caber a linha mais comprida que
+  // não quebra, e a página rola para os lados no celular.
   return (
-    <div className={`grid gap-10 ${COLUNAS[colunas]} ${ocupaAAltura ? "lg:flex-1" : ""}`}>{children}</div>
+    <div className={`grid grid-cols-[minmax(0,1fr)] gap-10 ${COLUNAS[colunas]} ${ocupaAAltura ? "lg:flex-1" : ""}`}>{children}</div>
   );
 }

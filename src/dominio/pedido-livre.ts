@@ -77,6 +77,33 @@ export function normalizar(texto: string): string {
     .trim();
 }
 
+/**
+ * A frase fala de chuva ("e se chover", "caso chova", "dia chuvoso"), para o assistente responder
+ * como o botão "E se chover?". Só a negação colada não conta ("se não chover", "sem chuva"): quem
+ * escreve "praia amanhã se não chover" quer praia. "Não vai chover" ainda conta como chuva.
+ */
+export function falaDeChuva(frase: string): boolean {
+  const texto = ` ${normalizar(frase)} `;
+  return PALAVRAS_DA_CHUVA.some(
+    (palavra) => temAlguma(texto, [palavra]) && !temAlguma(texto, [`nao ${palavra}`, `sem ${palavra}`]),
+  );
+}
+
+const PALAVRAS_DA_CHUVA = [
+  "chuva",
+  "chuvas",
+  "chuvinha",
+  "chuvarada",
+  "chuvoso",
+  "chuvosa",
+  "chover",
+  "chove",
+  "chova",
+  "chovendo",
+  "choveu",
+  "chovesse",
+];
+
 /** Palavra ou expressão inteira: "manha" não pode achar o "amanha". O texto chega com espaço nas pontas. */
 function temAlguma(texto: string, palavras: readonly string[]): boolean {
   return palavras.some((palavra) => texto.includes(` ${palavra} `));

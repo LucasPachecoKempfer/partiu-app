@@ -151,14 +151,17 @@ function TurnoDoRascunho({
   travado,
 }: { data: string; turno: TurnoNaTela; rascunho: RascunhoDoAssistente } & Travado) {
   const rotuloDoMais = `Acrescentar um programa ${TURNO_NA_FRASE[turno.turno]}, ${tituloDoDia(data).toLowerCase()}`;
+  const situacao = situacaoSemOMais(turno);
   return (
     <div className="mt-3">
       <p className="flex items-center gap-2 text-menor font-semibold text-texto-suave">
         <Icone nome={turno.turno} tamanho={18} />
-        {ROTULO_TURNO[turno.turno]}
-        {turno.ocupado || turno.jaComecou ? (
-          <span className="font-normal">{turno.ocupado ? ", ocupado" : ", já começou"}</span>
-        ) : (
+        {/* O nome e a situação no mesmo span: o gap do flex poria um espaço antes da vírgula. */}
+        <span>
+          {ROTULO_TURNO[turno.turno]}
+          {situacao && <span className="font-normal">, {situacao}</span>}
+        </span>
+        {!situacao && (
           <BotaoMais
             rotulo={rotuloDoMais}
             semPrograma={!rascunho.sobraPrograma[turno.turno]}
@@ -176,6 +179,13 @@ function TurnoDoRascunho({
       )}
     </div>
   );
+}
+
+/** Turno ocupado ou que já começou fica sem o +, porque o rascunho não mexe nele. */
+function situacaoSemOMais(turno: TurnoNaTela): string | null {
+  if (turno.ocupado) return "ocupado";
+  if (turno.jaComecou) return "já começou";
+  return null;
 }
 
 /** O + pequeno ao lado do nome do turno. Sem programa que sirva, fica apagado e diz por quê. */

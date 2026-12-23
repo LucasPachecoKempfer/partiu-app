@@ -106,6 +106,68 @@ describe("texto livre", () => {
     );
   });
 
+  describe("e se chover, escrito", () => {
+    const trilha = (data: string) => atividade(`trilha-${data}`, data, "manha", { ao_ar_livre: true });
+    const perguntar = (frase: string, atividades = [trilha("2026-12-23")]) =>
+      responderAoTexto<AtividadeDeTeste, ProgramaDeTeste>(frase, contexto(atividades), CATALOGO);
+
+    it("com o dia, mostra as trocas dele, como o botão do dia", () => {
+      const resposta = perguntar("E se chover amanhã?");
+      expect(resposta?.texto).toBe("Amanhã tem um programa ao ar livre. Se chover, dá para trocar:");
+      expect(resposta?.opcoes).toMatchObject([
+        { tipo: "troca", atividade: { id: "trilha-2026-12-23" }, programa: { id: "Museu do Amanhã" } },
+      ]);
+    });
+
+    it("sozinho, é entendido pelas palavras-chave e não vai para a IA", () => {
+      expect(perguntar("e se chover?", [])?.texto).toBe(
+        "Nenhum programa ao ar livre pela frente. Se chover, o plano continua de pé.",
+      );
+    });
+
+    it("o amanhã do Museu do Amanhã não vira o dia da chuva", () => {
+      expect(perguntar("e se chover no museu do amanhã sexta?", [trilha("2026-12-25")])?.texto).toBe(
+        "Sexta, 25, tem um programa ao ar livre. Se chover, dá para trocar:",
+      );
+    });
+
+    it("num dia sem programa ao ar livre, diz que o plano continua de pé", () => {
+      expect(perguntar("caso chova na sexta?")?.texto).toBe(
+        "Sexta, 25, não tem programa ao ar livre para trocar. Se chover, o plano continua de pé.",
+      );
+    });
+
+    it("sem o dia, pergunta qual, como o botão", () => {
+      const resposta = perguntar("e se tiver chuva?");
+      expect(resposta?.texto).toBe("Para qual dia?");
+      expect(rotulos(resposta?.chips ?? [])).toEqual(["Amanhã"]);
+    });
+
+    it("no fim de semana, pergunta qual dos dois dias", () => {
+      const resposta = perguntar("e se chover no fim de semana?", [trilha("2026-12-26"), trilha("2026-12-27")]);
+      expect(resposta?.texto).toBe("Para qual dia?");
+      expect(rotulos(resposta?.chips ?? [])).toEqual(["Sáb, 26", "Dom, 27"]);
+    });
+
+    it("no fim de semana com programa ao ar livre só no sábado, já mostra as trocas dele", () => {
+      const resposta = perguntar("e se chover no fim de semana?", [trilha("2026-12-26")]);
+      expect(resposta?.texto).toBe("Sábado, 26, tem um programa ao ar livre. Se chover, dá para trocar:");
+      expect(resposta?.opcoes).toMatchObject([{ tipo: "troca", atividade: { id: "trilha-2026-12-26" } }]);
+    });
+
+    it("no fim de semana sem programa ao ar livre, o plano continua de pé", () => {
+      expect(perguntar("e se chover no fim de semana?", [])?.texto).toBe(
+        "O fim de semana não tem programa ao ar livre para trocar. Se chover, o plano continua de pé.",
+      );
+    });
+
+    it("um dia fora das férias diz quando são as férias", () => {
+      expect(perguntar("e se chover no dia 5?")?.texto).toBe(
+        "Esse dia não está nas férias, que vão de 21 a 31 de dezembro.",
+      );
+    });
+  });
+
   it("o que as palavras-chave não entendem fica para a tela decidir (a IA, com conta)", () => {
     expect(responderAoTexto("quero voar de asa delta", contexto(), CATALOGO)).toBeNull();
   });

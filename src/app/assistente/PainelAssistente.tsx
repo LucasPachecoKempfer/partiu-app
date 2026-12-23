@@ -24,12 +24,18 @@ export function PainelAssistente({ noRodape, ...props }: PropsDoFio & { noRodape
       aria-labelledby="titulo-do-assistente"
       className="flex min-h-[440px] flex-col overflow-hidden rounded-[28px] border border-borda bg-cartao lg:min-h-[360px] lg:flex-[1_1_0px]"
     >
-      <header className="flex items-center justify-between gap-4 border-b border-borda py-3.5 pl-5 pr-3 sm:pl-[26px] sm:pr-4">
-        <h2 id="titulo-do-assistente" className="flex items-center gap-3 text-titulo-cartao">
+      {/*
+        No celular, os vãos encolhem para o título e os dois botões caberem numa linha em 390 px.
+        Onde mesmo assim não cabem (celular abaixo de 390 px, texto maior pelo botão Aa ou a lateral
+        estreita de 1024 a 1279 px), os botões descem para a linha de baixo em vez de serem cortados
+        pelo cartão.
+      */}
+      <header className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 border-b border-borda py-3.5 pl-5 pr-1 sm:gap-x-4 sm:pl-[26px] sm:pr-4">
+        <h2 id="titulo-do-assistente" className="flex items-center gap-2 text-titulo-cartao sm:gap-3">
           <Icone nome="brilho" tamanho={22} className="text-mar" />
           Assistente
         </h2>
-        <div className="flex items-center gap-1">
+        <div className="ml-auto flex items-center sm:gap-1">
           <Botao variante="texto" compacto onClick={conversa.novaConversa} disabled={conversa.ocupado}>
             Nova conversa
           </Botao>

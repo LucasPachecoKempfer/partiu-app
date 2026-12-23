@@ -27,7 +27,8 @@ export function BarraDeNavegacao({ ativo, conta = <SemConta /> }: { ativo?: stri
         <Link href="/" aria-label="Partiu, ir para o Início" className="justify-self-start">
           <Logo tamanho={40} />
         </Link>
-        <ul className="col-span-2 row-start-2 flex items-center justify-center gap-1.5 md:col-span-1 md:col-start-2 md:row-start-1">
+        {/* No celular, as abas ficam mais justas para as três caberem em 360 px com o texto em 130%. */}
+        <ul className="col-span-2 row-start-2 flex items-center justify-center gap-1 sm:gap-1.5 md:col-span-1 md:col-start-2 md:row-start-1">
           {LINKS.map((link) => {
             const eAtiva = ativo === link.href;
             return (
@@ -35,7 +36,7 @@ export function BarraDeNavegacao({ ativo, conta = <SemConta /> }: { ativo?: stri
                 <Link
                   href={link.href}
                   aria-current={eAtiva ? "page" : undefined}
-                  className={`relative isolate inline-block rounded-full px-4 py-2 font-semibold sm:px-5 sm:py-2.5 ${
+                  className={`relative isolate inline-block rounded-full px-2.5 py-2 font-semibold sm:px-5 sm:py-2.5 ${
                     eAtiva ? "text-mar" : "text-texto-suave hover:text-texto"
                   }`}
                 >
