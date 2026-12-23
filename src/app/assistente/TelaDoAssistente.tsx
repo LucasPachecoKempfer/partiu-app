@@ -121,6 +121,8 @@ function ConversaNaTela({
               agora={agora}
               aoAdicionar={cronograma.adicionar}
               aoDesfazerAdicionar={cronograma.desfazerAdicionar}
+              umaGravacaoPorVez={gravacoes.umaGravacaoPorVez}
+              gravando={gravacoes.gravando}
             />
           </div>
         </div>

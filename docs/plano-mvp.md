@@ -164,5 +164,5 @@ O Lucas não paga nada de IA (decidido em 15/12/2026, de forma definitiva). Por 
 - [x] Desktop ou celular primeiro? Desktop; celular depois, provavelmente em React Native (decidido em 10/12/2026).
 - [x] De onde vêm os programas que o assistente sugere? De um catálogo escrito pela equipe, com fonte (decidido em 15/12/2026).
 - [x] Quanto custa o assistente e quem paga? O Lucas não paga nada de IA; a IA só entra sem custo para ele (decidido em 15/12/2026, de forma definitiva).
-- [ ] Compartilhar a viagem?
-- [ ] Os quatro testes visuais da v4. Decididos em 10/12/2026: fundo areia e ícone preto. Faltam: balão verde ou cinza, botão + ao lado ou embaixo.
+- [x] Compartilhar a viagem? Sim, só leitura (decidido em 23/12/2026).
+- [x] Os quatro testes visuais da v4. Decididos em 10/12/2026: fundo areia e ícone preto. Em 23/12/2026: balão da pessoa verde e botão + ao lado do turno.

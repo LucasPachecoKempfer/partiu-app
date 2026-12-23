@@ -343,7 +343,7 @@ Segurança entra no desenho desde a primeira linha de código: cada requisito ab
 As quatro primeiras mudam o modelo de dados; as outras só mudam regras.
 
 - [ ] Sem conta dá para ter mais de uma viagem, ou só uma?
-- [ ] Viagem compartilhada com outras pessoas (casal, família, amigos) entra na v1? Hoje o modelo tem um dono só.
+- [x] Viagem compartilhada: entra, só leitura (decidido em 23/12/2026). O modelo ainda tem um dono só; como funciona o link está em aberto.
 - [ ] A prioridade em "Mais opções" é alta/normal ou tem mais níveis?
 - [ ] O catálogo de destinos é fechado (vocês cadastram) ou a pessoa pode digitar qualquer cidade?
 - [ ] Um rapidinho ocupa um terço do turno, como supus, ou outra medida?

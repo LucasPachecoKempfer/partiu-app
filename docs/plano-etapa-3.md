@@ -56,7 +56,7 @@ Sugerir não custa nada: os programas vêm do catálogo, e o Groq é usado sem c
 | 9 | Destino digitado livre (fora do catálogo) | Continua valendo. O rascunho e as sugestões usam as ideias genéricas, que servem em qualquer lugar ("pôr do sol num mirante", "feira de rua"). |
 | 10 | Perguntas proativas | Por regra, a partir de datas fixas (Natal, Réveillon, Carnaval) e do plano (ritmo estourado, dia sem nada). |
 | 11 | Textos das pranchas | Trocar "Coloquei na quarta à tarde" e "Separei o sábado" por frases que não dão a entender que o assistente gravou sozinho, como "Sugiro a quarta à tarde". |
-| 12 | Cor do balão da pessoa | Verde `#DFEEEA`, como no protótipo. O teste da prancha 00 continua aberto. |
+| 12 | Cor do balão da pessoa | Verde `#DFEEEA`, como no protótipo. O teste da prancha 00 foi fechado em 23/12/2026: fica o verde. |
 | 13 | Serviço de IA para os pedidos livres | **Decidido em 15/12/2026: o plano grátis do Groq**, numa conta sem cartão. |
 | 14 | Limite de pedidos livres | 5 por pessoa por dia e 90 no site inteiro, contados no Redis (decidido em 17/12/2026, quando o plano grátis caiu; a recomendação era 10 por pessoa). |
 
@@ -190,7 +190,7 @@ Quando não entende, responde com honestidade e oferece os botões: "Não entend
 - **O x do assistente é o mesmo "Agora não"** das Sugestões para você: guardado no navegador, por viagem. Um programa pedido pelo nome aparece mesmo que a pessoa o tenha dispensado antes, e sem o x: ela acabou de pedir por ele.
 - **"Não precisa"** numa pergunta proativa também fica guardado no navegador, por viagem (`partiu-perguntas-dispensadas-<id da viagem>`), para a mesma pergunta não voltar a cada visita. O Carnaval ficou de fora das datas fixas: muda de data todo ano, e a pergunta certa depende de a pessoa querer bloco ou sossego.
 - **Gravações:** "Sim, deixa livre" e "Deixar um turno livre" criam o turno bloqueado; "Trocar" (chuva) manda o programa ao ar livre para o Se der tempo e põe o coberto no lugar, as duas mudanças juntas; "Mover" manda um programa de um dia acima do ritmo para o Se der tempo. Todas mostram o aviso com Desfazer. O Desfazer da troca vai em ordem: primeiro sai o coberto e, só se der certo, o ao ar livre volta ao turno (`desfazerAviso`, em `src/app/aviso-com-desfazer.ts`), para uma falha nunca deixar os dois no mesmo turno; se a volta falhar, a tela diz que o ao ar livre ficou no Se der tempo. O Desfazer de um Mover ou de uma sugestão aceita que falha diz que a atividade continua onde está, em vez de mandar tentar de novo um Desfazer que já saiu da tela.
-- **Um toque de cada vez:** Adicionar, Trocar, Mover, "Sim, deixa livre", o Desfazer do aviso e, no Início, o marcar feita e o Salvar da gaveta Nova atividade só gravam depois que a gravação anterior volta (`src/app/uma-gravacao-por-vez.ts`), com os botões e os chips apagados enquanto isso. Cada toque confere o plano do último desenho, e dois toques seguidos poriam o mesmo programa duas vezes.
+- **Um toque de cada vez:** Adicionar, Trocar, Mover, "Sim, deixa livre", o Desfazer do aviso e, no Início, o marcar feita e o Salvar da gaveta Nova atividade, e nas duas telas o Adicionar e o Desfazer das Ideias da sua IA, só gravam depois que a gravação anterior volta (`src/app/uma-gravacao-por-vez.ts`), com os botões e os chips apagados enquanto isso. Cada toque confere o plano do último desenho, e dois toques seguidos poriam o mesmo programa duas vezes.
 - **Foco do teclado:** quando o botão tocado sai da tela (o chip escolhido, o Adicionar que vira "Adicionado", o cartão da sugestão que sai), o foco vai para perto dele (a resposta nova, o texto "Adicionado", o título das sugestões), e não para o topo da página (`src/componentes/foco.ts`). Só o lugar tocado devolve o foco: adicionar uma Sugestão também marca "Adicionado" na linha do assistente com o mesmo programa, e o foco não pula para lá.
 - **Nome de programa:** um nome escrito inteiro sai da frase antes de procurar dia e turno, para "Museu do Amanhã" não virar um pedido para amanhã.
 - **Falar** continua desligado: a voz é da etapa 5.
@@ -222,10 +222,10 @@ Se ninguém usar, o botão sai sem deixar rastro no resto do app.
 
 **Como ficou no PR 10:**
 
-- **Onde está:** o link "Pedir ideias à sua IA" fica no rodapé do assistente, no painel do Início e na tela própria, e abre uma gaveta. Funciona com e sem conta. Tudo do experimento fica em `src/app/assistente/IdeiasDaSuaIa.tsx`, e as regras em `src/dominio/ideias-da-sua-ia.ts`: para tirar, apagam-se os dois e as duas linhas que põem o link.
+- **Onde está:** o link "Pedir ideias à sua IA" fica no rodapé do assistente, no painel do Início e na tela própria, e abre uma gaveta. Funciona com e sem conta. Tudo do experimento fica em `src/app/assistente/IdeiasDaSuaIa.tsx`, e as regras em `src/dominio/ideias-da-sua-ia.ts`: para tirar, apagam-se os dois, os trechos que põem o link no `PainelInicio` e na `TelaDoAssistente`, e a menção em `useGravacoesComDesfazer`.
 - **O pedido** conta o destino, as datas, quem vai, os gostos, o ritmo e os primeiros 30 turnos livres (dentro do ritmo), e pede até 10 linhas no formato `AAAA-MM-DD | turno | categoria | nome do programa | lugar`.
 - **A leitura** aceita o que as IAs costumam escrever: lista, número na frente, tabela em Markdown, negrito, acento e maiúscula, e a data DD/MM/AAAA. Linha sem a barra é conversa da IA e é ignorada. Linha com a barra que não fecha fica de fora, com o motivo: campo faltando, data, turno ou categoria que não existem, dia fora das férias ou que já passou, turno ocupado, já começado ou acima do ritmo, e turno repetido. Cada ideia aceita conta como turno ocupado para as linhas seguintes. O texto passa pelo Zod (`src/esquemas/ideia-colada.ts`), que recusa `<`, `>` e caracteres de controle. A resposta inteira tem teto de 6.000 caracteres, e entram no máximo 12 ideias.
-- **Adicionar** confere de novo se o turno está livre e grava a atividade como "manual", de turno todo, com a nota "Ideia da sua IA.". O Desfazer fica na própria linha, dentro da gaveta, porque o aviso de sempre ficaria escondido atrás dela, e diz quando não deu para desfazer. Cada leitura desenha as linhas do zero, mas o que entrou fica guardado pela ideia (dia, turno e título): ler de novo mantém o "Adicionado" e o Desfazer, e uma ideia nova no mesmo turno continua ficando de fora. Os botões da gaveta gravam um de cada vez, e "Ler as ideias" espera a gravação voltar. O campo aceita o dobro do teto, para a resposta grande demais chegar à leitura e mostrar o aviso em vez de ser cortada calada.
+- **Adicionar** confere de novo se o turno está livre e grava a atividade como "manual", de turno todo, com a nota "Ideia da sua IA.". O Desfazer fica na própria linha, dentro da gaveta, porque o aviso de sempre ficaria escondido atrás dela, e diz quando não deu para desfazer. Cada leitura desenha as linhas do zero, mas o que entrou fica guardado pela ideia (dia, turno e título): ler de novo mantém o "Adicionado" e o Desfazer, e uma ideia nova no mesmo turno continua ficando de fora. Os botões da gaveta usam a trava da página, a mesma das Sugestões para você e das opções do assistente (desde 23/12/2026): só gravam depois que qualquer gravação anterior volta, e "Ler as ideias" também espera. O campo aceita o dobro do teto, para a resposta grande demais chegar à leitura e mostrar o aviso em vez de ser cortada calada.
 
 **Como ficou no PR 11:**
 
@@ -269,18 +269,16 @@ Um branch e um pull request por item, cada um partindo da `main` atualizada.
 - **O plano grátis do Groq pode mudar:** os limites diários mudaram várias vezes em 2026. Se a cota cair muito ou o plano grátis acabar, o assistente continua com as regras e os botões, e dá para trocar de serviço mexendo num arquivo só.
 - **O texto livre entende pouco sem o Groq:** o assistente precisa deixar isso claro e sempre oferecer os botões. Nunca fingir que entendeu.
 - **O rascunho pode parecer repetitivo** em viagens longas com poucos programas no destino. As ideias genéricas e o turno livre seguram, e "Gerar de novo" ajuda.
-- **Não há teste de componente nem de fluxo:** sem jsdom e sem Playwright, o "nada entra sem toque" só se testa nas funções puras e nas ações. A etapa terminou sem o Playwright: a lógica das telas foi tirada para funções puras, e o foco e os botões apagados foram conferidos à mão.
+- **Não há teste de componente nem de fluxo:** sem jsdom e sem Playwright, o "nada entra sem toque" só se testa nas funções puras e nas ações. A etapa terminou sem o Playwright: a lógica das telas foi tirada para funções puras, e o foco e os botões apagados foram conferidos à mão. O Playwright no CI foi liberado pelo Lucas em 23/12/2026.
 - **Desempenho:** `sugestoesDoPlano` monta a ocupação várias vezes por candidata. Com os programas do catálogo na fila, isso cresce, e pode pedir uma montagem só da ocupação por cálculo.
 
 ## O que ficou para depois
 
-A revisão de fim de etapa e os revisores de cada conserto acharam este ponto. Ele já existia antes dos consertos e ficou de fora deles. Não apaga nem estraga o que já está gravado.
+A revisão de fim de etapa achou um último ponto, que já existia antes dos consertos: as Ideias da sua IA tinham uma trava só delas, e um Adicionar ali não esperava o das Sugestões para você. Foi consertado em 23/12/2026: a gaveta usa a trava da página.
 
-- **Ideias da sua IA com trava própria:** no Início, o Adicionar das ideias coladas tem uma trava só dele (`src/app/assistente/IdeiasDaSuaIa.tsx`). Se a pessoa toca Adicionar nas Sugestões para você, abre a gaveta das ideias e toca Adicionar numa ideia antes de a primeira gravação voltar, a segunda não espera, e as duas podem pôr dois programas num turno que só tinha lugar para um.
-
-Também ficam para depois:
+Ficam para depois:
 
 - **Destinos que faltam da prancha 09:** entram um PR por destino (por exemplo, `feat(catalogo): acrescenta ouro preto`). O tipo Interior ainda não tem nenhum, e a tela Destinos mostra "Em breve" nele.
-- **Política de privacidade:** os termos do Groq conferidos em 17/12/2026 (a frase vai para os EUA e fica guardada até 30 dias) entram nela quando ela existir (docs/telas-que-faltam.md).
+- **Política de privacidade:** entra antes de gente de verdade usar, com o cuidado da LGPD (decidido em 23/12/2026). Os termos do Groq conferidos em 17/12/2026 (a frase vai para os EUA e fica guardada até 30 dias) entram nela; falta o contato do responsável, com o Lucas.
 - **Origem das fotos:** as fotos de cada tipo de destino e de cada categoria vêm do protótipo (`docs/prototipo/fotos/`), sem registro de origem nem de licença. Antes de trocar por fotos novas, vale registrar de onde cada uma vem.
-- **Testes de tela:** o Playwright continua fora (veja Riscos).
+- **Testes de tela:** o Playwright no CI foi liberado em 23/12/2026 e ainda não está instalado (veja Riscos).

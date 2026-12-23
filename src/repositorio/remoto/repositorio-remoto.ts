@@ -13,28 +13,33 @@ import type { AcoesDoPlano } from "./acoes-do-plano";
  * `acoes` é ACOES_DO_PLANO (./acoes-do-plano.ts) no app; os testes passam ações de mentira.
  * `antesDeLer` roda antes de cada leitura: no app, leva para a conta o plano sem conta que ainda
  * estiver no navegador (src/repositorio/migracao/antes-de-ler.ts), para a tela já abrir com ele.
- * `aoPerderASessao` roda quando o servidor diz que a sessão acabou: no app, vai para Entrar com o
- * aviso "Sua sessão terminou". Tentar de novo não adiantaria, e a página precisa abrir de novo, já
- * sem a conta. Nas gravações, o erro que segue é SessaoAcabou, e quem chamou pode trocar o aviso por
- * um mais preciso chamando irParaEntrar logo depois (tela Férias).
+ * `aoPerderASessao` roda quando o servidor diz que a sessão acabou: no app, vai para Entrar com um
+ * aviso. Tentar de novo não adiantaria, e a página precisa abrir de novo, já sem a conta. Numa
+ * leitura, o aviso é "Sua sessão terminou"; numa gravação, diz que a última mudança não foi salva.
+ * Nas gravações, o erro que segue é SessaoAcabou, e quem chamou pode trocar o aviso por um mais
+ * preciso chamando irParaEntrar logo depois (tela Férias).
  */
 export function criarRepositorioRemoto(
   acoes: AcoesDoPlano,
   antesDeLer: () => Promise<void> = async () => {},
-  aoPerderASessao: () => void = irParaEntrar,
+  aoPerderASessao: (aviso: AvisoDeEntrar) => void = irParaEntrar,
 ): Repositorio {
   /** Sem sessão, leva para Entrar; o erro segue para quem chamou, que não continua como se tivesse dado certo. */
-  function conferirASessao(resultado: Resultado<unknown>) {
-    if (!resultado.ok && resultado.motivo === "sem_sessao") aoPerderASessao();
+  function conferirASessao(resultado: Resultado<unknown>, aviso: AvisoDeEntrar) {
+    if (!resultado.ok && resultado.motivo === "sem_sessao") aoPerderASessao(aviso);
   }
 
   /**
    * Uma gravação recusada vira um erro com a mensagem curta do servidor; as telas mostram o aviso
-   * delas. Sem sessão, o erro é SessaoAcabou: nada foi gravado.
+   * delas. Sem sessão, o erro é SessaoAcabou: nada foi gravado. `aviso` é o que Entrar mostra nesse
+   * caso: por padrão, que a mudança não entrou.
    */
-  async function gravar<Dados>(chamada: Promise<Resultado<Dados>>): Promise<Dados> {
+  async function gravar<Dados>(
+    chamada: Promise<Resultado<Dados>>,
+    aviso: AvisoDeEntrar = "mudanca-nao-entrou",
+  ): Promise<Dados> {
     const resultado = await chamada;
-    conferirASessao(resultado);
+    conferirASessao(resultado, aviso);
     if (resultado.ok) return resultado.dados;
     if (resultado.motivo === "sem_sessao") throw new SessaoAcabou(resultado.erro);
     throw new Error(resultado.erro);
@@ -52,7 +57,7 @@ export function criarRepositorioRemoto(
     } catch (erro) {
       throw new ErroAoAbrir("servidor", "O servidor não respondeu.", { cause: erro });
     }
-    conferirASessao(resultado);
+    conferirASessao(resultado, "sessao-acabou");
     if (!resultado.ok) throw new ErroAoAbrir("servidor", resultado.erro);
     return resultado.dados;
   }
@@ -74,7 +79,8 @@ export function criarRepositorioRemoto(
     salvarAtividades: (atividades) => gravar(acoes.salvarAtividades(atividades)),
     apagarAtividades: (ids) => gravar(acoes.apagarAtividades(ids)),
     desfazerApagar: (ids) => gravar(acoes.desfazerApagar(ids)),
-    marcarComoFicouParaTras: (ids) => gravar(acoes.marcarFicouParaTras(ids)),
+    // Grava sozinho, às 4h, sem ninguém ter tocado em nada: nenhuma mudança da pessoa se perdeu.
+    marcarComoFicouParaTras: (ids) => gravar(acoes.marcarFicouParaTras(ids), "sessao-acabou"),
     bloquearTurno: (bloqueio) => gravar(acoes.bloquearTurno(bloqueio)),
     desbloquearTurno: (id) => gravar(acoes.desbloquearTurno(id)),
   };
