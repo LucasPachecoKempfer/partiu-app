@@ -4,7 +4,7 @@
 
 O protótipo v4 cobre 12 pranchas desktop (Entrar, Início, Assistente, Cronograma, Nova atividade, Destinos, Configurar férias e Estados). Este documento descreve as 9 telas que faltam, numeradas a partir da 12.
 
-> **Atenção, decisões posteriores valem mais que este doc:** senha mínima de 10 caracteres com letras e números (não 8) e confirmação de e-mail obrigatória (decisões de segurança de 10/12/2026). Login com Google: decidido que entra (11/12/2026).
+> **Atenção, decisões posteriores valem mais que este doc:** senha mínima de 10 caracteres com letras e números (não 8) e confirmação de e-mail obrigatória (decisões de segurança de 10/12/2026). Login com Google: decidido que entra (11/12/2026). Fundo areia #F2EBE1, não o off-white (10/12/2026). As telas 15 a 18 entram, no visual do site, e Compartilhar viagem (17) é só leitura: sem "Pode editar" nem iniciais de quem adicionou; como funciona o link ainda está em aberto (23/12/2026).
 
 ## Como ler
 
@@ -106,14 +106,14 @@ Gaveta lateral à direita, a mesma das pranchas 07 e 08.
 Modal central pelo botão "Compartilhar" no Cronograma ou pelo menu de cada viagem.
 
 - "Compartilhar Rio de Janeiro".
-- Convidar por e-mail com permissão ("Pode editar" ou "Só vê").
+- Convidar por e-mail, só para ver (decidido em 23/12/2026: não há "Pode editar").
 - Lista de quem tem acesso, com "Remover"; convites pendentes com "Aguardando".
 - Link: "Qualquer pessoa com o link pode ver", "Copiar link", "Compartilhar no WhatsApp".
 - Aviso: "O assistente e as conversas continuam só seus."
 
-**Fluxo:** convidado cria conta ou entra e cai no Cronograma da viagem. Link sem conta abre modo leitura com "Planejado por Bia no Partiu" e "Criar o meu". Quem edita vê a inicial de quem adicionou cada atividade.
+**Fluxo:** convidado cria conta ou entra e cai no Cronograma da viagem. Link sem conta abre modo leitura com "Planejado por Bia no Partiu" e "Criar o meu".
 
-**Suposições:** dois níveis (editar, ver); assistente individual; link público começa desligado; "Quem vai?" não convida ninguém.
+**Suposições:** só leitura (decidido em 23/12/2026); assistente individual; link público começa desligado (em aberto); "Quem vai?" não convida ninguém.
 
 ## 18. Onboarding
 
@@ -173,8 +173,8 @@ Base 390 px, uma coluna, mesmas cores e fontes, títulos menores (42 → 30 px, 
 ## Perguntas em aberto
 
 - [x] Várias viagens por pessoa: decidido, várias, com uma ativa por vez (15).
-- [ ] Compartilhar entra na primeira versão? Com edição conjunta ou só leitura? (17)
-- [ ] Celular: site responsivo primeiro, ou app de loja? (20)
+- [x] Compartilhar entra, só com leitura (17). As telas 15 a 18 entram, no visual do site (decidido em 23/12/2026).
+- [x] Celular: site responsivo primeiro (decidido em 11/12/2026); o app vem depois, provavelmente em React Native (20).
 - [x] Entrar com Google: sim, além de e-mail e senha (decidido em 11/12/2026) (12, 13).
 - [ ] Notificações de turno no lançamento? (14, 18)
 - [ ] Horários dos turnos fixos ou ajustáveis? (14)

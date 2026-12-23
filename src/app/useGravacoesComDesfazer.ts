@@ -23,14 +23,14 @@ type Desfazeres = {
 };
 
 /**
- * O que o Início e a tela do Assistente gravam fora da gaveta: o aviso com Desfazer depois de
+ * O que o Início e a tela do Assistente gravam fora da gaveta Nova atividade: o aviso com Desfazer depois de
  * cada gravação, o erro de um Adicionar, de um Desfazer ou de uma opção vencida do assistente, e o
  * próprio Adicionar de um programa do catálogo. O erro divide o alto da tela com o do cronograma:
  * aparece o mais novo (../ganchos/falha-mais-nova.ts).
  *
  * `umaGravacaoPorVez` segura os toques enquanto uma gravação não volta (./uma-gravacao-por-vez.ts),
  * e `gravando` deixa os botões apagados enquanto isso. No Início, o marcar feita e o Salvar da
- * gaveta também passam por ela.
+ * gaveta também passam por ela, e nas duas telas o Adicionar e o Desfazer das Ideias da sua IA.
  */
 export function useGravacoesComDesfazer(plano: PlanoCarregado, acoes: Desfazeres) {
   const { viagem, atividades } = plano;

@@ -188,9 +188,10 @@ function Inicio({
   }
 
   // O marcar feita e o Salvar da gaveta entram na trava de useGravacoesComDesfazer, a mesma das
-  // opções do assistente, das Sugestões para você e do Desfazer: cada toque confere o plano do
-  // último desenho, então, enquanto outra gravação não volta, o toque não faz nada. O círculo e o
-  // Salvar ficam apagados nesse meio-tempo, e o Desfazer do aviso também, enquanto eles gravam.
+  // opções do assistente, das Sugestões para você, das Ideias da sua IA e do Desfazer: cada toque
+  // confere o plano do último desenho, então, enquanto outra gravação não volta, o toque não faz
+  // nada. O círculo e o Salvar ficam apagados nesse meio-tempo, e o Desfazer do aviso também,
+  // enquanto eles gravam.
   function marcarFeita(atividade: Atividade, feita: boolean) {
     void umaGravacaoPorVez(async () => {
       await aoMarcarFeita(atividade, feita);
@@ -259,7 +260,14 @@ function Inicio({
           dispensados={programasDaViagem.dispensados}
           {...acoesDasOpcoes}
           noRodape={
-            <IdeiasDaSuaIa plano={plano} agora={agora} aoAdicionar={aoAdicionar} aoDesfazerAdicionar={aoDesfazerAdicionar} />
+            <IdeiasDaSuaIa
+              plano={plano}
+              agora={agora}
+              aoAdicionar={aoAdicionar}
+              aoDesfazerAdicionar={aoDesfazerAdicionar}
+              umaGravacaoPorVez={umaGravacaoPorVez}
+              gravando={gravacoes.gravando}
+            />
           }
         />
       </div>

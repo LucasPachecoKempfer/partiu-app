@@ -22,7 +22,7 @@ import { ROTULO_CATEGORIA } from "@/dominio/tipos";
 import type { AtividadeEntrada } from "@/esquemas/atividade";
 import type { PlanoCarregado } from "@/ganchos/useCronograma";
 import type { Atividade } from "@/repositorio/tipos";
-import { criarUmaGravacaoPorVez, type UmaGravacaoPorVez } from "../uma-gravacao-por-vez";
+import type { UmaGravacaoPorVez } from "../uma-gravacao-por-vez";
 
 type Props = {
   plano: PlanoCarregado;
@@ -30,23 +30,30 @@ type Props = {
   aoAdicionar: (novas: AtividadeEntrada[]) => Promise<Atividade[]>;
   /** Devolve se deu certo; se falhar, o erro também aparece na tela de trás. */
   aoDesfazerAdicionar: (ids: string[]) => Promise<boolean>;
-};
-
-/**
- * O que a gaveta guarda para as linhas: as ideias que entraram (a chave de cada uma, chaveDaIdeia,
- * e as ids salvas) e a trava de um toque por vez.
- */
-type DaGaveta = {
-  adicionadas: ReadonlyMap<string, string[]>;
-  aoGuardar: (chave: string, ids: string[]) => void;
+  /**
+   * A trava de um toque por vez da página (../uma-gravacao-por-vez.ts), a mesma dos outros
+   * Adicionar da tela (as opções do assistente e, no Início, as Sugestões para você). Uma trava só
+   * da gaveta deixaria um Adicionar daqui passar na frente de um de lá, e os dois poderiam pôr dois
+   * programas num turno com lugar para um.
+   */
   umaGravacaoPorVez: UmaGravacaoPorVez["gravar"];
+  /** Uma gravação da página ainda não voltou: os botões da gaveta ficam apagados. */
   gravando: boolean;
 };
 
 /**
+ * O que a gaveta guarda para as linhas: as ideias que entraram (a chave de cada uma, chaveDaIdeia,
+ * e as ids salvas).
+ */
+type DaGaveta = {
+  adicionadas: ReadonlyMap<string, string[]>;
+  aoGuardar: (chave: string, ids: string[]) => void;
+};
+
+/**
  * O experimento "Pedir ideias à sua IA" (docs/plano-etapa-3.md): o botão do rodapé do assistente
- * e a gaveta com os três passos. Tudo fica aqui, para o experimento sair sem deixar rastro se
- * ninguém usar. O Desfazer fica em cada ideia, dentro da gaveta: o aviso de sempre ficaria
+ * e a gaveta com os três passos. Quase tudo fica aqui, para o experimento sair fácil se ninguém
+ * usar (docs/plano-etapa-3.md diz o que mais apagar). O Desfazer fica em cada ideia, dentro da gaveta: o aviso de sempre ficaria
  * escondido atrás dela.
  */
 export function IdeiasDaSuaIa(props: Props) {
@@ -71,7 +78,8 @@ export function IdeiasDaSuaIa(props: Props) {
   );
 }
 
-function PassosDaGaveta({ plano, agora, aoAdicionar, aoDesfazerAdicionar }: Props) {
+function PassosDaGaveta(props: Props) {
+  const { plano, agora, gravando } = props;
   const contexto = { viagem: plano.viagem, atividades: plano.atividades, bloqueados: plano.bloqueados, agora };
   const [pedido] = useState(() => pedidoParaSuaIa(contexto));
   const [leitura, setLeitura] = useState<LeituraDaResposta | null>(null);
@@ -80,11 +88,6 @@ function PassosDaGaveta({ plano, agora, aoAdicionar, aoDesfazerAdicionar }: Prop
   const [leituras, setLeituras] = useState(0);
   // O que entrou fica guardado pela ideia, não pela linha: ler de novo mantém o Desfazer.
   const [adicionadas, setAdicionadas] = useState<ReadonlyMap<string, string[]>>(() => new Map());
-  // Um toque por vez (src/app/uma-gravacao-por-vez.ts): enquanto uma ideia grava, os outros botões
-  // e "Ler as ideias" esperam. Ler de novo no meio desenharia a linha sem saber da gravação, e o
-  // erro dela cairia numa linha que já saiu da tela.
-  const [gravando, setGravando] = useState(false);
-  const [trava] = useState(() => criarUmaGravacaoPorVez(setGravando));
 
   function ler(texto: string) {
     setLeitura(lerDeNovo(texto, contexto, adicionadas));
@@ -115,18 +118,7 @@ function PassosDaGaveta({ plano, agora, aoAdicionar, aoDesfazerAdicionar }: Prop
         </Passo>
       </ol>
       {leitura && (
-        <ResultadoDaLeitura
-          key={leituras}
-          leitura={leitura}
-          plano={plano}
-          agora={agora}
-          aoAdicionar={aoAdicionar}
-          aoDesfazerAdicionar={aoDesfazerAdicionar}
-          adicionadas={adicionadas}
-          aoGuardar={guardar}
-          umaGravacaoPorVez={trava.gravar}
-          gravando={gravando}
-        />
+        <ResultadoDaLeitura key={leituras} leitura={leitura} {...props} adicionadas={adicionadas} aoGuardar={guardar} />
       )}
     </div>
   );
@@ -213,6 +205,8 @@ function ColarResposta({ aoLer, gravando }: { aoLer: (texto: string) => void; gr
       <p id={idDaDica} className="text-menor text-texto-suave">
         Uma ideia por linha, no formato do pedido. O que não estiver nele fica de fora.
       </p>
+      {/* "Ler as ideias" também espera a gravação da página voltar: ler de novo no meio desenharia a
+          linha sem saber da gravação, e o erro dela cairia numa linha que já saiu da tela. */}
       <Botao type="submit" compacto disabled={!texto.trim() || gravando} className="self-start">
         Ler as ideias
       </Botao>

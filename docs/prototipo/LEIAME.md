@@ -4,7 +4,7 @@
 
 | Prancha | Imagem | O que mostra | Etapa |
 |---|---|---|---|
-| 00 Testes | [00-testes.png](pranchas/00-testes.png) | Quatro variações visuais ainda em teste (ícone, fundo, balão, botão +) | aberto |
+| 00 Testes | [00-testes.png](pranchas/00-testes.png) | Quatro variações visuais (ícone, fundo, balão, botão +), todas decididas: ícone preto e fundo areia (10/12/2026), balão da pessoa verde e botão + ao lado do turno (23/12/2026). Veja o CLAUDE.md | decidido |
 | 01 Guia visual | [01-guia-visual.png](pranchas/01-guia-visual.png) | Logo, cores 60-30-10, categorias, tipografia, Aa, botões, etiquetas e turnos. Reproduzido em `/guia-visual` | 0 (feito) |
 | 02 Entrar | [02-entrar.png](pranchas/02-entrar.png) | Login com e-mail e senha, "Esqueci minha senha", "Criar conta" | 2 |
 | 03 Início | [03-inicio.png](pranchas/03-inicio.png) | "Boa tarde, Bia", os três turnos de hoje com o de agora selecionado, assistente e "Sugestões para você" | 1 (sem assistente) e 3 |

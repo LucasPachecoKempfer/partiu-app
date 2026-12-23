@@ -15,14 +15,15 @@ import {
   Separador,
   TituloDaConta,
 } from "../pecas";
+import type { AvisoAoEntrar } from "./avisos";
 
 /**
  * "Entrar na sua conta" (prancha 02). Deu certo, a ação leva ao Início.
  * `erroDoGoogle` é o aviso de quando a entrada com o Google voltou sem dar certo; `aviso` diz por
  * que a pessoa chegou aqui: a conta apagada, a sessão que terminou (às vezes no meio do Salvar da
- * tela Férias) ou o "entre de novo" antes de apagar a conta (MENSAGEM_DO_AVISO, em page.tsx).
+ * tela Férias) ou o "entre de novo" antes de apagar a conta (./avisos.ts).
  */
-export function FormularioEntrar({ erroDoGoogle, aviso }: { erroDoGoogle?: string; aviso?: string }) {
+export function FormularioEntrar({ erroDoGoogle, aviso }: { erroDoGoogle?: string; aviso?: AvisoAoEntrar }) {
   const [estado, enviar, enviando] = useActionState(entrar, { erro: erroDoGoogle });
   const [reenvio, reenviar, reenviando] = useActionState(reenviarConfirmacao, {});
 
@@ -33,11 +34,7 @@ export function FormularioEntrar({ erroDoGoogle, aviso }: { erroDoGoogle?: strin
     <>
       <TituloDaConta titulo="Entrar na sua conta" subtitulo="Seu plano de férias está esperando por você." />
       <AvisoDeCookiesBloqueados paraQue="para entrar na conta ou usar sem conta" />
-      {aviso && (
-        <p role="status" className="-mt-2 mb-5 rounded-cartao bg-mar-claro px-4 py-3 font-semibold text-mar">
-          {aviso}
-        </p>
-      )}
+      {aviso && <AvisoDaChegada aviso={aviso} />}
       <form action={enviar} noValidate className="grid gap-5">
         <CampoDaConta
           id="entrar-email"
@@ -99,5 +96,18 @@ export function FormularioEntrar({ erroDoGoogle, aviso }: { erroDoGoogle?: strin
         </p>
       </div>
     </>
+  );
+}
+
+/** O aviso no alto do cartão: em verde, quando só explica; em coral, quando algo não foi salvo. */
+function AvisoDaChegada({ aviso }: { aviso: AvisoAoEntrar }) {
+  const ehErro = aviso.tipo === "erro";
+  return (
+    <p
+      role={ehErro ? "alert" : "status"}
+      className={`-mt-2 mb-5 rounded-cartao px-4 py-3 font-semibold ${ehErro ? "bg-coral-claro text-coral-texto" : "bg-mar-claro text-mar"}`}
+    >
+      {aviso.texto}
+    </p>
   );
 }

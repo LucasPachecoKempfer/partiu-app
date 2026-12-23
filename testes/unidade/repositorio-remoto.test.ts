@@ -185,26 +185,37 @@ describe("repositório com conta (chama as ações de servidor)", () => {
       vi.restoreAllMocks();
     });
 
-    it("numa leitura, leva para Entrar e a tela não abre como se tivesse lido", async () => {
-      let levouParaEntrar = 0;
+    it("numa leitura, leva para Entrar com o aviso de que a sessão terminou, e a tela não abre como se tivesse lido", async () => {
+      const levarParaEntrar = vi.fn();
       const repositorio = criarRepositorioRemoto(
         acoes({ lerPlanoAtivo: async () => SEM_SESSAO }),
         async () => {},
-        () => levouParaEntrar++,
+        levarParaEntrar,
       );
       await expect(repositorio.planoAtivo()).rejects.toBeInstanceOf(ErroAoAbrir);
-      expect(levouParaEntrar).toBe(1);
+      expect(levarParaEntrar).toHaveBeenCalledExactlyOnceWith("sessao-acabou");
     });
 
-    it("numa gravação, leva para Entrar e a gravação falha", async () => {
-      let levouParaEntrar = 0;
+    it("numa gravação, leva para Entrar avisando que a mudança não entrou, e a gravação falha", async () => {
+      const levarParaEntrar = vi.fn();
       const repositorio = criarRepositorioRemoto(
         acoes({ salvarAtividades: async () => SEM_SESSAO }),
         async () => {},
-        () => levouParaEntrar++,
+        levarParaEntrar,
       );
       await expect(repositorio.salvarAtividade(ALMOCO)).rejects.toThrow("Sua sessão terminou");
-      expect(levouParaEntrar).toBe(1);
+      expect(levarParaEntrar).toHaveBeenCalledExactlyOnceWith("mudanca-nao-entrou");
+    });
+
+    it("no Ficou para trás das 4h, que grava sem ninguém tocar, o aviso é só que a sessão terminou", async () => {
+      const levarParaEntrar = vi.fn();
+      const repositorio = criarRepositorioRemoto(
+        acoes({ marcarFicouParaTras: async () => SEM_SESSAO }),
+        async () => {},
+        levarParaEntrar,
+      );
+      await expect(repositorio.marcarComoFicouParaTras(["almoco"])).rejects.toBeInstanceOf(SessaoAcabou);
+      expect(levarParaEntrar).toHaveBeenCalledExactlyOnceWith("sessao-acabou");
     });
 
     it("as gravações das férias e do rascunho falham com SessaoAcabou, para a tela Férias dizer o que não entrou", async () => {
@@ -225,13 +236,13 @@ describe("repositório com conta (chama as ações de servidor)", () => {
       const repositorio = criarRepositorioRemoto(
         acoes({ salvarViagem: async () => ({ ok: true, dados: RIO }), salvarAtividades: async () => SEM_SESSAO }),
         async () => {},
-        () => navegacoes.push("sessao-acabou"),
+        (aviso) => navegacoes.push(aviso),
       );
       await gravarFerias(repositorio, rascunhoInicial(RIO), [], [ALMOCO], {
         feriasJaSalvas: false,
         aoPerderASessao: (aviso) => navegacoes.push(aviso),
       });
-      expect(navegacoes).toEqual(["sessao-acabou", "rascunho-nao-entrou"]);
+      expect(navegacoes).toEqual(["mudanca-nao-entrou", "rascunho-nao-entrou"]);
     });
 
     it("outras recusas não levam para Entrar", async () => {
