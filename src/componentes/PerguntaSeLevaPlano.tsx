@@ -6,6 +6,7 @@ import { assinarPerguntaSeLeva, perguntaSeLevaAberta } from "@/repositorio/migra
 import { sair } from "@/servidor/acoes/conta";
 import { Botao } from "./Botao";
 import { CaixaDeDialogo } from "./CaixaDeDialogo";
+import { TextoDoSair } from "./TextoDoSair";
 
 /**
  * "Levar o plano deste navegador para a sua conta?": aparece depois de entrar, quando há plano
@@ -54,7 +55,7 @@ export function PerguntaSeLevaPlano({ emailDaConta }: { emailDaConta: string }) 
           <form action={sair} className="flex flex-wrap items-center gap-x-1 text-menor text-texto-suave">
             Não é a sua conta?
             <Botao type="submit" variante="texto" compacto>
-              Sair
+              <TextoDoSair>Sair</TextoDoSair>
             </Botao>
           </form>
         </div>

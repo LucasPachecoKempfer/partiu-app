@@ -1,3 +1,4 @@
+import { comGravacoesContadas } from "./gravacoes-em-andamento";
 import { criarRepositorioLocal } from "./local/repositorio-local";
 import { prepararPlanoDaConta } from "./migracao/antes-de-ler";
 import { ACOES_DO_PLANO } from "./remoto/acoes-do-plano";
@@ -16,14 +17,16 @@ let daConta: { contaId: string; repositorio: Repositorio } | undefined;
  * a partir da sessão; as telas pegam o repositório com useRepositorio().
  * O da conta guarda o último plano lido (remoto/plano-guardado.ts), então é um por conta: quem
  * sai e deixa outra pessoa entrar na mesma aba não deixa o plano dela à mostra.
+ * Os dois contam as gravações em andamento, para o aviso "Salvando…" (./gravacoes-em-andamento.ts).
  */
 export function repositorioDoModo(modo: ModoDoPlano, contaId = ""): Repositorio {
   if (modo === "navegador") {
-    doNavegador ??= criarRepositorioLocal();
+    doNavegador ??= comGravacoesContadas(criarRepositorioLocal());
     return doNavegador;
   }
   if (daConta?.contaId !== contaId) {
-    daConta = { contaId, repositorio: comPlanoGuardado(criarRepositorioRemoto(ACOES_DO_PLANO, prepararPlanoDaConta)) };
+    const remoto = comPlanoGuardado(criarRepositorioRemoto(ACOES_DO_PLANO, prepararPlanoDaConta));
+    daConta = { contaId, repositorio: comGravacoesContadas(remoto) };
   }
   return daConta.repositorio;
 }

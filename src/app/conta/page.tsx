@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { Assinatura } from "@/componentes/Assinatura";
 import { AvisoDaPagina } from "@/componentes/AvisoDaPagina";
 import { Navbar } from "@/componentes/Navbar";
+import { TextoDoSair } from "@/componentes/TextoDoSair";
 import { sair } from "@/servidor/acoes/conta";
 import { mensagemDoAvisoDepoisDeEntrar } from "@/servidor/acoes/mensagens-de-conta";
 import { contasConfiguradas } from "@/servidor/ambiente";
@@ -57,7 +58,7 @@ export default async function PaginaDaConta({ searchParams }: PageProps<"/conta"
             <p className="text-texto-suave">O plano continua salvo na conta para quando você entrar de novo.</p>
             <form action={sair}>
               <button type="submit" className="font-semibold text-mar hover:underline">
-                Sair da conta
+                <TextoDoSair>Sair da conta</TextoDoSair>
               </button>
             </form>
           </Cartao>

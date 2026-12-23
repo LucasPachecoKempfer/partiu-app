@@ -66,6 +66,7 @@ Planejador de férias que divide cada dia em três turnos fixos (**Manhã**, **T
 
 **Em todas as telas**
 
+- **Resposta a cada toque:** com a internet lenta, um aviso "Salvando…" aparece no canto de baixo, à direita, até a gravação voltar, e os botões dizem o que estão fazendo ("Salvando…", "Adicionando…", "Saindo…", "Abrindo o Google…"). O círculo de feita muda na hora e, se a gravação falhar, volta como estava e aparece um aviso de erro.
 - **Carregando e erros com saída:** enquanto o plano abre, aparece "Abrindo o seu plano…". Se ele não abre (janela anônima, outra aba segurando o banco, versão antiga da página), a tela diz o motivo e oferece Recarregar. Um endereço que não existe mostra uma página 404 com o caminho de volta, e um erro no próprio site mostra uma página em português, com Tentar de novo e Voltar para o Início. Com o armazenamento do navegador bloqueado, o site abre do mesmo jeito.
 - **Acessibilidade:** botão **Aa** para aumentar o texto (100, 115 e 130%), navegação por teclado e leitor de tela.
 - **Responsivo:** desenhado para 1440 px. Abaixo disso o layout se reorganiza até o celular; em telas grandes ele cresce até 1,25x.
@@ -163,7 +164,7 @@ Pastas, arquivos e nomes no código estão em português, menos o que o Next.js 
 src/
   app/            rotas: Início (/), /cronograma, /ferias, /destinos, /assistente, /conta e /guia-visual
     (conta)/      Entrar, Criar conta, Esqueci minha senha, Nova senha, o link dos e-mails e o CAPTCHA
-  componentes/    peças da interface: botões, gaveta, aviso com Desfazer, navbar, confirmação, carregando
+  componentes/    peças da interface: botões, gaveta, aviso com Desfazer, aviso "Salvando…", navbar, confirmação, carregando
   catalogo/       destinos e programas escritos pela equipe, um arquivo por destino, e as ideias genéricas
   dominio/        regras puras e testadas: turnos, datas, encaixe, ritmo, sugestões, mês, rascunho das férias e o assistente
   esquemas/       esquemas Zod da viagem, da atividade, do turno ocupado, da conta e do plano que sobe

@@ -127,7 +127,7 @@ export function GavetaNovaAtividade({
             Cancelar
           </Botao>
           <Botao type="submit" form={ID_FORMULARIO} disabled={salvando || outraGravacao}>
-            {rascunho && lugar === null ? "Salvar no Se der tempo" : "Salvar no cronograma"}
+            {rotuloDoSalvar(salvando, rascunho !== null && lugar === null)}
           </Botao>
         </>
       }
@@ -155,6 +155,12 @@ export function GavetaNovaAtividade({
       )}
     </Gaveta>
   );
+}
+
+/** O Salvar diz para onde a atividade vai e, enquanto grava, que está salvando. */
+function rotuloDoSalvar(salvando: boolean, vaiParaSeDerTempo: boolean): string {
+  if (salvando) return "Salvando…";
+  return vaiParaSeDerTempo ? "Salvar no Se der tempo" : "Salvar no cronograma";
 }
 
 function CamposDaAtividade({

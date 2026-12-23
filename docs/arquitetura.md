@@ -170,7 +170,7 @@ Com conta, as gravações são funções do Postgres (`supabase/migrations/20261
 
 As leituras do plano e o "Baixar meus dados" vêm em páginas de 1.000 linhas (`src/servidor/plano/todas-as-linhas.ts`): o PostgREST corta cada consulta em 1.000 sem avisar, e uma viagem de um ano passa disso (`testes/seguranca/plano-grande.test.ts`).
 
-O plano que as telas abrem (a viagem ativa, as atividades e os turnos ocupados) vem numa ida só ao banco, a função `ler_plano_ativo` (`supabase/migrations/20261215000000_ler_plano_ativo.sql`), que devolve um JSON só e por isso não esbarra no corte de 1.000 linhas. A tela Férias pede sem as atividades. No navegador, o repositório com conta guarda o último plano lido por 60 segundos (`src/repositorio/remoto/plano-guardado.ts`): trocar de aba não vai ao servidor, e qualquer gravação esquece o plano guardado. O repositório é um por conta, então outra pessoa entrando na mesma aba não vê o plano guardado da anterior.
+O plano que as telas abrem (a viagem ativa, as atividades e os turnos ocupados) vem numa ida só ao banco, a função `ler_plano_ativo` (`supabase/migrations/20261215000000_ler_plano_ativo.sql`), que devolve um JSON só e por isso não esbarra no corte de 1.000 linhas. A tela Férias pede sem as atividades. No navegador, o repositório com conta guarda o último plano lido por 60 segundos (`src/repositorio/remoto/plano-guardado.ts`): trocar de aba não vai ao servidor, e qualquer gravação esquece o plano guardado. O que conta como leitura está numa lista só (`src/repositorio/leituras.ts`), que vale também para o aviso "Salvando…". O repositório é um por conta, então outra pessoa entrando na mesma aba não vê o plano guardado da anterior.
 
 Medido no banco local, com uma viagem de um ano (3.000 atividades e 1.098 turnos ocupados): a leitura leva de 110 a 130 ms no banco (com a regra antiga da RLS, 200 ms). `salvar_atividades` com as 366 cópias de "Repetir todo dia" leva cerca de 135 ms; gravar em lote mudaria a conferência de cada linha e ficou para quando fizer diferença.
 
@@ -229,14 +229,14 @@ As duas viagens ficam guardadas e a pessoa escolhe qual ver; atividades não sã
 ```text
 src/
   app/            rotas do Next.js: Início, cronograma, ferias, destinos, assistente, conta, (conta)/ e guia-visual
-  componentes/    Botao, Etiqueta, CartaoTurno, BolinhaCategoria, Gaveta, AvisoDesfazer, Navbar, SeletorTamanhoTexto, foco
+  componentes/    Botao, Etiqueta, CartaoTurno, BolinhaCategoria, Gaveta, AvisoDesfazer, AvisoSalvando, BolinhasDosTurnos, Navbar, SeletorTamanhoTexto, foco
   catalogo/       destinos e programas escritos pela equipe, um arquivo por destino, e as ideias genéricas (etapa 3)
   estilos/        tokens.css
   dominio/        regras puras: turnos, datas, encaixe, ritmo, sugestões, mês, rascunho das férias e o assistente
   esquemas/       Zod: viagem, atividade, turno ocupado, conta, plano do navegador, pedido livre, ideia colada
   ganchos/        hooks do React que abrem e gravam o plano
   imagens/        fotos de cada tipo de destino e de cada categoria, e o fundo das telas de conta
-  repositorio/    tipos.ts (interface), local/ (IndexedDB, etapa 1), remoto/ (ações de servidor, etapa 2), migracao/ (leva o plano sem conta para a conta), ProvedorDoRepositorio (escolhe o modo pela sessão)
+  repositorio/    tipos.ts (interface), local/ (IndexedDB, etapa 1), remoto/ (ações de servidor, etapa 2), migracao/ (leva o plano sem conta para a conta), gravacoes-em-andamento.ts (conta as gravações para o aviso "Salvando…"), ProvedorDoRepositorio (escolhe o modo pela sessão)
   servidor/       server-only: ambiente, supabase, redis, seguranca/ (origem, limite, posse, registro de acesso), acoes/ (protegida, conta, plano, migracao, assistente), plano/ (repositório no banco), assistente/ (tradutor do Groq)
   proxy.ts        CSP com nonce, renovação da sessão e desvio para Entrar (no Next 16 o middleware.ts virou proxy.ts)
 scripts/          fora do app: candidatos de destino novo na Wikidata

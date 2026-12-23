@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useEffectEvent, useState } from "react";
 import type { Remarcacao } from "@/dominio/cronograma";
-import { deveFicarParaTras, queFicaramParaTras } from "@/dominio/ficou-para-tras";
+import { queFicaramParaTras } from "@/dominio/ficou-para-tras";
 import type { AtividadeEntrada } from "@/esquemas/atividade";
 import type { TurnoBloqueadoEntrada } from "@/esquemas/turno-bloqueado";
 import { motivoDoErro, type MotivoDoErroAoAbrir } from "@/repositorio/erros";
@@ -10,6 +10,7 @@ import { entradaDaAtividade } from "@/repositorio/entradas";
 import { useRepositorio } from "@/repositorio/ProvedorDoRepositorio";
 import type { Atividade, PlanoAtivo, Repositorio, TurnoBloqueado } from "@/repositorio/tipos";
 import { falhaCom, type Falha } from "./falha-mais-nova";
+import { comoFicaAoMarcar, criarMarcarNaHora } from "./marcar-feita";
 
 export type PlanoCarregado = PlanoAtivo;
 
@@ -104,18 +105,29 @@ export function useCronograma(agora: Date) {
 
   const fuso = estado.situacao === "pronto" ? estado.viagem.fuso : null;
 
+  /** Troca uma atividade na tela, sem gravar. */
+  const mostrarNaTela = useCallback((quem: (atividade: Atividade) => boolean, nova: Atividade) => {
+    setEstado((anterior) =>
+      anterior.situacao === "pronto"
+        ? { ...anterior, atividades: anterior.atividades.map((atividade) => (quem(atividade) ? nova : atividade)) }
+        : anterior,
+    );
+  }, []);
+
+  const [marcarNaHora] = useState(criarMarcarNaHora);
+
   /**
-   * Marca como feita, ou desmarca. Desmarcada num dia que já acabou, volta direto
-   * para "Ficou para trás", e não para planejada.
+   * Marca como feita, ou desmarca. O círculo muda na hora e, se a gravação falhar, volta como
+   * estava e o erro aparece (./marcar-feita.ts). Devolve a atividade salva, ou null quando a
+   * gravação falhou ou quando o toque foi ignorado porque o anterior na mesma atividade não voltou.
    */
   const marcarFeita = useCallback(
-    (atividade: Atividade, feita: boolean) => {
-      const desmarcada = { ...atividade, estado: "planejada" as const };
-      const diaJaAcabou = fuso !== null && deveFicarParaTras(desmarcada, new Date(), fuso);
-      const estadoNovo = feita ? "feita" : diaJaAcabou ? "ficou_para_tras" : "planejada";
-      return salvar({ ...entradaDaAtividade(atividade), estado: estadoNovo });
-    },
-    [salvar, fuso],
+    (atividade: Atividade, feita: boolean) =>
+      marcarNaHora(atividade, comoFicaAoMarcar(atividade, feita, new Date(), fuso), {
+        salvar: (naTela) => salvar(entradaDaAtividade(naTela)),
+        mostrarNaTela,
+      }),
+    [marcarNaHora, salvar, fuso, mostrarNaTela],
   );
 
   /**

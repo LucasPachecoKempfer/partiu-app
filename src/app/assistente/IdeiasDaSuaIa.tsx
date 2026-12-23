@@ -299,8 +299,21 @@ function LinhaDaIdeia({
   const entrou = plano.atividades.some((atividade) => salvas.includes(atividade.id) && contaNoPlano(atividade));
   const botao = useFocoQuandoOBotaoTroca(entrou);
 
-  const adicionar = () =>
+  // A gaveta fica por cima do aviso "Salvando…" da página, então o botão tocado diz o que está
+  // fazendo; os das outras linhas só ficam apagados.
+  const [gravandoAqui, setGravandoAqui] = useState(false);
+  const gravarAqui = (gravacao: () => Promise<void>) =>
     umaGravacaoPorVez(async () => {
+      setGravandoAqui(true);
+      try {
+        await gravacao();
+      } finally {
+        setGravandoAqui(false);
+      }
+    });
+
+  const adicionar = () =>
+    gravarAqui(async () => {
       setErro(null);
       const contexto = { viagem: plano.viagem, atividades: plano.atividades, bloqueados: plano.bloqueados, agora };
       if (!ideiaAindaCabe(ideia, contexto)) {
@@ -318,7 +331,7 @@ function LinhaDaIdeia({
     });
 
   const desfazer = () =>
-    umaGravacaoPorVez(async () => {
+    gravarAqui(async () => {
       setErro(null);
       if (await aoDesfazerAdicionar(salvas)) guardarSalvas([]);
       else setErro("Não deu para desfazer agora. Tente de novo.");
@@ -339,13 +352,13 @@ function LinhaDaIdeia({
             Adicionado
           </span>
           <Botao ref={botao} variante="texto" compacto onClick={() => void desfazer()} disabled={gravando}>
-            Desfazer
+            {gravandoAqui ? "Desfazendo…" : "Desfazer"}
           </Botao>
         </div>
       ) : (
-        <Botao ref={botao} compacto onClick={() => void adicionar()} disabled={gravando} aria-label={`Adicionar ${ideia.titulo}`}>
+        <Botao ref={botao} compacto onClick={() => void adicionar()} disabled={gravando} aria-label={`${gravandoAqui ? "Adicionando" : "Adicionar"} ${ideia.titulo}`}>
           <Icone nome="mais" tamanho={18} />
-          Adicionar
+          {gravandoAqui ? "Adicionando…" : "Adicionar"}
         </Botao>
       )}
     </li>

@@ -1,3 +1,4 @@
+import { LEITURAS } from "../leituras";
 import type { PlanoAtivo, Repositorio } from "../tipos";
 
 /**
@@ -7,19 +8,6 @@ import type { PlanoAtivo, Repositorio } from "../tipos";
  */
 export const VALIDADE_DO_PLANO_EM_MS = 60_000;
 
-/**
- * As leituras: só elas usam o plano guardado ou passam direto. Todo o resto é gravação e esquece
- * o plano guardado, inclusive um método novo que alguém esqueça de pôr aqui: na dúvida, lê de novo.
- */
-const LEITURAS: ReadonlySet<keyof Repositorio> = new Set<keyof Repositorio>([
-  "viagemAtiva",
-  "planoAtivo",
-  "viagemAtivaComBloqueados",
-  "listarViagens",
-  "listarAtividades",
-  "listarBloqueados",
-]);
-
 type Metodo = (...argumentos: unknown[]) => Promise<unknown>;
 
 /**
@@ -27,6 +15,7 @@ type Metodo = (...argumentos: unknown[]) => Promise<unknown>;
  * Duas telas que leem ao mesmo tempo esperam a mesma leitura. Qualquer gravação esquece o plano,
  * e a próxima tela lê de novo: as telas atualizam o que mostram sozinhas, mas o plano guardado não.
  * Cada tela recebe uma cópia, para nenhuma mexer no que a outra vai ler.
+ * O que é leitura está em ../leituras.ts; o resto conta como gravação.
  */
 export function comPlanoGuardado(repositorio: Repositorio, agora: () => number = Date.now): Repositorio {
   let guardado: { plano: Promise<PlanoAtivo | null>; lidoEm: number } | null = null;

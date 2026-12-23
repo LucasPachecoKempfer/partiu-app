@@ -1,6 +1,13 @@
 "use client";
 
-import { useState, useSyncExternalStore, type ComponentProps, type ReactNode } from "react";
+import {
+  useEffect,
+  useState,
+  useSyncExternalStore,
+  type ComponentProps,
+  type MouseEvent,
+  type ReactNode,
+} from "react";
 import { BotaoAncora } from "@/componentes/Botao";
 import { ESTILO_CAMPO, ESTILO_TITULO_PERGUNTA, MensagemDeErro } from "@/componentes/Formulario";
 
@@ -120,12 +127,35 @@ export function Separador() {
   );
 }
 
-/** "Continuar com Google", com o G colorido que o Google pede nos botões de entrar. */
+/**
+ * "Continuar com Google", com o G colorido que o Google pede nos botões de entrar. A página do
+ * Google pode demorar a abrir; até lá, o botão diz que está abrindo.
+ */
 export function BotaoDoGoogle() {
+  const [abrindo, setAbrindo] = useState(false);
+
+  // Quem volta do Google pelo Voltar do navegador pode ver a página como ela estava guardada, ainda
+  // com "Abrindo o Google…". Nesse caso (evento.persisted), o botão volta a dizer "Continuar com Google".
+  useEffect(() => {
+    function aoVoltar(evento: PageTransitionEvent) {
+      if (evento.persisted) setAbrindo(false);
+    }
+    window.addEventListener("pageshow", aoVoltar);
+    return () => window.removeEventListener("pageshow", aoVoltar);
+  }, []);
+
+  // Com Ctrl, Shift ou Cmd, o Google abre em outra aba ou janela e esta fica onde está: o botão
+  // ficaria dizendo "Abrindo o Google…" para sempre.
+  function aoClicar(evento: MouseEvent<HTMLAnchorElement>) {
+    const abreEmOutraAba =
+      evento.button !== 0 || evento.metaKey || evento.ctrlKey || evento.shiftKey || evento.altKey;
+    if (!abreEmOutraAba) setAbrindo(true);
+  }
+
   return (
-    <BotaoAncora href="/entrar/google" variante="secundario" className="w-full">
+    <BotaoAncora href="/entrar/google" variante="secundario" className="w-full" onClick={aoClicar}>
       <LogoDoGoogle />
-      Continuar com Google
+      {abrindo ? "Abrindo o Google…" : "Continuar com Google"}
     </BotaoAncora>
   );
 }
