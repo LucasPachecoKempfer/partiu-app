@@ -242,6 +242,7 @@ label:has(> input.sr-only:focus-visible) {
  * uma depois da outra.
  */
 @theme {
+  --animate-surgir: surgir 200ms ease-out both;
   --animate-surgir-depois: surgir 200ms ease-out 300ms both;
   --animate-turno-acendendo: turno-acendendo 1.2s ease-in-out infinite both;
 

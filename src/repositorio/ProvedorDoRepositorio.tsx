@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, use, type ReactNode } from "react";
+import { AvisoSalvando } from "@/componentes/AvisoSalvando";
 import { PerguntaQualPlano } from "@/componentes/PerguntaQualPlano";
 import { PerguntaSeLevaPlano } from "@/componentes/PerguntaSeLevaPlano";
 import { repositorioDoModo, type ModoDoPlano } from ".";
@@ -19,6 +20,8 @@ const ContextoDoModo = createContext<Contexto>({ modo: "navegador", contaId: "" 
  * Com conta, a primeira leitura oferece levar para a conta o plano sem conta deste navegador. As
  * perguntas aparecem aqui: "Levar o plano?", com o e-mail da conta, e "Qual plano quer ver agora?",
  * quando a conta já tinha outra viagem ativa.
+ *
+ * Nos dois modos, mostra também o aviso "Salvando…", que vale para todas as telas.
  */
 export function ProvedorDoRepositorio({
   modo,
@@ -36,6 +39,7 @@ export function ProvedorDoRepositorio({
   return (
     <ContextoDoModo value={{ modo, contaId }}>
       {children}
+      <AvisoSalvando />
       {modo === "conta" && (
         <>
           <PerguntaSeLevaPlano emailDaConta={emailDaConta} />

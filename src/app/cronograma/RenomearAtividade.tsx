@@ -125,7 +125,7 @@ function FormularioDoNome({
           Cancelar
         </Botao>
         <Botao type="submit" disabled={salvando}>
-          Salvar
+          {salvando ? "Salvando…" : "Salvar"}
         </Botao>
       </div>
     </form>

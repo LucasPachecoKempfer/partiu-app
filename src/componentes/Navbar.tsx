@@ -5,6 +5,7 @@ import { usuarioDaSessao, type UsuarioDaSessao } from "@/servidor/sessao";
 import { AvisoDoPlanoNoNavegador } from "./AvisoDoPlanoNoNavegador";
 import { AvisoSemConta } from "./AvisoSemConta";
 import { BarraDeNavegacao } from "./BarraDeNavegacao";
+import { TextoDoSair } from "./TextoDoSair";
 
 /**
  * A navbar das páginas: a barra do protótipo com a conta à direita. Sem sessão, um "Entrar";
@@ -65,7 +66,7 @@ function MenuDaConta({ usuario }: { usuario: UsuarioDaSessao }) {
         </Link>
         <form action={sair} className="mt-3">
           <button type="submit" className="font-semibold text-mar hover:underline">
-            Sair
+            <TextoDoSair>Sair</TextoDoSair>
           </button>
         </form>
       </div>
