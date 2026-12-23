@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { IDEIAS_GENERICAS } from "@/catalogo";
 import { FLORIANOPOLIS } from "@/catalogo/destinos/florianopolis";
+import { FORTALEZA } from "@/catalogo/destinos/fortaleza";
 import { FOZ_DO_IGUACU } from "@/catalogo/destinos/foz-do-iguacu";
 import { MACEIO } from "@/catalogo/destinos/maceio";
 import { NATAL } from "@/catalogo/destinos/natal";
 import { PORTO_DE_GALINHAS } from "@/catalogo/destinos/porto-de-galinhas";
+import { PORTO_SEGURO } from "@/catalogo/destinos/porto-seguro";
 import { RECIFE } from "@/catalogo/destinos/recife";
 import { RIO_DE_JANEIRO } from "@/catalogo/destinos/rio-de-janeiro";
 import { SALVADOR } from "@/catalogo/destinos/salvador";
@@ -140,8 +142,11 @@ describe("entenderPedido", () => {
       return { ...CONTEXTO, programas: [...destino.programas, ...IDEIAS_GENERICAS] };
     }
 
+    /** Lança erro se o título mudar no catálogo: sem isso, undefined igual a undefined passaria calado. */
     function programaDe(destino: Destino, titulo: string) {
-      return destino.programas.find((programa) => programa.titulo === titulo)?.id;
+      const programa = destino.programas.find((candidato) => candidato.titulo === titulo);
+      if (!programa) throw new Error(`Sem "${titulo}" no catálogo de ${destino.nome}`);
+      return programa.id;
     }
 
     it("pedido de tipo, de preço ou genérico não vira um programa", () => {
@@ -199,6 +204,54 @@ describe("entenderPedido", () => {
       expect(entender("almoço na lagoa", comO(FLORIANOPOLIS))?.programaId).toBe(
         programaDe(FLORIANOPOLIS, "Almoço na Costa da Lagoa, de barco"),
       );
+    });
+
+    it("uma palavra que só descreve não acha o programa sozinha", () => {
+      for (const [frase, destino] of [
+        ["um passeio na cidade alta", PORTO_SEGURO],
+        ["uma praia vermelha", PORTO_SEGURO],
+        ["uma vermelha", PORTO_SEGURO],
+        ["uma vista bonita", RIO_DE_JANEIRO],
+        ["um almoço demorado", RIO_DE_JANEIRO],
+        ["algo para este sábado", FOZ_DO_IGUACU],
+        ["estou com pressa", RIO_DE_JANEIRO],
+      ] as const) {
+        expect(entender(frase, comO(destino))?.programaId ?? null, frase).toBeNull();
+      }
+    });
+
+    it("uma palavra que só descreve acha o programa junto de qualquer outra palavra do nome", () => {
+      // "coroa" sozinha acharia a Coroa Alta, que vem antes: é o "vermelha" que decide.
+      expect(entender("coroa vermelha amanhã", comO(PORTO_SEGURO))).toMatchObject({
+        programaId: programaDe(PORTO_SEGURO, "Coroa Vermelha"),
+        dias: ["2026-12-23"],
+      });
+      // "pedra" sozinha acharia a Pedra do Telégrafo.
+      expect(entender("pedra bonita", comO(RIO_DE_JANEIRO))?.programaId).toBe(
+        programaDe(RIO_DE_JANEIRO, "Voo de asa-delta da Pedra Bonita"),
+      );
+      // Com uma palavra de tipo, uma curta ou uma sem lugar, que sozinhas também não acham nada.
+      expect(entender("praia mole", comO(FLORIANOPOLIS))?.programaId).toBe(programaDe(FLORIANOPOLIS, "Praia Mole"));
+      expect(entender("rio vermelho", comO(SALVADOR))?.programaId).toBe(programaDe(SALVADOR, "Casa do Rio Vermelho"));
+      expect(entender("centro histórico amanhã", comO(FORTALEZA))?.programaId).toBe(
+        programaDe(FORTALEZA, "Centro histórico e Theatro José de Alencar"),
+      );
+      expect(entender("um passeio pelo centro histórico", comO(FLORIANOPOLIS))?.programaId).toBe(
+        programaDe(FLORIANOPOLIS, "Centro histórico e Praça XV"),
+      );
+      const trilhaCurta = IDEIAS_GENERICAS.find((ideia) => ideia.titulo === "Trilha curta perto da cidade")?.id;
+      expect(entender("uma trilha curta", comO(RIO_DE_JANEIRO))?.programaId).toBe(trilhaCurta);
+      expect(entender("praias do norte da ilha", comO(FLORIANOPOLIS))?.programaId).toBe(
+        programaDe(FLORIANOPOLIS, "Praias de mar calmo do norte"),
+      );
+    });
+
+    it("teatro, como se escreve hoje, acha o Theatro Municipal, e ao vivo ainda acha a música ao vivo", () => {
+      expect(entender("teatro municipal", comO(RIO_DE_JANEIRO))?.programaId).toBe(
+        programaDe(RIO_DE_JANEIRO, "Theatro Municipal"),
+      );
+      const musicaAoVivo = IDEIAS_GENERICAS.find((ideia) => ideia.titulo === "Música ao vivo num bar")?.id;
+      expect(entender("som ao vivo", comO(RIO_DE_JANEIRO))?.programaId).toBe(musicaAoVivo);
     });
 
     it("bate-volta acha o do destino, que vem antes das ideias genéricas, e num destino sem bate-volta acha o genérico", () => {
