@@ -78,7 +78,7 @@ export type TelaDoDesfazer = {
 /**
  * O toque no Desfazer do aviso. Com outra gravação ainda voltando, nada acontece e o aviso fica
  * (o botão aparece apagado enquanto isso). Senão o aviso sai, e o erro de um toque anterior
- * também: ele ficaria na frente da falha deste Desfazer, e a pessoa acharia que deu certo.
+ * também: se este Desfazer der certo, ele continuaria no alto e a pessoa acharia que falhou.
  */
 export async function tocarNoDesfazer(
   aviso: AvisoComDesfazer,

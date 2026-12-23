@@ -13,6 +13,7 @@ import { SeletorTamanhoTexto } from "@/componentes/SeletorTamanhoTexto";
 import { SemFerias } from "@/componentes/SemFerias";
 import { useAgora } from "@/ganchos/useAgora";
 import { useCronograma, type PlanoCarregado } from "@/ganchos/useCronograma";
+import { useErroMaisNovo } from "@/ganchos/useErroMaisNovo";
 import { chaveDoAviso } from "../aviso-com-desfazer";
 import { useGravacoesComDesfazer } from "../useGravacoesComDesfazer";
 import { useProgramasDaViagem } from "../useProgramasDaViagem";
@@ -91,7 +92,7 @@ function ConversaNaTela({
     umaGravacaoPorVez: gravacoes.umaGravacaoPorVez,
     gravando: gravacoes.gravando,
   });
-  const erro = gravacoes.erro ?? cronograma.erroAoSalvar;
+  const erro = useErroMaisNovo(gravacoes.falha, cronograma.falhaAoSalvar);
 
   return (
     <Moldura conversa={conversa}>

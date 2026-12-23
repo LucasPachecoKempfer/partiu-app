@@ -16,8 +16,9 @@ import { useConversa, type ComecoDaConversa, type PerguntarAIa } from "./useConv
  * toque grava. Cada gravação mostra o aviso com Desfazer, como as Sugestões para você; o que
  * falha aparece no alto da tela.
  *
- * `limparAvisos` tira da tela o aviso e o erro do toque anterior logo antes de cada gravação: um
- * erro velho no alto esconderia o resultado da nova. Os botões da lista de uma resposta estão em
+ * `limparAvisos` tira da tela o aviso e o erro guardado em useGravacoesComDesfazer logo antes de
+ * cada gravação: um erro velho no alto esconderia o resultado da nova. O erro do cronograma fica,
+ * mas uma falha nova passa na frente dele (../../ganchos/falha-mais-nova.ts). Os botões da lista de uma resposta estão em
  * ./acoes-das-opcoes.ts. Eles e o "Sim, deixa livre" gravam um de cada vez (`umaGravacaoPorVez`,
  * de useGravacoesComDesfazer), e os chips ficam apagados enquanto isso (FioDaConversa).
  */
