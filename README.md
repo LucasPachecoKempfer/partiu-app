@@ -4,7 +4,7 @@
 
 Planejador de férias que divide cada dia em três turnos fixos (**Manhã**, **Tarde** e **Noite**) para a pessoa encaixar os programas sem lotar a viagem.
 
-![Início do Partiu: os três turnos de hoje, o painel do assistente e as sugestões para você](docs/imagens/inicio.png)
+![O Partiu no computador, aberto no Início, e no celular, aberto no cronograma da semana](docs/imagens/capa.jpg)
 
 > **Em desenvolvimento.** O cronograma montado à mão funciona sem conta, salvo no próprio navegador (IndexedDB). Com conta, o plano fica no banco e abre em qualquer computador: a etapa 2 (contas) foi concluída em 15/12/2026. A etapa 3, concluída em 22/12/2026, trouxe o catálogo de destinos, a tela Destinos, o rascunho das férias, as sugestões do catálogo e o assistente por regras, no Início e em tela própria. As duas passaram pela revisão de código de fim de etapa ([roteiro](#roteiro)).
 
@@ -72,13 +72,17 @@ Planejador de férias que divide cada dia em três turnos fixos (**Manhã**, **T
 
 ## Telas
 
+| Destinos do catálogo | Planejar as férias com o rascunho |
+| --- | --- |
+| ![Tela Destinos, "Para onde você vai?", com a busca e seis tipos de viagem: Praia, com o Rio de Janeiro em destaque, Serra, Cidade histórica, Cachoeiras, Interior (em breve) e Em casa](docs/imagens/destinos.jpg) | ![Férias no Rio de Janeiro: datas, quem vai, ritmo e gostos à esquerda e, à direita, o rascunho do assistente com 7 dias e 21 atividades, um programa do catálogo em cada turno](docs/imagens/ferias.jpg) |
+
 | Cronograma da semana | Nova atividade com "O Partiu encaixa" |
 | --- | --- |
-| ![Cronograma com a tira da semana, os turnos de hoje, o Ficou para trás e a lista Se der tempo](docs/imagens/cronograma.png) | ![Gaveta Nova atividade mostrando onde a atividade vai entrar antes de salvar](docs/imagens/nova-atividade.png) |
+| ![Cronograma do Rio na terça, 22: a tira da semana, os turnos de hoje com Pedra do Telégrafo, Pôr do sol no Arpoador e Roda de samba na Pedra do Sal, o Show no Circo Voador de ontem no Ficou para trás e a Feira de São Cristóvão no Se der tempo](docs/imagens/cronograma.jpg) | ![Gaveta Nova atividade com "O Partiu encaixa": a Feijoada no Bar do Mineiro vai entrar na quarta, 23, à tarde, e o cronograma ao fundo mostra o lugar antes de salvar](docs/imagens/nova-atividade.jpg) |
 
-| Entrar |
-| --- |
-| ![Tela Entrar sobre a foto da praia: e-mail, senha, Continuar com Google e Usar sem conta](docs/imagens/entrar.jpg) |
+| Início com o assistente | Entrar |
+| --- | --- |
+| ![Início no segundo dia das férias: os turnos de hoje, o assistente sugerindo o que trocar se chover na quinta e as sugestões para você, com a Escadaria Selarón em destaque](docs/imagens/inicio.jpg) | ![Tela Entrar sobre a foto da praia: e-mail, senha, Continuar com Google e Usar sem conta](docs/imagens/entrar.jpg) |
 
 O visual segue um protótipo de 12 pranchas em 1440x1024 ([docs/prototipo](docs/prototipo/LEIAME.md)). O guia visual roda em `/guia-visual`.
 
