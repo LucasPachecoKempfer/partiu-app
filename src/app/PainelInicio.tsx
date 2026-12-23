@@ -19,7 +19,9 @@ import { turnoDeAgora } from "@/dominio/turnos";
 import type { AtividadeEntrada } from "@/esquemas/atividade";
 import type { TurnoBloqueadoEntrada } from "@/esquemas/turno-bloqueado";
 import { useAgora } from "@/ganchos/useAgora";
+import type { Falha } from "@/ganchos/falha-mais-nova";
 import { useCronograma, type PlanoCarregado } from "@/ganchos/useCronograma";
+import { useErroMaisNovo } from "@/ganchos/useErroMaisNovo";
 import type { Atividade, TurnoBloqueado } from "@/repositorio/tipos";
 import { IdeiasDaSuaIa } from "./assistente/IdeiasDaSuaIa";
 import { PainelAssistente } from "./assistente/PainelAssistente";
@@ -70,7 +72,7 @@ export function PainelInicio({
       destinos={destinos}
       comeco={comeco}
       perguntarAIa={perguntarAIa}
-      erroAoSalvar={cronograma.erroAoSalvar}
+      falhaAoSalvar={cronograma.falhaAoSalvar}
       aoMarcarFeita={cronograma.marcarFeita}
       aoRemarcar={cronograma.remarcar}
       aoVoltarComoEstava={cronograma.voltarComoEstava}
@@ -95,7 +97,7 @@ function Inicio({
   destinos,
   comeco,
   perguntarAIa,
-  erroAoSalvar,
+  falhaAoSalvar,
   aoMarcarFeita,
   aoRemarcar,
   aoVoltarComoEstava,
@@ -111,7 +113,7 @@ function Inicio({
   destinos: ResumoDoDestino[];
   comeco: ComecoDaConversa;
   perguntarAIa: PerguntarAIa | null;
-  erroAoSalvar: string | null;
+  falhaAoSalvar: Falha | null;
   aoMarcarFeita: (atividade: Atividade, feita: boolean) => void;
   aoRemarcar: (atividade: Atividade, destino: Remarcacao | null) => Promise<Atividade | null>;
   aoVoltarComoEstava: (anterior: Atividade) => Promise<Atividade | null>;
@@ -136,6 +138,7 @@ function Inicio({
     aoDesbloquearTurno,
   });
   const { aviso, mostrarAviso, adicionarPrograma, umaGravacaoPorVez } = gravacoes;
+  const erroNoAlto = useErroMaisNovo(gravacoes.falha, falhaAoSalvar);
   const gaveta = useGavetaNovaAtividade(plano, agora, aoAdicionar);
   const diasParaEscolher = diasQueAindaDaoParaMarcar(viagem, agora);
 
@@ -212,7 +215,7 @@ function Inicio({
           </nav>
         </header>
 
-        <ErroNoAlto mensagem={gravacoes.erro ?? erroAoSalvar} />
+        <ErroNoAlto mensagem={erroNoAlto} />
 
         <section aria-labelledby="titulo-dos-turnos" className="grid gap-3">
           {/* Hoje, o título é só para o leitor de tela: os cartões já dizem que é agora. */}

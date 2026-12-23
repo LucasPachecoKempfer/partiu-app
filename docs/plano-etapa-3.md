@@ -277,7 +277,6 @@ Um branch e um pull request por item, cada um partindo da `main` atualizada.
 A revisão de fim de etapa e os revisores de cada conserto acharam estes pontos. Eles já existiam antes dos consertos e ficaram de fora deles. Nenhum apaga nem estraga o que já está gravado.
 
 - **Sessão que acaba no meio do Salvar no cronograma:** se a sessão termina entre gravar as férias e gravar o rascunho, a página vai para Entrar com o aviso "Sua sessão terminou". As férias ficam gravadas e o rascunho se perde, sem a tela dizer que ele não entrou.
-- **Erro velho na frente do novo:** no Início e no Assistente, o erro guardado pelo assistente e pelas Sugestões para você fica sempre na frente do erro do cronograma, e pode esconder uma falha mais nova (no Início, a de marcar feita, por exemplo). O conserto é mostrar o erro mais novo, em vez de dar sempre preferência a um deles.
 - **Fora da trava de um toque por vez:** no Início, a gaveta Nova atividade e o marcar feita gravam sem esperar uma gravação do assistente que ainda não voltou. E, enquanto eles gravam, o Desfazer do aviso continua tocável.
 
 Também ficam para depois:

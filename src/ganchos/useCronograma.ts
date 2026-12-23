@@ -9,6 +9,7 @@ import { motivoDoErro, type MotivoDoErroAoAbrir } from "@/repositorio/erros";
 import { entradaDaAtividade } from "@/repositorio/entradas";
 import { useRepositorio } from "@/repositorio/ProvedorDoRepositorio";
 import type { Atividade, PlanoAtivo, Repositorio, TurnoBloqueado } from "@/repositorio/tipos";
+import { falhaCom, type Falha } from "./falha-mais-nova";
 
 export type PlanoCarregado = PlanoAtivo;
 
@@ -35,7 +36,7 @@ const ERRO_AO_DESBLOQUEAR = "Não deu para desfazer. O turno continua livre de s
 export function useCronograma(agora: Date) {
   const repositorioAtual = useRepositorio();
   const [estado, setEstado] = useState<EstadoDoCronograma>({ situacao: "carregando" });
-  const [erroAoSalvar, setErroAoSalvar] = useState<string | null>(null);
+  const [falhaAoSalvar, setFalhaAoSalvar] = useState<Falha | null>(null);
 
   useEffect(() => {
     let telaFechou = false;
@@ -81,7 +82,7 @@ export function useCronograma(agora: Date) {
   const salvarVarias = useCallback(async (mudancas: AtividadeEntrada[]): Promise<Atividade[] | null> => {
     try {
       const salvas = await repositorioAtual.salvarAtividades(mudancas);
-      setErroAoSalvar(null);
+      setFalhaAoSalvar(null);
       setEstado((anterior) =>
         anterior.situacao === "pronto"
           ? { ...anterior, atividades: salvas.reduce(juntarAtividade, anterior.atividades) }
@@ -90,7 +91,7 @@ export function useCronograma(agora: Date) {
       return salvas;
     } catch (erro) {
       console.error("Não deu para salvar", idsDe(mudancas), erro);
-      setErroAoSalvar(ERRO_AO_SALVAR);
+      setFalhaAoSalvar(falhaCom(ERRO_AO_SALVAR));
       return null;
     }
   }, [repositorioAtual]);
@@ -158,7 +159,7 @@ export function useCronograma(agora: Date) {
    */
   const adicionar = useCallback(async (novas: AtividadeEntrada[]) => {
     const salvas = await repositorioAtual.salvarAtividades(novas);
-    setErroAoSalvar(null);
+    setFalhaAoSalvar(null);
     setEstado((anterior) =>
       anterior.situacao === "pronto" ? { ...anterior, atividades: [...anterior.atividades, ...salvas] } : anterior,
     );
@@ -189,7 +190,7 @@ export function useCronograma(agora: Date) {
   const bloquearTurno = useCallback(async (bloqueio: TurnoBloqueadoEntrada): Promise<TurnoBloqueado | null> => {
     try {
       const salvo = await repositorioAtual.bloquearTurno(bloqueio);
-      setErroAoSalvar(null);
+      setFalhaAoSalvar(null);
       setEstado((anterior) =>
         anterior.situacao === "pronto"
           ? { ...anterior, bloqueados: [...anterior.bloqueados.filter((outro) => outro.id !== salvo.id), salvo] }
@@ -198,7 +199,7 @@ export function useCronograma(agora: Date) {
       return salvo;
     } catch (erro) {
       console.error("Não deu para deixar o turno livre", bloqueio.data, bloqueio.turno, erro);
-      setErroAoSalvar(ERRO_AO_SALVAR);
+      setFalhaAoSalvar(falhaCom(ERRO_AO_SALVAR));
       return null;
     }
   }, [repositorioAtual]);
@@ -207,7 +208,7 @@ export function useCronograma(agora: Date) {
   const desbloquearTurno = useCallback(async (bloqueioId: string) => {
     try {
       await repositorioAtual.desbloquearTurno(bloqueioId);
-      setErroAoSalvar(null);
+      setFalhaAoSalvar(null);
       setEstado((anterior) =>
         anterior.situacao === "pronto"
           ? { ...anterior, bloqueados: anterior.bloqueados.filter((bloqueio) => bloqueio.id !== bloqueioId) }
@@ -215,7 +216,7 @@ export function useCronograma(agora: Date) {
       );
     } catch (erro) {
       console.error("Não deu para desfazer o turno livre", bloqueioId, erro);
-      setErroAoSalvar(ERRO_AO_DESBLOQUEAR);
+      setFalhaAoSalvar(falhaCom(ERRO_AO_DESBLOQUEAR));
     }
   }, [repositorioAtual]);
 
@@ -223,7 +224,7 @@ export function useCronograma(agora: Date) {
   const apagarDoPlano = useCallback(async (ids: string[], mensagemDeErro: string): Promise<boolean> => {
     try {
       await repositorioAtual.apagarAtividades(ids);
-      setErroAoSalvar(null);
+      setFalhaAoSalvar(null);
       setEstado((anterior) =>
         anterior.situacao === "pronto"
           ? { ...anterior, atividades: anterior.atividades.filter((atividade) => !ids.includes(atividade.id)) }
@@ -232,7 +233,7 @@ export function useCronograma(agora: Date) {
       return true;
     } catch (erro) {
       console.error("Não deu para apagar", ids, erro);
-      setErroAoSalvar(mensagemDeErro);
+      setFalhaAoSalvar(falhaCom(mensagemDeErro));
       return false;
     }
   }, [repositorioAtual]);
@@ -256,7 +257,7 @@ export function useCronograma(agora: Date) {
   const restaurar = useCallback(async (atividades: Atividade[]) => {
     try {
       await repositorioAtual.desfazerApagar(idsDe(atividades));
-      setErroAoSalvar(null);
+      setFalhaAoSalvar(null);
       const restauradas = atividades.map((atividade) => ({ ...atividade, apagado_em: null }));
       setEstado((anterior) =>
         anterior.situacao === "pronto"
@@ -265,13 +266,15 @@ export function useCronograma(agora: Date) {
       );
     } catch (erro) {
       console.error("Não deu para desfazer o apagar", idsDe(atividades), erro);
-      setErroAoSalvar(ERRO_AO_RESTAURAR);
+      setFalhaAoSalvar(falhaCom(ERRO_AO_RESTAURAR));
     }
   }, [repositorioAtual]);
 
   return {
     estado,
-    erroAoSalvar,
+    erroAoSalvar: falhaAoSalvar?.mensagem ?? null,
+    /** A mesma falha, como objeto: o Início e o Assistente comparam por ela qual é a mais nova. */
+    falhaAoSalvar,
     marcarFeita,
     remarcar,
     renomear,
