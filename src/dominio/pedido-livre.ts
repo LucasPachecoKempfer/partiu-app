@@ -51,7 +51,7 @@ type ProgramaProcurado = { id: string; titulo: string; local?: string };
  * palavra conhecida, devolve null, e o assistente diz que não entendeu e oferece os botões.
  */
 export function entenderPedido(frase: string, contexto: ContextoDoPedido): FiltroDoPedido | null {
-  const programa = programaPeloNome(` ${normalizar(frase)} `, contexto.programas);
+  const programa = programaPeloNome(` ${normalizarNome(frase)} `, contexto.programas);
   // O nome do programa sai da frase antes do resto: "Museu do Amanhã" não é um pedido para amanhã.
   const texto = programa.semONome;
   const tipo = TIPOS.find((candidato) => temAlguma(texto, candidato.palavras));
@@ -103,6 +103,14 @@ const PALAVRAS_DA_CHUVA = [
   "choveu",
   "chovesse",
 ];
+
+/**
+ * `normalizar` e a grafia de hoje, para a frase e os nomes do catálogo se encontrarem: quem escreve
+ * "teatro municipal" pede o Theatro Municipal, que o catálogo escreve como na fachada.
+ */
+function normalizarNome(texto: string): string {
+  return normalizar(texto).replace(/(^| )theatro(?= |$)/g, "$1teatro");
+}
 
 /** Palavra ou expressão inteira: "manha" não pode achar o "amanha". O texto chega com espaço nas pontas. */
 function temAlguma(texto: string, palavras: readonly string[]): boolean {
@@ -238,6 +246,10 @@ const PALAVRAS_SEM_LUGAR = new Set([
   "nova",
   "novo",
   "logo",
+  "este",
+  "pressa",
+  "dois",
+  "mundo",
 ]);
 
 /**
@@ -250,8 +262,114 @@ const PALAVRAS_DE_TIPO_E_TURNO = new Set([
   ...TURNOS_NA_FRASE.flatMap((turno) => turno.palavras),
 ]);
 
-/** Palavras de ligação com o tamanho mínimo: não identificam nem confirmam nada. */
-const PALAVRAS_DE_LIGACAO = new Set(["pelo", "pela", "pelos", "pelas", "para", "numa", "como"]);
+/**
+ * Palavras de ligação: não identificam nem confirmam nada. As de três letras só contam para as
+ * palavras que descrevem, que aceitam uma palavra curta do nome ("rio vermelho").
+ */
+const PALAVRAS_DE_LIGACAO = new Set([
+  "pelo",
+  "pela",
+  "pelos",
+  "pelas",
+  "para",
+  "numa",
+  "como",
+  "aos",
+  "ate",
+  "com",
+  "das",
+  "dos",
+  "nas",
+  "nos",
+  "num",
+  "por",
+  "pra",
+  "pro",
+  "sem",
+  "uma",
+]);
+
+/**
+ * Palavras que descrevem e não nomeiam: cor, tamanho, idade, origem, jeito. Cabem em qualquer
+ * lugar, então, num nome, só acham o programa junto de outra palavra dele, qualquer uma (veja
+ * `temOutraDoNome`): em Porto Seguro, "coroa vermelha" é a Coroa Vermelha, mas "uma praia
+ * vermelha" e "cidade alta" não acham nada; no Rio, "uma vista bonita" não é o voo de asa-delta da
+ * Pedra Bonita. Quase todas saíram dos títulos do catálogo, e umas poucas comuns ("grande",
+ * "velho") já esperam títulos novos: um título com uma palavra assim pede ela aqui
+ * (docs/destino-novo.md), sem acento e cada forma à parte. "nova" e "calma" ficam em
+ * PALAVRAS_SEM_LUGAR, que já não acham nada. "vivo" fica de fora: "ao vivo" é o jeito de pedir a
+ * música ao vivo.
+ */
+const PALAVRAS_QUE_DESCREVEM = new Set([
+  // Cor
+  "azul",
+  "branca",
+  "branco",
+  "negra",
+  "negro",
+  "preta",
+  "preto",
+  "pretos",
+  "verde",
+  "vermelha",
+  "vermelho",
+  // Tamanho e forma
+  "alta",
+  "alto",
+  "curta",
+  "gigante",
+  "gigantes",
+  "grande",
+  "grossa",
+  "maior",
+  "mini",
+  "pequena",
+  "pequeno",
+  "quebrada",
+  // Idade
+  "antiga",
+  "antigo",
+  "eterno",
+  "historica",
+  "historico",
+  "velha",
+  "velho",
+  // Origem e alcance
+  "argentino",
+  "binacional",
+  "brasileiro",
+  "central",
+  "frances",
+  "internacional",
+  "japones",
+  "metropolitana",
+  "municipal",
+  "paraibano",
+  "portugues",
+  "publico",
+  "real",
+  "regional",
+  // Jeito
+  "bela",
+  "bonita",
+  "bonito",
+  "calmo",
+  "coberta",
+  "demorado",
+  "fina",
+  "frito",
+  "gostoso",
+  "iluminada",
+  "linda",
+  "lindo",
+  "mole",
+  "natural",
+  "tipica",
+  // Lado
+  "leste",
+  "norte",
+  "vizinha",
+]);
 
 /**
  * Palavras que às vezes distinguem o programa e às vezes não, quase todas tipos de lugar: "ilha"
@@ -288,7 +406,7 @@ type NomesComAPalavra = { lugares: ReadonlyMap<string, number>; ideias: Readonly
  */
 function programaPeloNome(texto: string, programas: readonly ProgramaProcurado[]): { id: string | null; semONome: string } {
   const nomeInteiro = programas
-    .map((programa) => ({ id: programa.id, nome: normalizar(programa.titulo) }))
+    .map((programa) => ({ id: programa.id, nome: normalizarNome(programa.titulo) }))
     .filter(({ nome }) => nome && temAlguma(texto, [nome]))
     .sort((primeiro, segundo) => segundo.nome.length - primeiro.nome.length)[0];
   if (nomeInteiro) return { id: nomeInteiro.id, semONome: texto.replace(` ${nomeInteiro.nome} `, " ") };
@@ -311,9 +429,30 @@ function palavrasQueIdentificam(programa: ProgramaProcurado, texto: string, nome
   // A própria palavra fraca está entre as que confirmam: por isso, mais de uma.
   const temOutraQueConfirma = naFrase.filter(podeConfirmar).length > 1;
   return naFrase.filter((palavra) => {
+    if (PALAVRAS_QUE_DESCREVEM.has(palavra)) return temOutraDoNome(palavra, programa, texto);
     if (PALAVRAS_FRACAS.has(palavra)) return temOutraQueConfirma || ehOUnicoCom(palavra, programa, nomesComAPalavra);
     return identificaSozinha(palavra);
   });
+}
+
+/**
+ * Uma palavra que descreve vale com qualquer outra palavra do mesmo nome na frase, até as curtas e
+ * as sem lugar, porque juntas elas são o nome: "rio vermelho" é a Casa do Rio Vermelho, e "centro
+ * histórico" é o centro histórico de Fortaleza.
+ */
+/** "rio", "mar" e "bar" já dizem de que lugar se fala; "de", "da" e "do" não. */
+const TAMANHO_MINIMO_PARA_CONFIRMAR_A_QUE_DESCREVE = 3;
+
+function temOutraDoNome(queDescreve: string, programa: ProgramaProcurado, texto: string): boolean {
+  return normalizarNome(programa.titulo)
+    .split(" ")
+    .some(
+      (palavra) =>
+        palavra !== queDescreve &&
+        palavra.length >= TAMANHO_MINIMO_PARA_CONFIRMAR_A_QUE_DESCREVE &&
+        !PALAVRAS_DE_LIGACAO.has(palavra) &&
+        temAlguma(texto, [palavra]),
+    );
 }
 
 /** Palavra do nome que confirma uma fraca: qualquer uma, menos as sem lugar e as de ligação. */
@@ -346,7 +485,7 @@ function ehLugar(programa: ProgramaProcurado): boolean {
  * palavra está, e não quantas vezes aparece.
  */
 function palavrasDoNome(titulo: string): string[] {
-  return [...new Set(normalizar(titulo).split(" ").filter((palavra) => palavra.length >= TAMANHO_MINIMO_DA_PALAVRA))];
+  return [...new Set(normalizarNome(titulo).split(" ").filter((palavra) => palavra.length >= TAMANHO_MINIMO_DA_PALAVRA))];
 }
 
 /** Em quantos nomes da lista cada palavra aparece. */

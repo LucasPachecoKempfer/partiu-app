@@ -50,4 +50,6 @@ npm test
 
 O teste do catálogo (`testes/unidade/catalogo.test.ts`) passa o arquivo pelo esquema e confere ids e slugs únicos, programas sem repetir, as duas listas batendo e os turnos de acordo com a duração.
 
+Nenhum teste confere isto: se um título tiver uma palavra que só descreve (cor, tamanho, idade, origem ou jeito, como o "Dourada" de "Lagoa Dourada") e que ainda não está em `PALAVRAS_QUE_DESCREVEM` (`src/dominio/pedido-livre.ts`), acrescente-a na lista, em minúsculas e sem acento, cada forma à parte ("dourada" não cobre "dourado"). Senão, no assistente, "uma cidade dourada" acharia esse programa. Vale também para as ideias genéricas (`src/catalogo/ideias-genericas.ts`). E o contrário: ao acrescentar uma palavra, confira se o programa ainda é achado pelo jeito que as pessoas o chamam ("teatro municipal" acha o Theatro Municipal), de preferência com um teste em `testes/unidade/pedido-livre.test.ts`.
+
 Depois, abra o destino no app (`npm run dev`, tela Destinos), crie férias com ele e veja o rascunho. Um PR por destino, com o título `feat(catalogo): acrescenta <cidade>`. A lista de candidatos não entra no repositório.
