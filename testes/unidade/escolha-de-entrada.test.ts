@@ -2,9 +2,17 @@ import { describe, expect, it } from "vitest";
 import {
   ehPaginaDoPlanejador,
   ENTRAR_COM_SESSAO_ACABADA,
+  entrarComAviso,
   paraOndeAntesDoPlanejador,
   trouxeCookieDeSessao,
 } from "@/servidor/escolha-de-entrada";
+
+describe("Entrar com um aviso", () => {
+  it("leva o aviso no endereço, que a página Entrar confere", () => {
+    expect(ENTRAR_COM_SESSAO_ACABADA).toBe("/entrar?aviso=sessao-acabou");
+    expect(entrarComAviso("rascunho-nao-entrou")).toBe("/entrar?aviso=rascunho-nao-entrou");
+  });
+});
 
 describe("as páginas do planejador", () => {
   it("são o Início, o Cronograma, Destinos, Configurar férias e o Assistente", () => {

@@ -28,6 +28,18 @@ export class ErroAoAbrir extends Error {
 }
 
 /**
+ * Com conta, o servidor recusou a gravação porque a sessão acabou. A sessão é conferida antes de
+ * tocar no banco, então nada foi gravado nesta chamada; quem chamou pode dizer o que não entrou
+ * (tela Férias).
+ */
+export class SessaoAcabou extends Error {
+  constructor(mensagem: string) {
+    super(mensagem);
+    this.name = "SessaoAcabou";
+  }
+}
+
+/**
  * O motivo de uma falha ao abrir. Os nomes vêm do IndexedDB: VersionError quando o banco
  * salvo é de uma versão mais nova; SecurityError e InvalidStateError quando o navegador
  * não deixa usar o armazenamento (o Firefox antigo, em janela anônima, dava InvalidStateError).

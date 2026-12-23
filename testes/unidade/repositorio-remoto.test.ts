@@ -2,12 +2,13 @@
  * O caminho do navegador até as ações de servidor, com ações de mentira no lugar das de verdade.
  * As ações em si (e o banco) são testadas em testes/seguranca.
  */
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AtividadeEntrada } from "@/esquemas/atividade";
 import type { TurnoBloqueadoEntrada } from "@/esquemas/turno-bloqueado";
-import { ErroAoAbrir } from "@/repositorio/erros";
+import { gravarFerias, rascunhoInicial } from "@/app/ferias/dados-ferias";
+import { ErroAoAbrir, SessaoAcabou } from "@/repositorio/erros";
 import type { AcoesDoPlano } from "@/repositorio/remoto/acoes-do-plano";
-import { criarRepositorioRemoto } from "@/repositorio/remoto/repositorio-remoto";
+import { criarRepositorioRemoto, irParaEntrar } from "@/repositorio/remoto/repositorio-remoto";
 import type { Atividade, PlanoAtivo, Viagem } from "@/repositorio/tipos";
 
 const RIO: Viagem = {
@@ -180,6 +181,10 @@ describe("repositório com conta (chama as ações de servidor)", () => {
   describe("quando a sessão acabou", () => {
     const SEM_SESSAO = { ok: false as const, erro: "Sua sessão terminou. Entre de novo.", motivo: "sem_sessao" as const };
 
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
     it("numa leitura, leva para Entrar e a tela não abre como se tivesse lido", async () => {
       let levouParaEntrar = 0;
       const repositorio = criarRepositorioRemoto(
@@ -202,6 +207,33 @@ describe("repositório com conta (chama as ações de servidor)", () => {
       expect(levouParaEntrar).toBe(1);
     });
 
+    it("as gravações das férias e do rascunho falham com SessaoAcabou, para a tela Férias dizer o que não entrou", async () => {
+      const repositorio = criarRepositorioRemoto(
+        acoes({ salvarViagem: async () => SEM_SESSAO, salvarAtividades: async () => SEM_SESSAO }),
+        async () => {},
+        () => {},
+      );
+      await expect(repositorio.salvarViagem(RIO)).rejects.toBeInstanceOf(SessaoAcabou);
+      await expect(repositorio.salvarAtividades([ALMOCO])).rejects.toBeInstanceOf(SessaoAcabou);
+    });
+
+    // A tela Férias troca o aviso de sempre por um que diz o que não entrou. No navegador, vale a
+    // última navegação: o aviso dela precisa sair depois do aviso do repositório.
+    it("no Salvar da tela Férias, o aviso que diz o que não entrou sai depois do de sempre", async () => {
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      const navegacoes: string[] = [];
+      const repositorio = criarRepositorioRemoto(
+        acoes({ salvarViagem: async () => ({ ok: true, dados: RIO }), salvarAtividades: async () => SEM_SESSAO }),
+        async () => {},
+        () => navegacoes.push("sessao-acabou"),
+      );
+      await gravarFerias(repositorio, rascunhoInicial(RIO), [], [ALMOCO], {
+        feriasJaSalvas: false,
+        aoPerderASessao: (aviso) => navegacoes.push(aviso),
+      });
+      expect(navegacoes).toEqual(["sessao-acabou", "rascunho-nao-entrou"]);
+    });
+
     it("outras recusas não levam para Entrar", async () => {
       let levouParaEntrar = 0;
       const repositorio = criarRepositorioRemoto(
@@ -209,8 +241,24 @@ describe("repositório com conta (chama as ações de servidor)", () => {
         async () => {},
         () => levouParaEntrar++,
       );
-      await expect(repositorio.salvarAtividade(ALMOCO)).rejects.toThrow();
+      const erro = await repositorio.salvarAtividade(ALMOCO).catch((falha: unknown) => falha);
+      expect(erro).toBeInstanceOf(Error);
+      expect(erro).not.toBeInstanceOf(SessaoAcabou);
       expect(levouParaEntrar).toBe(0);
     });
+  });
+});
+
+describe("ir para Entrar", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("leva o aviso de que a sessão terminou, ou o que diz o que não entrou", () => {
+    const assign = vi.fn();
+    vi.stubGlobal("window", { location: { assign } });
+    irParaEntrar();
+    irParaEntrar("ferias-nao-entraram");
+    expect(assign.mock.calls).toEqual([["/entrar?aviso=sessao-acabou"], ["/entrar?aviso=ferias-nao-entraram"]]);
   });
 });

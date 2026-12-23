@@ -109,7 +109,7 @@ O x e o + ficam guardados à parte do rascunho montado: tirar um programa não s
 
 **Só para férias novas** (decidido no PR 5): em férias que já existem, a tela continua com o resumo e "Salvar férias". O cronograma delas já começou, e a tela de férias não lê as atividades; as sugestões para elas chegam pelo Início (PRs 6 e 7).
 
-O rascunho fica só na tela até "Salvar no cronograma", que grava as férias e depois as atividades pelo `salvarAtividades` que já existe (tudo ou nada), com `origem: "rascunho"` e o id do programa em `sugestao_id`. A dica do programa vira a nota da atividade, e a faixa de preço vai como texto ("Até R$ 30"). Se as atividades falharem, as férias já estão salvas, e a tela diz isso ("As férias foram salvas, mas não deu para confirmar que o rascunho entrou no cronograma"); o rascunho e o formulário travam até salvar dar certo, e tentar de novo grava só as atividades, as mesmas e com as mesmas ids (uma falha nas férias já salvas destravaria um rascunho que pode ter entrado). Quem não quiser tentar de novo segue pelo "Seguir sem tentar de novo", que fica no lugar do "Prefiro montar do zero" e não promete um cronograma vazio. "Prefiro montar do zero" grava só as férias. Os dois vão para o Cronograma.
+O rascunho fica só na tela até "Salvar no cronograma", que grava as férias e depois as atividades pelo `salvarAtividades` que já existe (tudo ou nada), com `origem: "rascunho"` e o id do programa em `sugestao_id`. A dica do programa vira a nota da atividade, e a faixa de preço vai como texto ("Até R$ 30"). Se as atividades falharem, as férias já estão salvas, e a tela diz isso ("As férias foram salvas, mas não deu para confirmar que o rascunho entrou no cronograma"); o rascunho e o formulário travam até salvar dar certo, e tentar de novo grava só as atividades, as mesmas e com as mesmas ids (uma falha nas férias já salvas destravaria um rascunho que pode ter entrado). Quem não quiser tentar de novo segue pelo "Seguir sem tentar de novo", que fica no lugar do "Prefiro montar do zero" e não promete um cronograma vazio. "Prefiro montar do zero" grava só as férias. Os dois vão para o Cronograma. Com conta, se a sessão acaba no meio, a tela Entrar diz o que não entrou: as férias, ou só o rascunho (numa nova tentativa, que ele pode não ter entrado, porque a anterior pode ter gravado sem a resposta chegar).
 
 ## Sugestões para você com o catálogo (feito no PR 6)
 
@@ -274,9 +274,8 @@ Um branch e um pull request por item, cada um partindo da `main` atualizada.
 
 ## O que ficou para depois
 
-A revisão de fim de etapa e os revisores de cada conserto acharam estes pontos. Eles já existiam antes dos consertos e ficaram de fora deles. Nenhum apaga nem estraga o que já está gravado.
+A revisão de fim de etapa e os revisores de cada conserto acharam este ponto. Ele já existia antes dos consertos e ficou de fora deles. Não apaga nem estraga o que já está gravado.
 
-- **Sessão que acaba no meio do Salvar no cronograma:** se a sessão termina entre gravar as férias e gravar o rascunho, a página vai para Entrar com o aviso "Sua sessão terminou". As férias ficam gravadas e o rascunho se perde, sem a tela dizer que ele não entrou.
 - **Ideias da sua IA com trava própria:** no Início, o Adicionar das ideias coladas tem uma trava só dele (`src/app/assistente/IdeiasDaSuaIa.tsx`). Se a pessoa toca Adicionar nas Sugestões para você, abre a gaveta das ideias e toca Adicionar numa ideia antes de a primeira gravação voltar, a segunda não espera, e as duas podem pôr dois programas num turno que só tinha lugar para um.
 
 Também ficam para depois:

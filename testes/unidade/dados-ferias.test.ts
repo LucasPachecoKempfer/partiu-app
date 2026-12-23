@@ -5,6 +5,7 @@ import { SALVADOR } from "@/catalogo/destinos/salvador";
 import { MENSAGEM_DO_PROBLEMA } from "@/dominio/periodo";
 import { FUSO_PADRAO } from "@/dominio/tipos";
 import { viagemEntrada } from "@/esquemas/viagem";
+import { SessaoAcabou } from "@/repositorio/erros";
 import type { Repositorio, Viagem } from "@/repositorio/tipos";
 
 const VIAGEM_SALVA: Viagem = {
@@ -74,13 +75,20 @@ describe("gravar as férias com o rascunho", () => {
     ),
   ];
 
-  function repositorioQue(falha: { nasFerias?: boolean; noRascunho?: boolean } = {}) {
+  // Cada parte pode falhar sem rede ou porque a sessão acabou (com conta).
+  type Defeito = "sem_rede" | "sem_sessao";
+  const ERRO_DO_DEFEITO: Record<Defeito, () => Error> = {
+    sem_rede: () => new Error("sem rede"),
+    sem_sessao: () => new SessaoAcabou("Sua sessão terminou. Entre de novo."),
+  };
+
+  function repositorioQue(falha: { nasFerias?: Defeito; noRascunho?: Defeito } = {}) {
     return {
       salvarViagem: vi.fn<Repositorio["salvarViagem"]>(async () =>
-        falha.nasFerias ? Promise.reject(new Error("sem rede")) : VIAGEM_SALVA,
+        falha.nasFerias ? Promise.reject(ERRO_DO_DEFEITO[falha.nasFerias]()) : VIAGEM_SALVA,
       ),
       salvarAtividades: vi.fn<Repositorio["salvarAtividades"]>(async () =>
-        falha.noRascunho ? Promise.reject(new Error("sem rede")) : [],
+        falha.noRascunho ? Promise.reject(ERRO_DO_DEFEITO[falha.noRascunho]()) : [],
       ),
     };
   }
@@ -89,7 +97,7 @@ describe("gravar as férias com o rascunho", () => {
     vi.restoreAllMocks();
   });
 
-  const PRIMEIRA_VEZ = { feriasJaSalvas: false };
+  const PRIMEIRA_VEZ = { feriasJaSalvas: false, aoPerderASessao: () => {} };
 
   it("grava as férias com os turnos ocupados e depois o rascunho", async () => {
     const repositorio = repositorioQue();
@@ -110,7 +118,7 @@ describe("gravar as férias com o rascunho", () => {
 
   it("quando as férias falham, não tenta o rascunho", async () => {
     const registro = vi.spyOn(console, "error").mockImplementation(() => {});
-    const repositorio = repositorioQue({ nasFerias: true });
+    const repositorio = repositorioQue({ nasFerias: "sem_rede" });
     expect(await gravarFerias(repositorio, ferias, [], atividades, PRIMEIRA_VEZ)).toBe("ferias");
     expect(repositorio.salvarAtividades).not.toHaveBeenCalled();
     expect(registro).toHaveBeenCalledWith("Não deu para salvar as férias", expect.any(Error));
@@ -118,13 +126,13 @@ describe("gravar as férias com o rascunho", () => {
 
   it("quando só o rascunho falha, diz que as férias entraram", async () => {
     const registro = vi.spyOn(console, "error").mockImplementation(() => {});
-    const repositorio = repositorioQue({ noRascunho: true });
+    const repositorio = repositorioQue({ noRascunho: "sem_rede" });
     expect(await gravarFerias(repositorio, ferias, [], atividades, PRIMEIRA_VEZ)).toBe("rascunho");
     expect(registro).toHaveBeenCalledWith("As férias foram salvas, mas o rascunho não", expect.any(Error));
   });
 
   describe("tentando de novo depois de o rascunho falhar", () => {
-    const DE_NOVO = { feriasJaSalvas: true };
+    const DE_NOVO = { feriasJaSalvas: true, aoPerderASessao: () => {} };
 
     it("grava só o rascunho, sem gravar as férias outra vez", async () => {
       const repositorio = repositorioQue();
@@ -135,15 +143,54 @@ describe("gravar as férias com o rascunho", () => {
 
     it("sem rede, a falha continua sendo do rascunho, e não das férias que já entraram", async () => {
       vi.spyOn(console, "error").mockImplementation(() => {});
-      const repositorio = repositorioQue({ nasFerias: true, noRascunho: true });
+      const repositorio = repositorioQue({ nasFerias: "sem_rede", noRascunho: "sem_rede" });
       expect(await gravarFerias(repositorio, ferias, [], atividades, DE_NOVO)).toBe("rascunho");
     });
 
     it("\"Prefiro montar do zero\" não grava nada: as férias já estão lá", async () => {
-      const repositorio = repositorioQue({ nasFerias: true });
+      const repositorio = repositorioQue({ nasFerias: "sem_rede" });
       expect(await gravarFerias(repositorio, ferias, [], [], DE_NOVO)).toBeNull();
       expect(repositorio.salvarViagem).not.toHaveBeenCalled();
       expect(repositorio.salvarAtividades).not.toHaveBeenCalled();
+    });
+  });
+
+  // Com conta, a sessão que acaba no meio leva para Entrar. O aviso de lá precisa dizer o que não
+  // entrou, senão quem perdeu só o rascunho acha as férias salvas e não sabe que ele se perdeu.
+  describe("quando a sessão acaba no meio", () => {
+    function opcoesComEspiao(feriasJaSalvas = false) {
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      return { feriasJaSalvas, aoPerderASessao: vi.fn() };
+    }
+
+    it("depois das férias, avisa que só o rascunho não entrou", async () => {
+      const opcoes = opcoesComEspiao();
+      const repositorio = repositorioQue({ noRascunho: "sem_sessao" });
+      expect(await gravarFerias(repositorio, ferias, [], atividades, opcoes)).toBe("rascunho");
+      expect(opcoes.aoPerderASessao).toHaveBeenCalledExactlyOnceWith("rascunho-nao-entrou");
+    });
+
+    it("antes das férias, avisa que as férias não entraram, sem tentar o rascunho", async () => {
+      const opcoes = opcoesComEspiao();
+      const repositorio = repositorioQue({ nasFerias: "sem_sessao" });
+      expect(await gravarFerias(repositorio, ferias, [], atividades, opcoes)).toBe("ferias");
+      expect(opcoes.aoPerderASessao).toHaveBeenCalledExactlyOnceWith("ferias-nao-entraram");
+      expect(repositorio.salvarAtividades).not.toHaveBeenCalled();
+    });
+
+    // A tentativa anterior pode ter gravado sem a resposta chegar: o aviso não afirma que não entrou.
+    it("tentando o rascunho de novo, avisa que ele talvez não tenha entrado", async () => {
+      const opcoes = opcoesComEspiao(true);
+      const repositorio = repositorioQue({ noRascunho: "sem_sessao" });
+      expect(await gravarFerias(repositorio, ferias, [], atividades, opcoes)).toBe("rascunho");
+      expect(opcoes.aoPerderASessao).toHaveBeenCalledExactlyOnceWith("rascunho-talvez-nao-entrou");
+    });
+
+    it("sem rede, não leva para Entrar: a tela avisa e deixa tentar de novo", async () => {
+      const opcoes = opcoesComEspiao();
+      const repositorio = repositorioQue({ noRascunho: "sem_rede" });
+      expect(await gravarFerias(repositorio, ferias, [], atividades, opcoes)).toBe("rascunho");
+      expect(opcoes.aoPerderASessao).not.toHaveBeenCalled();
     });
   });
 });

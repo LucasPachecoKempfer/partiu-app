@@ -85,9 +85,19 @@ export const erroDoGoogle = z.enum(ERROS_DO_GOOGLE);
 /**
  * `/entrar?aviso=`: por que a pessoa chegou a Entrar. A conta foi apagada (Perfil e conta), a
  * pessoa saiu para entrar de novo antes de apagar, ou a sessão terminou sem a pessoa sair (o proxy
- * e o repositório remoto mandam para cá).
+ * e o repositório remoto mandam para cá). Se ela terminou no meio do Salvar da tela Férias, o aviso
+ * diz o que não entrou: as férias, ou só o rascunho que vinha depois delas (ou que talvez não tenha
+ * entrado, numa nova tentativa).
  */
-export const avisoDeEntrar = z.enum(["conta-apagada", "sessao-acabou", "entre-de-novo"]);
+export const avisoDeEntrar = z.enum([
+  "conta-apagada",
+  "sessao-acabou",
+  "entre-de-novo",
+  "ferias-nao-entraram",
+  "rascunho-nao-entrou",
+  "rascunho-talvez-nao-entrou",
+]);
+export type AvisoDeEntrar = z.infer<typeof avisoDeEntrar>;
 
 /** `?aviso=` no Início ou em Perfil e conta, para onde vai quem acabou de criar a nova senha. */
 export const avisoDepoisDeEntrar = z.enum(["senha-trocada"]);
