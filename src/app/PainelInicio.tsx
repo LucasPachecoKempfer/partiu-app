@@ -114,7 +114,7 @@ function Inicio({
   comeco: ComecoDaConversa;
   perguntarAIa: PerguntarAIa | null;
   falhaAoSalvar: Falha | null;
-  aoMarcarFeita: (atividade: Atividade, feita: boolean) => void;
+  aoMarcarFeita: (atividade: Atividade, feita: boolean) => Promise<Atividade | null>;
   aoRemarcar: (atividade: Atividade, destino: Remarcacao | null) => Promise<Atividade | null>;
   aoVoltarComoEstava: (anterior: Atividade) => Promise<Atividade | null>;
   aoAdicionar: (novas: AtividadeEntrada[]) => Promise<Atividade[]>;
@@ -187,11 +187,27 @@ function Inicio({
     gaveta.abrir({ ...inicial, quando: "se_der_tempo" });
   }
 
-  async function salvarIdeia() {
-    const novaAtividade = await gaveta.salvar();
-    if (!novaAtividade) return;
-    const { salvas, lugar } = novaAtividade;
-    mostrarAviso({ desfazer: "apagar", salvas, mensagem: mensagemDeQuemEntrou(salvas, lugar) });
+  // O marcar feita e o Salvar da gaveta entram na trava de useGravacoesComDesfazer, a mesma das
+  // opções do assistente, das Sugestões para você e do Desfazer: cada toque confere o plano do
+  // último desenho, então, enquanto outra gravação não volta, o toque não faz nada. O círculo e o
+  // Salvar ficam apagados nesse meio-tempo, e o Desfazer do aviso também, enquanto eles gravam.
+  function marcarFeita(atividade: Atividade, feita: boolean) {
+    void umaGravacaoPorVez(async () => {
+      await aoMarcarFeita(atividade, feita);
+    });
+  }
+
+  /**
+   * Com outra gravação voltando, nada acontece e a gaveta continua aberta. Um erro da gravação
+   * passa pela trava e chega à gaveta, que continua aberta e avisa.
+   */
+  function salvarIdeia() {
+    return umaGravacaoPorVez(async () => {
+      const novaAtividade = await gaveta.salvar();
+      if (!novaAtividade) return;
+      const { salvas, lugar } = novaAtividade;
+      mostrarAviso({ desfazer: "apagar", salvas, mensagem: mensagemDeQuemEntrou(salvas, lugar) });
+    });
   }
 
   return (
@@ -232,7 +248,8 @@ function Inicio({
             atividades={atividades}
             bloqueados={bloqueados}
             turnoEmAndamento={ehHoje ? turnoDeAgora(agora, viagem.fuso) : null}
-            aoMarcarFeita={aoMarcarFeita}
+            aoMarcarFeita={marcarFeita}
+            travado={gravacoes.gravando}
           />
         </section>
 
@@ -264,6 +281,7 @@ function Inicio({
         aoMudar={gaveta.mudar}
         aoFechar={gaveta.fechar}
         aoSalvar={salvarIdeia}
+        outraGravacao={gravacoes.gravando}
       />
 
       {aviso && (

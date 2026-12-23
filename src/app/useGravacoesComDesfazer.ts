@@ -29,7 +29,8 @@ type Desfazeres = {
  * aparece o mais novo (../ganchos/falha-mais-nova.ts).
  *
  * `umaGravacaoPorVez` segura os toques enquanto uma gravação não volta (./uma-gravacao-por-vez.ts),
- * e `gravando` deixa os botões apagados enquanto isso.
+ * e `gravando` deixa os botões apagados enquanto isso. No Início, o marcar feita e o Salvar da
+ * gaveta também passam por ela.
  */
 export function useGravacoesComDesfazer(plano: PlanoCarregado, acoes: Desfazeres) {
   const { viagem, atividades } = plano;
