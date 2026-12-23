@@ -19,6 +19,7 @@ export function TurnosDoDia({
   bloqueados,
   turnoEmAndamento,
   aoMarcarFeita,
+  travado,
 }: {
   data: string;
   atividades: Atividade[];
@@ -26,6 +27,8 @@ export function TurnosDoDia({
   /** O turno de agora, só quando o dia mostrado é hoje. */
   turnoEmAndamento: Turno | null;
   aoMarcarFeita: AoMarcarFeita;
+  /** Uma gravação da tela ainda não voltou, inclusive um marcar feita: o círculo fica apagado até ela voltar. */
+  travado: boolean;
 }) {
   const dia = atividadesDoDia(atividades, data);
   return (
@@ -39,6 +42,7 @@ export function TurnosDoDia({
             bloqueio={bloqueados.find((bloqueio) => bloqueio.data === data && bloqueio.turno === turno)}
             agora={turno === turnoEmAndamento}
             aoMarcarFeita={aoMarcarFeita}
+            travado={travado}
           />
         </li>
       ))}
@@ -52,12 +56,14 @@ function CartaoDoTurno({
   bloqueio,
   agora,
   aoMarcarFeita,
+  travado,
 }: {
   turno: Turno;
   atividades: Atividade[];
   bloqueio: TurnoBloqueado | undefined;
   agora: boolean;
   aoMarcarFeita: AoMarcarFeita;
+  travado: boolean;
 }) {
   const feito = turnoFeito(atividades);
   // Mostra o que vem a seguir no turno: a primeira ainda por fazer (ou a primeira, se tudo foi feito).
@@ -82,7 +88,7 @@ function CartaoDoTurno({
       </header>
 
       {principal ? (
-        <AtividadeDoTurno atividade={principal} agora={agora} aoMarcarFeita={aoMarcarFeita} />
+        <AtividadeDoTurno atividade={principal} agora={agora} aoMarcarFeita={aoMarcarFeita} travado={travado} />
       ) : (
         <p className={`text-corpo-grande font-bold leading-snug ${corSuave}`}>
           {bloqueio ? "Turno ocupado" : "Livre"}
@@ -117,10 +123,14 @@ function SituacaoDoTurno({ feito, agora }: { feito: boolean; agora: boolean }) {
   );
 }
 
-// O círculo de feita no cartão claro e no cartão do turno de agora (fundo mar).
+// O círculo de feita no cartão claro e no cartão do turno de agora (fundo mar). Apagado, a borda
+// não acende ao passar o mouse.
 const ESTILO_DO_CIRCULO = {
-  sobreCartao: { feita: "border-mar bg-mar text-branco", aFazer: "border-borda hover:border-mar" },
-  sobreMar: { feita: "border-branco bg-branco text-mar", aFazer: "border-branco/55 hover:border-branco" },
+  sobreCartao: { feita: "border-mar bg-mar text-branco", aFazer: "border-borda not-disabled:hover:border-mar" },
+  sobreMar: {
+    feita: "border-branco bg-branco text-mar",
+    aFazer: "border-branco/55 not-disabled:hover:border-branco",
+  },
 };
 
 /** Título e "15h, ingresso já comprado", com o círculo de feita na linha do título. */
@@ -128,10 +138,12 @@ function AtividadeDoTurno({
   atividade,
   agora,
   aoMarcarFeita,
+  travado,
 }: {
   atividade: Atividade;
   agora: boolean;
   aoMarcarFeita: AoMarcarFeita;
+  travado: boolean;
 }) {
   const feita = atividade.estado === "feita";
   const corSuave = agora ? "text-mar-claro" : "text-texto-suave";
@@ -150,9 +162,10 @@ function AtividadeDoTurno({
         <button
           type="button"
           onClick={() => aoMarcarFeita(atividade, !feita)}
+          disabled={travado}
           aria-pressed={feita}
           aria-label={`Feita: ${atividade.titulo}`}
-          className={`mt-px grid size-[26px] shrink-0 place-items-center rounded-full border-2 transition ${
+          className={`mt-px grid size-[26px] shrink-0 place-items-center rounded-full border-2 transition disabled:opacity-50 ${
             ESTILO_DO_CIRCULO[agora ? "sobreMar" : "sobreCartao"][feita ? "feita" : "aFazer"]
           }`}
         >

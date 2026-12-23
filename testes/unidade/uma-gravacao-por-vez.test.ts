@@ -22,7 +22,8 @@ describe("uma gravação por vez", () => {
     const segunda = vi.fn(async () => {});
 
     const gravandoAPrimeira = trava.gravar(primeira.gravacao);
-    await trava.gravar(segunda);
+    // Resolve sem erro: a gaveta do Início não pode mostrar "Não deu para salvar" num toque segurado.
+    await expect(trava.gravar(segunda)).resolves.toBeUndefined();
     expect(segunda).not.toHaveBeenCalled();
     expect(trava.ocupada()).toBe(true);
 

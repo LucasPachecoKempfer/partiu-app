@@ -67,6 +67,7 @@ export function GavetaNovaAtividade({
   aoMudar,
   aoFechar,
   aoSalvar,
+  outraGravacao = false,
 }: {
   /** null: gaveta fechada. */
   rascunho: RascunhoAtividade | null;
@@ -78,6 +79,12 @@ export function GavetaNovaAtividade({
   aoFechar: () => void;
   /** Grava e fecha a gaveta. Se falhar, lança o erro e a gaveta continua aberta. */
   aoSalvar: () => Promise<void>;
+  /**
+   * No Início, outra gravação da tela (assistente, Sugestões para você, marcar feita, Desfazer)
+   * ainda não voltou: o Salvar fica apagado até ela voltar, para a gaveta conferir o plano já com
+   * ela. O Cronograma não tem essa trava e deixa o padrão, false.
+   */
+  outraGravacao?: boolean;
 }) {
   const [erros, setErros] = useState<ErrosAtividade>({});
   const [salvando, setSalvando] = useState(false);
@@ -100,6 +107,10 @@ export function GavetaNovaAtividade({
     } catch (erro) {
       console.error("Não deu para salvar a atividade nova", erro);
       setFalhouAoSalvar(true);
+    } finally {
+      // Se deu certo, a gaveta já fechou. Se falhou, ela continua aberta para tentar de novo. E se
+      // a trava do Início segurou o toque, nada foi gravado: o Salvar volta a aceitar o toque, em
+      // vez de ficar apagado para sempre.
       setSalvando(false);
     }
   }
@@ -115,7 +126,7 @@ export function GavetaNovaAtividade({
           <Botao variante="secundario" onClick={aoFechar} disabled={salvando}>
             Cancelar
           </Botao>
-          <Botao type="submit" form={ID_FORMULARIO} disabled={salvando}>
+          <Botao type="submit" form={ID_FORMULARIO} disabled={salvando || outraGravacao}>
             {rascunho && lugar === null ? "Salvar no Se der tempo" : "Salvar no cronograma"}
           </Botao>
         </>
