@@ -1,6 +1,7 @@
+import type { AvisoDeEntrar } from "@/esquemas/conta";
 import type { Resultado } from "@/servidor/acoes/protegida";
-import { ENTRAR_COM_SESSAO_ACABADA } from "@/servidor/escolha-de-entrada";
-import { ErroAoAbrir } from "../erros";
+import { entrarComAviso } from "@/servidor/escolha-de-entrada";
+import { ErroAoAbrir, SessaoAcabou } from "../erros";
 import type { Repositorio } from "../tipos";
 import type { AcoesDoPlano } from "./acoes-do-plano";
 
@@ -13,7 +14,9 @@ import type { AcoesDoPlano } from "./acoes-do-plano";
  * `antesDeLer` roda antes de cada leitura: no app, leva para a conta o plano sem conta que ainda
  * estiver no navegador (src/repositorio/migracao/antes-de-ler.ts), para a tela já abrir com ele.
  * `aoPerderASessao` roda quando o servidor diz que a sessão acabou: no app, vai para Entrar com o
- * aviso. Tentar de novo não adiantaria, e a página precisa abrir de novo, já sem a conta.
+ * aviso "Sua sessão terminou". Tentar de novo não adiantaria, e a página precisa abrir de novo, já
+ * sem a conta. Nas gravações, o erro que segue é SessaoAcabou, e quem chamou pode trocar o aviso por
+ * um mais preciso chamando irParaEntrar logo depois (tela Férias).
  */
 export function criarRepositorioRemoto(
   acoes: AcoesDoPlano,
@@ -25,12 +28,16 @@ export function criarRepositorioRemoto(
     if (!resultado.ok && resultado.motivo === "sem_sessao") aoPerderASessao();
   }
 
-  /** Uma gravação recusada vira um erro com a mensagem curta do servidor; as telas mostram o aviso delas. */
+  /**
+   * Uma gravação recusada vira um erro com a mensagem curta do servidor; as telas mostram o aviso
+   * delas. Sem sessão, o erro é SessaoAcabou: nada foi gravado.
+   */
   async function gravar<Dados>(chamada: Promise<Resultado<Dados>>): Promise<Dados> {
     const resultado = await chamada;
     conferirASessao(resultado);
-    if (!resultado.ok) throw new Error(resultado.erro);
-    return resultado.dados;
+    if (resultado.ok) return resultado.dados;
+    if (resultado.motivo === "sem_sessao") throw new SessaoAcabou(resultado.erro);
+    throw new Error(resultado.erro);
   }
 
   /**
@@ -74,9 +81,10 @@ export function criarRepositorioRemoto(
 }
 
 /**
- * Vai para Entrar com o aviso "Sua sessão terminou". Uma página nova, e não uma navegação do Next:
- * o layout precisa ler de novo que não há sessão.
+ * Vai para Entrar com um aviso (por padrão, "Sua sessão terminou"). Uma página nova, e não uma
+ * navegação do Next: o layout precisa ler de novo que não há sessão. Chamada duas vezes seguidas,
+ * vale a segunda (a tela Férias usa isso para trocar o aviso).
  */
-export function irParaEntrar() {
-  window.location.assign(ENTRAR_COM_SESSAO_ACABADA);
+export function irParaEntrar(aviso: AvisoDeEntrar = "sessao-acabou") {
+  window.location.assign(entrarComAviso(aviso));
 }

@@ -2,8 +2,10 @@ import { novoId } from "@/dominio/ids";
 import { MENSAGEM_DO_PROBLEMA, problemaNasDatas } from "@/dominio/periodo";
 import { FUSO_PADRAO } from "@/dominio/tipos";
 import type { AtividadeEntrada } from "@/esquemas/atividade";
+import type { AvisoDeEntrar } from "@/esquemas/conta";
 import type { TurnoBloqueadoEntrada } from "@/esquemas/turno-bloqueado";
 import type { ViagemEntrada } from "@/esquemas/viagem";
+import { SessaoAcabou } from "@/repositorio/erros";
 import type { Repositorio, Viagem } from "@/repositorio/tipos";
 import type { DestinoEscolhido } from "./destino-escolhido";
 
@@ -17,6 +19,25 @@ export type ErrosFerias = { destino?: string; datas?: string };
 
 /** Qual gravação falhou: a das férias, ou a do rascunho, que vem depois delas. */
 export type FalhaAoSalvar = "ferias" | "rascunho";
+
+type OpcoesDoSalvar = {
+  feriasJaSalvas: boolean;
+  aoPerderASessao: (aviso: AvisoDeEntrar) => void;
+};
+
+/**
+ * Com conta, a sessão que acaba no meio do Salvar leva para Entrar, e o aviso de lá diz o que não
+ * entrou. Sem isso, quem perdia só o rascunho entrava de novo, encontrava as férias salvas e não
+ * sabia que o rascunho tinha se perdido.
+ *
+ * A gravação recusada sem sessão não gravou nada. Mas, tentando o rascunho de novo, a tentativa
+ * anterior pode ter gravado sem a resposta chegar (PainelDoRascunho), então o aviso não afirma que
+ * ele não entrou: pede para conferir o cronograma.
+ */
+export function avisoQuandoASessaoAcaba(falha: FalhaAoSalvar, feriasJaSalvas: boolean): AvisoDeEntrar {
+  if (falha === "ferias") return "ferias-nao-entraram";
+  return feriasJaSalvas ? "rascunho-talvez-nao-entrou" : "rascunho-nao-entrou";
+}
 
 /**
  * O formulário abre com a viagem salva, ou em branco para uma viagem nova. O destino escolhido
@@ -74,21 +95,30 @@ export function temErros(erros: ErrosFerias): boolean {
  * `feriasJaSalvas`: uma tentativa anterior gravou as férias e falhou só no rascunho. A tela
  * travou o formulário desde então, e tentar de novo grava só o rascunho: uma falha nas férias
  * agora diria que elas não foram salvas, e destravaria um rascunho que pode já ter entrado.
+ *
+ * `aoPerderASessao`: roda quando a gravação que falhou foi recusada porque a sessão acabou
+ * (SessaoAcabou), antes de devolver a falha. Recebe o aviso de Entrar que diz o que não entrou.
  */
 export async function gravarFerias(
   repositorio: Pick<Repositorio, "salvarViagem" | "salvarAtividades">,
   ferias: RascunhoDasFerias,
   bloqueios: TurnoBloqueadoEntrada[],
   atividades: AtividadeEntrada[],
-  { feriasJaSalvas }: { feriasJaSalvas: boolean },
+  { feriasJaSalvas, aoPerderASessao }: OpcoesDoSalvar,
 ): Promise<FalhaAoSalvar | null> {
+  /** Registra o erro e devolve a parte que falhou; sem sessão, chama aoPerderASessao antes. */
+  function falhou(falha: FalhaAoSalvar, mensagem: string, erro: unknown): FalhaAoSalvar {
+    console.error(mensagem, erro);
+    if (erro instanceof SessaoAcabou) aoPerderASessao(avisoQuandoASessaoAcaba(falha, feriasJaSalvas));
+    return falha;
+  }
+
   if (!feriasJaSalvas) {
     try {
       // Viagem e turnos ocupados numa gravação só: ou entra tudo, ou nada.
       await repositorio.salvarViagem(ferias, bloqueios);
     } catch (erro) {
-      console.error("Não deu para salvar as férias", erro);
-      return "ferias";
+      return falhou("ferias", "Não deu para salvar as férias", erro);
     }
   }
   if (atividades.length === 0) return null;
@@ -97,8 +127,7 @@ export async function gravarFerias(
     // já estão salvas, e tentar de novo grava as mesmas atividades, com as mesmas ids.
     await repositorio.salvarAtividades(atividades);
   } catch (erro) {
-    console.error("As férias foram salvas, mas o rascunho não", erro);
-    return "rascunho";
+    return falhou("rascunho", "As férias foram salvas, mas o rascunho não", erro);
   }
   return null;
 }

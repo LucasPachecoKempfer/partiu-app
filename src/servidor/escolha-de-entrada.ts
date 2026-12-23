@@ -1,3 +1,5 @@
+import type { AvisoDeEntrar } from "@/esquemas/conta";
+
 /**
  * A primeira tela é Entrar (prancha 02): ali a pessoa entra na conta, cria uma ou escolhe
  * "Usar sem conta". Quem escolhe seguir sem conta ganha este cookie e não volta mais para Entrar.
@@ -16,8 +18,13 @@ export function ehPaginaDoPlanejador(caminho: string): boolean {
   return PAGINAS_DO_PLANEJADOR.some((pagina) => caminho === pagina || caminho.startsWith(`${pagina}/`));
 }
 
-/** Entrar com o aviso de que a sessão terminou (`?aviso=` em src/esquemas/conta.ts). */
-export const ENTRAR_COM_SESSAO_ACABADA = "/entrar?aviso=sessao-acabou";
+/** Entrar com um aviso que diz por que a pessoa chegou ali (`?aviso=` em src/esquemas/conta.ts). */
+export function entrarComAviso(aviso: AvisoDeEntrar): string {
+  return `/entrar?aviso=${aviso}`;
+}
+
+/** Entrar com o aviso de que a sessão terminou. */
+export const ENTRAR_COM_SESSAO_ACABADA = entrarComAviso("sessao-acabou");
 
 /**
  * Se o pedido trouxe os cookies da sessão do Supabase (`sb-<projeto>-auth-token`, às vezes em

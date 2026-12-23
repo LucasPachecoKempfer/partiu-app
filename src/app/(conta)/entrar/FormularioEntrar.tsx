@@ -18,8 +18,9 @@ import {
 
 /**
  * "Entrar na sua conta" (prancha 02). Deu certo, a ação leva ao Início.
- * `erroDoGoogle` é o aviso de quando a entrada com o Google voltou sem dar certo; `aviso`, o de
- * algo que deu certo antes de chegar aqui (a conta apagada).
+ * `erroDoGoogle` é o aviso de quando a entrada com o Google voltou sem dar certo; `aviso` diz por
+ * que a pessoa chegou aqui: a conta apagada, a sessão que terminou (às vezes no meio do Salvar da
+ * tela Férias) ou o "entre de novo" antes de apagar a conta (MENSAGEM_DO_AVISO, em page.tsx).
  */
 export function FormularioEntrar({ erroDoGoogle, aviso }: { erroDoGoogle?: string; aviso?: string }) {
   const [estado, enviar, enviando] = useActionState(entrar, { erro: erroDoGoogle });

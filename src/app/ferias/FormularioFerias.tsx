@@ -13,6 +13,7 @@ import { GOSTOS, QUEM_VAI, RITMOS, ROTULO_GOSTO, ROTULO_QUEM_VAI, ROTULO_RITMO, 
 import type { TurnoBloqueadoEntrada } from "@/esquemas/turno-bloqueado";
 import type { ViagemCarregada } from "@/ganchos/useViagemAtiva";
 import { useRepositorio } from "@/repositorio/ProvedorDoRepositorio";
+import { irParaEntrar } from "@/repositorio/remoto/repositorio-remoto";
 import { CampoDatas, ID_CAMPO_IDA } from "./CampoDatas";
 import {
   gravarFerias,
@@ -135,7 +136,13 @@ export function FormularioFerias({
     setSalvando(true);
     setFalhaAoSalvar(null);
     const atividades = comRascunho ? rascunhoDoAssistente.atividadesParaSalvar() : [];
-    const falha = await gravarFerias(repositorioAtual, rascunho, bloqueiosNasDatas, atividades, { feriasJaSalvas });
+    const falha = await gravarFerias(repositorioAtual, rascunho, bloqueiosNasDatas, atividades, {
+      feriasJaSalvas,
+      // Só acontece com conta: o repositório remoto já chamou irParaEntrar com o aviso de sempre.
+      // Esta chamada vem no mesmo instante, antes de a página trocar, e o navegador troca o destino
+      // pelo dela, com o aviso que diz o que não entrou.
+      aoPerderASessao: irParaEntrar,
+    });
     if (falha) {
       if (falha === "rascunho") setFeriasJaSalvas(true);
       setFalhaAoSalvar(falha);

@@ -84,7 +84,7 @@ export function PainelDoRascunho({
  * A resposta pode se perder depois de o servidor gravar, então a tela não afirma que o rascunho
  * não entrou. Por isso ele trava até a pessoa tentar de novo: tentar de novo grava os mesmos itens,
  * com as mesmas ids, e não deixa no cronograma um programa que ela tirou depois, nem uma cópia
- * do rascunho com outras datas.
+ * do rascunho com outras datas. Sem sessão, quem fala é o aviso de Entrar (avisoQuandoASessaoAcaba).
  */
 const MENSAGEM_DA_FALHA: Record<FalhaAoSalvar, string> = {
   ferias: "Não deu para salvar. Tente de novo.",
