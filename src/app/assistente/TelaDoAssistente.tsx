@@ -146,22 +146,26 @@ function Moldura({ conversa, children }: { conversa: Conversa | null; children: 
   return (
     <div className="flex min-h-0 flex-1 flex-col bg-cartao">
       <header className="border-b border-borda">
-        {/* Três colunas (1fr auto 1fr), como na navbar: o título fica no centro da página. */}
-        <div className="largura-da-pagina grid h-[68px] grid-cols-[1fr_auto_1fr] items-center gap-3 md:h-[76px]">
+        {/*
+          Três colunas (1fr auto 1fr), como na navbar: o título fica no centro da página. No
+          celular, a volta é só a seta e o título fica sem o ícone, para a barra caber em 360 px
+          mesmo com o texto em 130% (botão Aa). A seta ganha a área de toque de 44 px, e o -ml-3
+          a devolve para a margem da página.
+        */}
+        <div className="largura-da-pagina grid h-[68px] grid-cols-[1fr_auto_1fr] items-center gap-2 sm:gap-3 md:h-[76px]">
           <Link
             href="/"
             aria-label="Voltar ao início"
-            className="inline-flex items-center gap-1.5 justify-self-start font-semibold text-mar hover:underline"
+            className="-ml-3 grid size-11 place-items-center justify-self-start font-semibold text-mar hover:underline sm:ml-0 sm:inline-flex sm:size-auto sm:items-center sm:gap-1.5"
           >
             <Icone nome="voltar" tamanho={18} />
             <span className="hidden sm:inline">Voltar ao início</span>
-            <span className="sm:hidden">Início</span>
           </Link>
           <h1 className="flex items-center gap-2.5 text-titulo-cartao">
-            <Icone nome="brilho" tamanho={22} className="text-mar" />
+            <Icone nome="brilho" tamanho={22} className="hidden text-mar sm:block" />
             Assistente
           </h1>
-          <div className="flex items-center gap-2 justify-self-end sm:gap-3">
+          <div className="flex items-center gap-1 justify-self-end sm:gap-3">
             {conversa && <NovaConversa conversa={conversa} />}
             <SeletorTamanhoTexto />
           </div>

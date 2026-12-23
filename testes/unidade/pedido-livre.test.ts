@@ -11,6 +11,7 @@ import { SALVADOR } from "@/catalogo/destinos/salvador";
 import type { Destino } from "@/catalogo/esquema";
 import {
   entenderPedido,
+  falaDeChuva,
   FILTRO_VAZIO,
   normalizar,
   saoUmFimDeSemana,
@@ -269,5 +270,19 @@ describe("são um fim de semana", () => {
     expect(saoUmFimDeSemana(["2026-12-26", "2026-12-27", "2026-12-28"])).toBe(false); // até segunda
     expect(saoUmFimDeSemana(["2026-12-26", "2027-01-02"])).toBe(false); // dois sábados
     expect(saoUmFimDeSemana(["2026-12-26"])).toBe(false);
+  });
+});
+
+describe("falaDeChuva", () => {
+  it("entende as formas do verbo e as palavras da chuva", () => {
+    for (const frase of ["e se chover?", "caso chova amanhã", "e se chovesse", "tá chovendo", "Chuva!", "CHOVE"]) {
+      expect(falaDeChuva(frase), frase).toBe(true);
+    }
+  });
+
+  it("não confunde palavras parecidas nem a chuva negada", () => {
+    for (const frase of ["o chuveiro do hotel", "praia amanhã se não chover", "um dia sem chuva", "museu amanhã"]) {
+      expect(falaDeChuva(frase), frase).toBe(false);
+    }
   });
 });

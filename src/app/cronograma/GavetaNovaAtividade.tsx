@@ -351,6 +351,24 @@ function CampoDia({ dias, valor, aoMudar }: { dias: string[]; valor: string; aoM
   );
 }
 
+/**
+ * Os navegadores do Chromium (Chrome, Edge) desenham um relógio próprio à direita do campo de
+ * horário, e a prancha 07 só tem o nosso, à esquerda. O deles fica invisível em cima do nosso, que
+ * deixa o toque passar (pointer-events-none): um relógio só na tela, e tocar nele abre o seletor de
+ * horário do navegador. Nos navegadores sem esse botão (hoje, Firefox e Safari), estas classes não
+ * pegam em nada.
+ */
+const RELOGIO_DO_NAVEGADOR_SOBRE_O_NOSSO = [
+  "relative",
+  "[&::-webkit-calendar-picker-indicator]:absolute",
+  "[&::-webkit-calendar-picker-indicator]:inset-y-0",
+  "[&::-webkit-calendar-picker-indicator]:left-0",
+  "[&::-webkit-calendar-picker-indicator]:h-auto",
+  "[&::-webkit-calendar-picker-indicator]:w-11",
+  "[&::-webkit-calendar-picker-indicator]:cursor-pointer",
+  "[&::-webkit-calendar-picker-indicator]:opacity-0",
+].join(" ");
+
 function CampoHorario({ valor, aoMudar, erro }: { valor: string; aoMudar: (horario: string) => void; erro?: string }) {
   return (
     <div>
@@ -362,7 +380,7 @@ function CampoHorario({ valor, aoMudar, erro }: { valor: string; aoMudar: (horar
           onChange={(evento) => aoMudar(evento.target.value)}
           aria-invalid={Boolean(erro)}
           aria-describedby={erro ? "erro-horario" : undefined}
-          className={`${ESTILO_CAMPO} pl-11`}
+          className={`${ESTILO_CAMPO} pl-11 ${RELOGIO_DO_NAVEGADOR_SOBRE_O_NOSSO}`}
         />
       </CampoComIcone>
       <MensagemDeErro id="erro-horario" texto={erro} />
@@ -390,10 +408,11 @@ function CampoComIcone({
         {rotulo} {opcional && <span className="font-normal text-texto-suave">(opcional)</span>}
       </label>
       <div className="relative">
+        {/* z-10: o campo de horário é relative (RELOGIO_DO_NAVEGADOR_SOBRE_O_NOSSO) e cobriria o ícone. */}
         <Icone
           nome={icone}
           tamanho={18}
-          className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-texto-suave"
+          className="pointer-events-none absolute left-4 top-1/2 z-10 -translate-y-1/2 text-texto-suave"
         />
         {children}
       </div>

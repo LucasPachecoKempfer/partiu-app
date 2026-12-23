@@ -21,7 +21,7 @@ import {
 import { intervaloDeDatas } from "./datas";
 import { diaCorrente } from "./ficou-para-tras";
 import { fraseDoLugar, diasQueAindaDaoParaMarcar } from "./lugar-da-atividade";
-import { entenderPedido, FILTRO_VAZIO, saoUmFimDeSemana, type FiltroDoPedido } from "./pedido-livre";
+import { entenderPedido, falaDeChuva, FILTRO_VAZIO, saoUmFimDeSemana, type FiltroDoPedido } from "./pedido-livre";
 import { perguntaProativa, type PerguntaProativa } from "./perguntas-proativas";
 import { cabeNoRitmo, type LugarSugerido } from "./reserva-de-lugares";
 import { contaNoPlano } from "./plano";
@@ -110,8 +110,9 @@ export function comecarConversa<T extends AtividadeDoAssistente, P>(
 }
 
 /**
- * Um pedido escrito, pelas palavras-chave: entendido, vira a mesma resposta dos botões. Sem
- * nenhuma palavra conhecida, devolve null, e a tela decide: pergunta à IA gratuita (com conta) ou
+ * Um pedido escrito, pelas palavras-chave: entendido, vira a mesma resposta dos botões. Uma frase
+ * de chuva sempre tem resposta, a do botão "E se chover?", e nunca vai para a IA. Sem nenhuma
+ * palavra conhecida, devolve null, e a tela decide: pergunta à IA gratuita (com conta) ou
  * responde `naoEntendeu`.
  */
 export function responderAoTexto<T extends AtividadeDoAssistente, P extends ProgramaDoAssistente>(
@@ -121,6 +122,8 @@ export function responderAoTexto<T extends AtividadeDoAssistente, P extends Prog
 ): RespostaDoAssistente<T, P> | null {
   const hoje = diaCorrente(contexto.agora, contexto.viagem.fuso);
   const filtro = entenderPedido(frase, { viagem: contexto.viagem, hoje, programas: catalogo.programas });
+  // A chuva vem antes: "e se chover na sexta?" pede as trocas da sexta, não programas para ela.
+  if (falaDeChuva(frase)) return responderAChuva(filtro?.dias ?? null, contexto, catalogo, hoje);
   return filtro ? responderAoFiltro(filtro, contexto, catalogo) : null;
 }
 
@@ -233,6 +236,33 @@ function perguntarODia<T, P>(
 
 function perguntarODiaDaChuva<T, P>(contexto: Contexto, hoje: string): RespostaDoAssistente<T, P> {
   return perguntarODia(diasComProgramaAoArLivre(contexto), "chuva", hoje);
+}
+
+/**
+ * "E se chover?" escrito, com os dias que a frase pediu. Sem dia, pergunta qual, como o botão; com
+ * um dia fora das férias, diz quando elas são. Dos dias pedidos, só contam os que têm programa ao
+ * ar livre para trocar: com um, já mostra as trocas dele; com mais de um, pergunta qual; com
+ * nenhum, diz que o plano continua de pé.
+ */
+function responderAChuva<T extends AtividadeDoAssistente, P extends ProgramaDoAssistente>(
+  dias: readonly string[] | null,
+  contexto: ContextoDoAssistente<T>,
+  catalogo: CatalogoDoAssistente<P>,
+  hoje: string,
+): RespostaDoAssistente<T, P> {
+  if (dias === null) return perguntarODiaDaChuva(contexto, hoje);
+  if (dias.length === 0) return foraDasFerias(contexto.viagem);
+
+  const comProgramaAoArLivre = diasComProgramaAoArLivre(contexto).filter((data) => dias.includes(data));
+  if (comProgramaAoArLivre.length === 1) return trocarParaChuva(comProgramaAoArLivre[0], contexto, catalogo, hoje);
+  if (comProgramaAoArLivre.length > 1) return perguntarODia(comProgramaAoArLivre, "chuva", hoje);
+  const quando = quandoNoComecoDaFrase(dias, hoje);
+  return resposta(`${quando} não tem programa ao ar livre para trocar. Se chover, o plano continua de pé.`, [COMECAR_DE_NOVO]);
+}
+
+function quandoNoComecoDaFrase(dias: readonly string[], hoje: string): string {
+  if (dias.length === 1) return diaNoComecoDaFrase(dias[0], hoje);
+  return saoUmFimDeSemana(dias) ? "O fim de semana" : "Os dias que você pediu";
 }
 
 function depoisDoDia<T extends AtividadeDoAssistente, P extends ProgramaDoAssistente>(
@@ -355,10 +385,7 @@ function responderAoPedido<T extends AtividadeDoAssistente, P extends ProgramaDo
   catalogo: CatalogoDoAssistente<P>,
 ): RespostaDoAssistente<T, P> {
   const hoje = diaCorrente(contexto.agora, contexto.viagem.fuso);
-  if (filtro.dias?.length === 0) {
-    const { data_inicio, data_fim } = contexto.viagem;
-    return resposta(`Esse dia não está nas férias, que vão de ${intervaloDeDatas(data_inicio, data_fim)}.`, ATALHOS);
-  }
+  if (filtro.dias?.length === 0) return foraDasFerias(contexto.viagem);
   if (filtro.programaId) return responderAoProgramaPedido(filtro, contexto, catalogo);
 
   const mostrados = new Set(jaMostrados);
@@ -384,6 +411,10 @@ function responderAoPedido<T extends AtividadeDoAssistente, P extends ProgramaDo
     fraseDoRitmo(filtro, opcoes, contexto),
   ];
   return resposta(frases.filter(Boolean).join(" "), chips, opcoes);
+}
+
+function foraDasFerias<T, P>(viagem: { data_inicio: string; data_fim: string }): RespostaDoAssistente<T, P> {
+  return resposta(`Esse dia não está nas férias, que vão de ${intervaloDeDatas(viagem.data_inicio, viagem.data_fim)}.`, ATALHOS);
 }
 
 function responderAoProgramaPedido<T extends AtividadeDoAssistente, P extends ProgramaDoAssistente>(
