@@ -34,7 +34,7 @@
     "eslint": "^10",
     "eslint-config-next": "16.5.3",
     "fake-indexeddb": "^6.2.9",
-    "supabase": "^3.7.0",
+    "supabase": "^3.8.0",
     "tailwindcss": "4.3.5",
     "typescript": "^5",
     "vitest": "^5.1.2"
